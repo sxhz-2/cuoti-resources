@@ -69,6 +69,34 @@
      三、版本号
      __CTB_MENU_VER__ 长期写死 10.265，界面读不到真实版本，一并改为跟随 10.275。
 -->
+<!-- CTB-CHANGELOG / 10.276 / 2026-12-02
+     本次修改（用户「修改授权」后执行）。用户报告两个故障：
+       A. 设置里没有「🔊 语音自检」入口；
+       B. 打开播放立刻显示「继续」，所有播放没声音。
+
+     一、B 的真因与修法
+     朗读台（RD，10.261 追加的底栏 #cuPlay 控制器）只走设备语音：speechSynthesis.speak ->
+     原生 AndroidTTS。手机引擎收到文本后既不出声也不回调，垫片 1 秒重送、两次后 fire error，
+     RD 连收两句 error 就把状态退回「▶ 继续」—— 按钮立刻变「继续」、一声不响，就是这个链路。
+     页面里 V10.52 早就实现过「在线语音」通道（fanyi.baidu.com/gettts 返回 audio/mpeg，实测可播），
+     但只有视频讲解模块用了，朗读台没接。本次给朗读台补上：
+       · kick() 先问 W.__CTB276_SAY__：在线通道能接手就直接播 mp3，回调照样 fire start/end；
+       · 设备语音第一句就 error：立刻 __CTB276_SWITCH__ 切在线并重念同一句（不跳句、不回「继续」）；
+       · 6 秒看门狗：先切在线重念，仍不行才如实退回「继续」并说明是网络/音量问题；
+       · 通道记住（localStorage ctb_vch276），下次进来直接用能出声的那条。
+     三个在线源依次重试：fanyi.baidu.com/gettts -> dict.youdao.com/dictvoice -> tts.baidu.com/text2audio
+     （前两条 2026-12-02 现测都返回 audio/mpeg）。
+
+     二、A 的真因与修法
+     10.275 的按钮挂到了 #cuSetPanel —— 那是白框讲题面板底栏 ⚙ 里的面板，主界面进不去，
+     而且面板重绘会把它冲掉。本次把入口放到**总悬浮球菜单**（#c123Menu）固定行，
+     与「权威校验」同级，重绘后自动补挂；白框 ⚙ 里再补一行「🌐 在线语音」；
+     底栏通道标签、白框那行「点这里检测」全部指向新版双通道自检。
+     自检面板会分别实测「系统语音是否真出声」和「在线语音是否能出声」，并给结论 + 一键切通道。
+
+     三、版本号
+     全部统一 10.276（__APP_BUILD__ / __CTB_BUILD__ / __CTB_MENU_VER__ / BUILD / meta / c129Bump）。
+-->
 <!-- CTB-MODIFY-POLICY / 2026-11-22
      本文件（智能错题本主程序）的修改受保护：
      任何 AI（含后续会话的其它 AI）在修改本文件前，必须先得到用户明确说出指令「修改授权」。
@@ -450,7 +478,7 @@
            其余步骤常驻显示原题/知识点。
         ③ 所有「本地精讲」文案统一改为「直接讲」（6 处：口播 chip / 切换提示 / toast / 对比按钮 / 说明文字）。
 -->
-<meta name="ctb-build" content="10.275">
+<meta name="ctb-build" content="10.276">
 <meta name="ctb-modify-policy" content="modify-requires-explicit-instruction: 修改授权">
 <script id="ctbPageBus">
 /* ============================================================================
@@ -1066,8 +1094,8 @@ try {
   'use strict';
   var W = window;
   if (W.CTB_ANS) return;
-  try { W.__APP_BUILD__ = '10.275'; W.__CTB_BUILD__ = '10.275'; } catch (e) { }
-  try { W.__CTB_MENU_VER__ = '10.275'; } catch (e) { }
+  try { W.__APP_BUILD__ = '10.276'; W.__CTB_BUILD__ = '10.276'; } catch (e) { }
+  try { W.__CTB_MENU_VER__ = '10.276'; } catch (e) { }
 
   
 
@@ -69614,7 +69642,7 @@ html+='<div class="nf-sec"><div class="nf-h">① 题目回顾</div>';
   var MANIFEST = 'manifest.json';
   
 
-  var BUILD = '10.275-tts-zhipu';
+  var BUILD = '10.276-voice-net';
 
   
 
@@ -103417,7 +103445,7 @@ function kpDetailHtml(mode, subj, book, kpName) {
 (function () {
   var W = window, D = document;
   var FILE = 'ctb650-sync.json';
-  var BUILD = '10.275-tts-zhipu';
+  var BUILD = '10.276-voice-net';
 
   function ls(k, v) {
     try {
@@ -129432,8 +129460,8 @@ function c129FixDiag() {
  
 function c129Bump() {
   try {
-    W.__CTB_BUILD__ = '10.275';
-    W.__APP_BUILD__ = '10.275';
+    W.__CTB_BUILD__ = '10.276';
+    W.__APP_BUILD__ = '10.276';
     var tag = D.getElementById('ctbVerTag');
     if (tag && /10\.11\d|10\.12\d|10\.2[0-3]\d/.test(tag.textContent || '')) {
       tag.textContent = 'v10.241';
@@ -155077,7 +155105,7 @@ boot();
   var W = window, D = document;
   if (W.__CTB240__) return;
   W.__CTB240__ = 1;
-  var VER = "10.275";   /* 10.265：与 BUILD 对齐，之前一直停在 10.240，导致界面看不出装的是哪个版本 */
+  var VER = "10.276";   /* 10.265：与 BUILD 对齐，之前一直停在 10.240，导致界面看不出装的是哪个版本 */
 
   /* ---------- 1) 版本号：属性劫持，对抗 c129Bump 定时写回 ---------- */
   ["__APP_BUILD__", "__CTB_BUILD__", "__CTB_MENU_VER__"].forEach(function (k) {
@@ -155323,7 +155351,7 @@ boot();
   'use strict';
   var W = window, D = document;
   if (W.__CTB_UNI_BOOT__) return; W.__CTB_UNI_BOOT__ = true;
-  var BUILD = '10.275-tts-zhipu';
+  var BUILD = '10.276-voice-net';
 
   function S(v) { return v == null ? '' : String(v); }
   function esc(s) { return S(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -161725,18 +161753,28 @@ boot();
       /* 10.267：连着几句都送不出去，说明是引擎整体哑了，不是这一句的问题。
          这时候再「跳过下一句」只会一路静音翻到结尾，还谎报「读完了」——
          直接把状态退回「继续」，并如实告诉用户，别让按钮骗人。 */
+      /* 10.276：设备语音第一句就失败 → 先切在线通道重念同一句，绝不直接退回「继续」 */
+      if (W.__CTB276_SWITCH__ && W.__CTB276_SWITCH__()) {
+        RD.errRun = 0; RD.silentAt = 0; RD.tries = 0; RD.paused = 0; RD.on = 1;
+        paint();
+        setTimeout(function () { if (RD.on && !RD.paused) kick(); }, 60);
+        return;
+      }
       RD.errRun = (RD.errRun || 0) + 1;
       if (RD.errRun >= 2) {
         RD.errRun = 0;
         RD.paused = 1; RD.on = 1; RD.silentAt = 0; RD.tries = 0;
         paint();
-        toast('语音引擎没响应：请点「▶ 继续」再试一次；仍无声就去系统设置里装一个中文语音包');
+        toast('语音引擎没响应：在线语音也放不出来，请检查网络和媒体音量');
         return;
       }
       next();                                           /* 偶发失败：跳过这一句，绝不整篇死在这里 */
     };
     try { sp.resume(); } catch (e) {}
-    try { sp.speak(u); } catch (e) { RD.silentAt = Date.now(); }
+    /* 10.276：在线通道能接手就让它先挡一层；不能接手才走设备语音 */
+    var _h276 = false;
+    try { _h276 = !!(W.__CTB276_SAY__ && W.__CTB276_SAY__(u)); } catch (e) { _h276 = false; }
+    if (!_h276) { try { sp.speak(u); } catch (e) { RD.silentAt = Date.now(); } }
     paint();
   }
 
@@ -162030,9 +162068,14 @@ boot();
       if (!RD.silentAt) { RD.silentAt = Date.now(); return; }
       if (Date.now() - RD.silentAt < 6000) return;
       RD.silentAt = 0; RD.tries = 0;
+      /* 10.276：6 秒没开口先切在线语音重念，仍不行才如实退回「继续」 */
+      if (W.__CTB276_SWITCH__ && W.__CTB276_SWITCH__()) {
+        RD.started = 0; RD.paused = 0; RD.on = 1;
+        paint(); kick(); return;
+      }
       RD.paused = 1; RD.on = 1;
       paint();
-      toast('语音引擎没响应：点「▶ 继续」再试一次；仍无声，请在系统设置里装一个中文语音包');
+      toast('语音引擎没响应：在线语音也放不出来，请检查网络和媒体音量');
     }
   }, 600);
 
@@ -164803,6 +164846,415 @@ boot();
   } else {
     boot();
   }
+})(window, document);
+
+</script>
+<script id="ctb276Voice">
+/* ===== 10.276 · 语音通道兜底（设备语音 → 在线语音）+ 自检入口搬进总悬浮球 =====
+   背景（实测，不猜）：
+     · 手机原生 TTS 桥（AndroidTTS）在，垫片也装上了，但引擎收到文本后既不出声也不回调；
+       垫片 1 秒重送、两次后 fire error，朗读台连收两句 error 就把状态退回「▶ 继续」——
+       这就是「点播放立刻显示继续、全程没声音」。
+     · 页面里 V10.52 早就做过「在线语音」通道（fanyi.baidu.com/gettts 返回 audio/mpeg，实测可播），
+       但只有视频讲解模块用上了，朗读台没接。本模块把在线通道补给朗读台。
+   做法：
+     ① 提供 W.__CTB276_SAY__(u)：能接手就播在线语音并返回 true，否则返回 false 让朗读台走设备语音；
+     ② 提供 W.__CTB276_SWITCH__()：把通道切到在线并记住（localStorage ctb_vch276）；
+     ③ 自检面板升级成双通道（设备 + 在线都能单独试），点一下就知道是哪一环断了；
+     ④ 总悬浮球菜单加固定行「🔊 语音自检」（菜单重绘也不受影响，按需补挂）；
+     ⑤ 底栏通道标签在走在线语音时显示「🌐 在线语音」，不再静默无声还不知道为什么。
+   不改任何旧代码的行为，只是接管失败分支。 */
+(function (W, D) {
+  'use strict';
+  if (W.__CTB276__) return;
+  W.__CTB276__ = 1;
+
+  function S(x) { return x == null ? '' : String(x); }
+  function $(id) { return D.getElementById(id); }
+  function log(m) { try { console.log('[VOICE276] ' + m); } catch (e) { } }
+  function toast(m) { try { if (typeof W.toast === 'function') W.toast(m); } catch (e) { } }
+  function lsGet(k, d) { try { var v = W.localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }
+  function lsSet(k, v) { try { W.localStorage.setItem(k, v); } catch (e) { } }
+
+  /* mode: auto=先设备后在线 / net=只用在线 / device=只用设备 */
+  var VC = {
+    mode: lsGet('ctb_vch276', 'auto'),
+    devDead: 0,        /* 设备引擎实测哑掉 */
+    netDead: 0,        /* 在线通道连续失败次数 */
+    ch: '',            /* 当前实际在用的通道：device / net */
+    lastWhy: '',
+    netTok: 0,
+    audio: null
+  };
+
+  function fire(u, name, ev) {
+    var e = ev || { type: name, charIndex: 0, elapsedTime: 0, utterance: u };
+    try { var fn = u['on' + name]; if (typeof fn === 'function') fn.call(u, e); } catch (x) { }
+    try {
+      var ls = u && u._listeners && u._listeners[name];
+      if (ls) for (var i = 0; i < ls.length; i++) { try { ls[i](e); } catch (x) { } }
+    } catch (x) { }
+  }
+
+  /* ---------------- 一、在线语音 ---------------- */
+  /* 分句：按标点切，单句 ≤90 字（接口对超长文本会截断，切短音质也更稳） */
+  function split(text) {
+    var t = S(text).replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!t) return [];
+    var out = [], cur = '';
+    for (var i = 0; i < t.length; i++) {
+      var c = t.charAt(i);
+      cur += c;
+      if (/[。！？；!?;，,]/.test(c) && cur.length >= 24) { if (cur.trim()) out.push(cur.trim()); cur = ''; }
+      else if (cur.length >= 90) { if (cur.trim()) out.push(cur.trim()); cur = ''; }
+    }
+    if (cur.trim()) out.push(cur.trim());
+    return out;
+  }
+
+  /* 两个独立源，都实测返回 audio/mpeg（2026-12 现测）：
+       fanyi.baidu.com/gettts  → 主源，音质最好
+       dict.youdao.com/dictvoice → 备源，另一个网络环境下可能反过来
+       tts.baidu.com/text2audio  → 第三备，个别网络会返回 err_no，但能当兜底 */
+  function urls(text, rate) {
+    var spd = Math.max(1, Math.min(15, Math.round((rate > 0 ? rate : 1) * 5)));
+    var q = encodeURIComponent(S(text).slice(0, 150));
+    return [
+      'https://fanyi.baidu.com/gettts?lan=zh&text=' + q + '&spd=' + spd + '&source=web',
+      'https://dict.youdao.com/dictvoice?le=zh&audio=' + q,
+      'https://tts.baidu.com/text2audio?lan=zh&cuid=baike&ctp=1&pdt=301&vol=9&per=0&rate=32&tex=' + q
+    ];
+  }
+
+  function netStop() {
+    VC.netTok++;
+    if (VC.audio) {
+      try { VC.audio.onended = null; VC.audio.onplaying = null; VC.audio.onerror = null; VC.audio.pause(); } catch (e) { }
+      VC.audio = null;
+    }
+  }
+
+  /* 播一句（可含多段），全程用 u 的 onstart/onend/onerror 回调，朗读台无需改动 */
+  function netSpeak(u) {
+    var parts = split(u && u.text);
+    if (!parts.length) { fire(u, 'end'); return true; }
+    netStop();
+    var myTok = VC.netTok;
+    var pi = 0, started = 0, dead = 0;
+
+    function start() {
+      if (started) return;
+      started = 1; VC.ch = 'net'; VC.netDead = 0; paintChan();
+      fire(u, 'start');
+    }
+    function fail(why) {
+      if (dead) return;
+      dead = 1; VC.netDead++; VC.lastWhy = S(why);
+      log('在线语音失败：' + why);
+      paintChan();
+      fire(u, 'error', { type: 'error', error: 'network', utterance: u });
+    }
+    function part() {
+      if (myTok !== VC.netTok || dead) return;
+      if (pi >= parts.length) { fire(u, 'end'); return; }
+      var t = parts[pi], list = urls(t, u && u.rate), si = 0, advanced = 0;
+      var a = new W.Audio();
+      VC.audio = a;
+      function nextSrc() {
+        if (myTok !== VC.netTok || dead || advanced) return;
+        si++;
+        if (si >= list.length) { advanced = 1; fail('三个源都放不出来'); return; }
+        try {
+          a.src = list[si];
+          var p = a.play();
+          if (p && p.catch) p.catch(function () { nextSrc(); });
+        } catch (e) { nextSrc(); }
+      }
+      a.onplaying = function () { if (myTok !== VC.netTok) return; start(); };
+      a.onended = function () {
+        if (myTok !== VC.netTok || advanced) return;
+        advanced = 1; pi++; part();
+      };
+      a.onerror = function () { nextSrc(); };
+      try {
+        a.src = list[0];
+        var p = a.play();
+        if (p && p.catch) p.catch(function () { nextSrc(); });
+      } catch (e) { nextSrc(); }
+      /* 4.5 秒还没出声（不是播放中）→ 换下一个源，别干等 */
+      setTimeout(function () {
+        if (myTok !== VC.netTok || dead || advanced || started) return;
+        try { if (a.currentTime > 0.05) { start(); return; } } catch (e) { }
+        nextSrc();
+      }, 4500);
+    }
+    part();
+    return true;
+  }
+
+  /* ---------------- 二、给朗读台的三个钩子 ---------------- */
+  /* 返回 true = 已接管（走在线语音）；false = 请朗读台自己走设备语音 */
+  W.__CTB276_SAY__ = function (u) {
+    if (!u) return false;
+    if (VC.mode === 'device') { VC.ch = 'device'; return false; }
+    if (VC.mode === 'net' || VC.devDead) return netSpeak(u);
+    return false;                       /* auto 且设备还没被判死：先让设备试 */
+  };
+
+  /* 切到在线通道（返回 true 表示切换成功，调用方应重念当前句） */
+  W.__CTB276_SWITCH__ = function () {
+    if (VC.mode === 'device') return false;   /* 用户手动锁定设备，尊重 */
+    VC.devDead = 1;
+    VC.mode = 'net';
+    lsSet('ctb_vch276', 'net');
+    VC.ch = 'net';
+    paintChan();
+    log('已切到在线语音');
+    return true;
+  };
+
+  W.__CTB276_MODE__ = function (m) {
+    VC.mode = (m === 'net' || m === 'device') ? m : 'auto';
+    lsSet('ctb_vch276', VC.mode);
+    if (VC.mode === 'net') { VC.devDead = 1; VC.ch = 'net'; }
+    if (VC.mode === 'device') { VC.devDead = 0; VC.ch = 'device'; }
+    if (VC.mode === 'auto') { VC.devDead = 0; VC.ch = ''; }
+    paintChan();
+    toast('语音通道：' + ({ auto: '自动（先用系统语音）', net: '在线语音', device: '系统语音' }[VC.mode]));
+    return VC.mode;
+  };
+
+  /* ---------------- 三、底栏通道标签 ---------------- */
+  function paintChan() {
+    var ch = $('cuChan');
+    if (!ch) return;
+    /* 275 的红字告警优先级最高，别覆盖它 */
+    if (/^⚠/.test(S(ch.textContent)) && ch.style.display !== 'none') return;
+    if (VC.ch === 'net') {
+      ch.textContent = '🌐 在线语音';
+      ch.style.display = 'inline';
+      ch.style.color = '#0b6fa4';
+      ch.style.fontWeight = '600';
+      ch.style.cursor = 'pointer';
+      ch.title = '点击打开语音自检';
+    } else if (VC.ch === 'device') {
+      if (S(ch.textContent) === '🌐 在线语音') { ch.textContent = '通道：自动'; ch.style.display = 'none'; ch.style.color = ''; }
+    }
+  }
+
+  /* ---------------- 四、自检面板（双通道） ---------------- */
+  var MASK = null;
+  function css() {
+    if ($('ctb276css')) return;
+    var st = D.createElement('style');
+    st.id = 'ctb276css';
+    st.textContent = [
+      '#ctb276mask{position:fixed;inset:0;z-index:2147483601;background:rgba(6,12,24,.62);',
+      'display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box;}',
+      '#ctb276card{width:100%;max-width:430px;max-height:84vh;overflow:auto;background:#fff;color:#16202e;',
+      'border-radius:14px;padding:16px 16px 12px;box-shadow:0 18px 48px rgba(0,0,0,.35);',
+      'font-size:14px;line-height:1.65;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;}',
+      '#ctb276card h3{margin:0 0 10px;font-size:16px;font-weight:700;}',
+      '#ctb276card .r{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed #e6eaf0;}',
+      '#ctb276card .r:last-of-type{border-bottom:0;}',
+      '#ctb276card .ok{color:#0a7d43;}#ctb276card .bad{color:#c0392b;}#ctb276card .warn{color:#b26a00;}',
+      '#ctb276card .concl{margin:12px 0 4px;padding:10px 12px;border-radius:10px;background:#f4f7fb;',
+      'border-left:4px solid #94a3b8;font-size:13.5px;}',
+      '#ctb276card .concl.ok{background:#edf9f1;border-left-color:#12a150;}',
+      '#ctb276card .concl.bad{background:#fdf0ee;border-left-color:#e05226;}',
+      '#ctb276card .concl.warn{background:#fff7e8;border-left-color:#e0a526;}',
+      '#ctb276card .btns{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;}',
+      '#ctb276card button{flex:1 1 46%;padding:10px 8px;border-radius:9px;border:1px solid #d3dae3;background:#fff;',
+      'font-size:14px;cursor:pointer;color:#16202e;}',
+      '#ctb276card button.pri{background:#1f6feb;border-color:#1f6feb;color:#fff;font-weight:600;}',
+      '#ctb276card .note{font-size:12.5px;color:#6b7787;margin-top:8px;}'
+    ].join('');
+    (D.head || D.documentElement).appendChild(st);
+  }
+
+  function snap() {
+    return {
+      bridge: !!(W.AndroidTTS && typeof W.AndroidTTS.speak === 'function'),
+      shim: !!W.__TTS_NATIVE__,
+      ready: !!W.__TTS_READY,
+      voices: (function () {
+        try { return (W.speechSynthesis && W.speechSynthesis.getVoices) ? (W.speechSynthesis.getVoices() || []).length : -1; }
+        catch (e) { return -1; }
+      })(),
+      mode: VC.mode, ch: VC.ch
+    };
+  }
+
+  function row(name, ok, extra, lv) {
+    var cls = lv || (ok ? 'ok' : 'bad');
+    var mark = ok ? '✓' : (lv === 'warn' ? '!' : '✗');
+    return '<div class="r"><span>' + name + '</span><b class="' + cls + '">' + mark + ' '
+      + (ok ? '正常' : '不可用') + (extra ? ' <span style="font-weight:400;opacity:.72">' + extra + '</span>' : '')
+      + '</b></div>';
+  }
+
+  function testDevice(cb) {
+    var sp = W.speechSynthesis;
+    if (!sp || !W.SpeechSynthesisUtterance || !sp.speak) { cb({ ok: false, why: '没有语音合成对象' }); return; }
+    var t0 = Date.now(), done = 0;
+    var u = new W.SpeechSynthesisUtterance('语音自检，一，二，三。');
+    u.lang = 'zh-CN'; u.rate = 1; u.pitch = 1;
+    function fin(ok, why) {
+      if (done) return; done = 1;
+      try { if (u.onstart) u.onstart = null; if (u.onend) u.onend = null; if (u.onerror) u.onerror = null; } catch (e) { }
+      try { if (sp.cancel) sp.cancel(); } catch (e) { }
+      cb({ ok: ok, ms: Date.now() - t0, why: why || '' });
+    }
+    u.onstart = function () { fin(true); };
+    u.onerror = function (e) { fin(false, '引擎报错 ' + S(e && e.error)); };
+    try { sp.speak(u); } catch (e) { fin(false, '调用 speak 抛错'); return; }
+    setTimeout(function () { fin(false, '2.5 秒没回声（引擎没响应）'); }, 2500);
+  }
+
+  function testNet(cb) {
+    var t0 = Date.now(), done = 0;
+    var fake = { text: '语音自检，一，二，三。', rate: 1 };
+    fake.onstart = function () { if (done) return; done = 1; cb({ ok: true, ms: Date.now() - t0 }); };
+    fake.onerror = function () { if (done) return; done = 1; cb({ ok: false, why: VC.lastWhy || '三个源都放不出来' }); };
+    netSpeak(fake);
+    setTimeout(function () { if (!done) { done = 1; cb({ ok: false, why: '4.5 秒还没出声' }); } }, 9000);
+  }
+
+  function verdict(s, d, n) {
+    if (d && d.ok) return { lv: 'ok', txt: '✅ 系统语音正常（' + d.ms + ' 毫秒开口）。朗读台现在走的也是它。' };
+    if (n && n.ok) {
+      return {
+        lv: 'warn',
+        txt: '系统语音不出声（' + (d ? d.why : '没测') + '），但**在线语音能用**（' + n.ms + ' 毫秒）。'
+          + '朗读已经自动切到在线通道，会联网、有声音；不想联网可在下面锁回系统语音。'
+      };
+    }
+    if (s.bridge && !s.shim) return { lv: 'bad', txt: '有原生桥，但语音垫片没装上（页面跑到语音模块时桥还不存在）。' };
+    if (!s.bridge && !s.shim) return { lv: 'bad', txt: '这台设备既没有原生语音桥，也没有可用的网页语音合成。' };
+    var why = (n && n.why) ? S(n.why) : '未知';
+    return {
+      lv: 'bad',
+      txt: '两条通道都不通：系统语音引擎没响应（' + (d && d.why ? S(d.why) : '没测')
+        + '），在线语音也放不出来（' + why + '）。请先确认手机能上网，再检查媒体音量是否为 0。'
+    };
+  }
+
+  function panel(s, d, n) {
+    css();
+    if (MASK) { try { MASK.parentNode.removeChild(MASK); } catch (e) { } MASK = null; }
+    var testing = !d || !n;
+    var dOk = !!(d && d.ok), nOk = !!(n && n.ok);
+    var v = testing ? { lv: '', txt: '正在实测两条通道，请把手机音量调到能听见…' } : verdict(s, d, n);
+    MASK = D.createElement('div');
+    MASK.id = 'ctb276mask';
+    MASK.innerHTML = ''
+      + '<div id="ctb276card">'
+      + '<h3>🔊 语音自检 · 双通道</h3>'
+      + row('原生语音桥 AndroidTTS', s.bridge, s.bridge ? 'speak 可用' : '没有 speak')
+      + row('语音垫片已接上', s.shim)
+      + row('引擎报「就绪」', s.ready, s.ready ? '' : '缺中文语音包时常见', s.ready ? 'ok' : 'warn')
+      + (d ? row('系统语音真出声', dOk, dOk ? d.ms + 'ms' : S(d.why).slice(0, 26)) : row('系统语音真出声', false, '正在测…', 'warn'))
+      + (n ? row('在线语音能出声', nOk, nOk ? n.ms + 'ms' : S(n.why).slice(0, 26)) : row('在线语音能出声', false, '正在测…', 'warn'))
+      + '<div class="r"><span>当前通道</span><b class="' + (VC.ch === 'net' ? 'warn' : 'ok') + '">'
+      + ({ net: '🌐 在线语音', device: '📱 系统语音' }[VC.ch] || '自动') + '</b></div>'
+      + '<div class="concl ' + v.lv + '">' + v.txt + '</div>'
+      + '<div class="note">朗读靠发声通道，与 AI 模型无关。系统语音靠手机自带引擎（离线、不耗流量）；'
+      + '在线语音是百度/有道公开接口（免 Key，一条一句话），只有联网时才可用。</div>'
+      + '<div class="btns">'
+      + '<button class="pri" id="ctb276Retry"' + (testing ? ' disabled' : '') + '>'
+      + (testing ? '正在测…' : '再测一次') + '</button>'
+      + '<button id="ctb276ToNet">用在线语音</button>'
+      + '<button id="ctb276ToDev">用系统语音</button>'
+      + '<button id="ctb276Close">关闭</button>'
+      + '</div></div>';
+    (D.body || D.documentElement).appendChild(MASK);
+
+    MASK.onclick = function (ev) { if (ev.target === MASK) close(); };
+    var bC = $('ctb276Close'); if (bC) bC.onclick = close;
+    var bR = $('ctb276Retry');
+    if (bR && !testing) bR.onclick = function () { diagnose(); };
+    var bN = $('ctb276ToNet');
+    if (bN) bN.onclick = function () { W.__CTB276_MODE__('net'); close(); };
+    var bD = $('ctb276ToDev');
+    if (bD) bD.onclick = function () { W.__CTB276_MODE__('device'); close(); };
+  }
+
+  function close() { try { if (MASK && MASK.parentNode) MASK.parentNode.removeChild(MASK); } catch (e) { } MASK = null; }
+
+  function diagnose() {
+    var s = snap();
+    panel(s, null, null);                 /* 立即出面板，别让用户以为没反应 */
+    /* 自检期间不要被朗读台的在线播放干扰 */
+    try { if (W.speechSynthesis && W.speechSynthesis.cancel) W.speechSynthesis.cancel(); } catch (e) { }
+    testDevice(function (d) {
+      panel(s, d, null);
+      testNet(function (n) {
+        if (n && n.ok) { VC.mode = 'net'; VC.devDead = 1; VC.ch = 'net'; lsSet('ctb_vch276', 'net'); paintChan(); }
+        else if (d && d.ok) { VC.mode = 'auto'; VC.devDead = 0; VC.ch = 'device'; lsSet('ctb_vch276', 'auto'); paintChan(); }
+        panel(s, d, n);
+      });
+    });
+  }
+  W.__CTB_TTS_DIAG__ = diagnose;
+
+  /* ---------------- 五、入口：总悬浮球 + 白框设置 + 底栏标签 ---------------- */
+  function diagRow() {
+    var m = $('c123Menu');
+    if (!m) return false;
+    if (m.querySelector('[data-ctb276]')) return true;
+    var row = D.createElement('div');
+    row.className = 'c123-mrow';
+    row.setAttribute('data-ctb276', '1');
+    row.innerHTML = '<span class="ic">🔊</span><span class="nm">语音自检'
+      + '<small>系统语音 / 在线语音 · 点一下就知道哪一环断了</small></span>'
+      + '<button onclick="window.__CTB_TTS_DIAG__()">自检</button>'
+      + '<button class="gray" onclick="window.__CTB276_MODE__(window.__CTB276_CUR__()===\'net\'?\'device\':\'net\')">切通道</button>';
+    var foot = m.querySelector('.c123-mfoot');
+    try { if (foot) m.insertBefore(row, foot); else m.appendChild(row); } catch (e) { return false; }
+    return true;
+  }
+  W.__CTB276_CUR__ = function () { return VC.ch || (VC.mode === 'net' ? 'net' : 'device'); };
+
+  /* 捕获阶段接管：底栏通道标签、白框 ⚙ 里那行「点这里检测」，都指向新版自检 */
+  try {
+    D.addEventListener('click', function (ev) {
+      var t = ev.target;
+      var hit = null;
+      while (t && t.nodeType === 1) {
+        if (t.id === 'cuChan' || t.id === 'ctb275SetBtn' || t.id === 'ctb276SetBtn') { hit = t; break; }
+        t = t.parentNode;
+      }
+      if (!hit) return;
+      try { ev.preventDefault(); ev.stopPropagation(); } catch (e) { }
+      diagnose();
+    }, true);
+  } catch (e) { }
+
+  /* 白框 ⚙ 设置里再加一行（275 那行仍在，这行文案更明确，两个都指向同一个面板） */
+  function setRow() {
+    var pn = $('cuSetPanel');
+    if (!pn) return false;
+    if ($('ctb276SetBtn')) return true;
+    var b = D.createElement('div');
+    b.className = 'row';
+    b.innerHTML = '<span>🌐 在线语音（系统语音没声时用）</span>'
+      + '<span id="ctb276SetBtn" style="cursor:pointer;color:#1f6feb;font-weight:600">'
+      + (VC.mode === 'net' ? '已开启' : '开启') + '</span>';
+    pn.appendChild(b);
+    return true;
+  }
+
+  var n = 0;
+  var iv = setInterval(function () {
+    n++;
+    diagRow();
+    setRow();
+    paintChan();
+    if (n > 240) clearInterval(iv);      /* 3 分钟后就交给下面的慢巡 */
+  }, 750);
+  setInterval(function () { diagRow(); setRow(); paintChan(); }, 4000);
+
+  log('已就绪 · 通道=' + VC.mode);
 })(window, document);
 
 </script>
