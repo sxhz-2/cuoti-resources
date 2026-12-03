@@ -478,7 +478,40 @@
            其余步骤常驻显示原题/知识点。
         ③ 所有「本地精讲」文案统一改为「直接讲」（6 处：口播 chip / 切换提示 / toast / 对比按钮 / 说明文字）。
 -->
-<meta name="ctb-build" content="10.276">
+<!-- CTB-CHANGELOG / 10.276-mathfree / 2026-12-03
+     本次修改（用户「修改授权」后执行）。用户要求：
+       A. 通义千问主模型 qwen-plus 换 qwen-flash；
+       B. 加两个硅基流动免费推理模型，能加的都加上。
+
+     一、qwen-plus -> qwen-flash
+     19 处文本语境统一改（厂家表 / 预设 / 兜底 / 面板文案 / 重置逻辑 / 能力池 / 别名自愈）。
+     保留 VIS_ALT.qwen 里的 qwen-plus 不动：那是视觉别名回退表，塞纯文本 flash 没有意义。
+
+     二、新增两家（同端点、同 Key、不同模型）
+       sfr1  -> deepseek-ai/DeepSeek-R1-0528-Qwen3-8B
+       sfr1d -> deepseek-ai/DeepSeek-R1-Distill-Qwen-7B
+     二者在硅基流动官方免费清单内（1000 RPM、50K TPM），用于数理解题强化。
+     关键改动：__CTB_AI_REAL__ 的 seenEp 去重键由 url|key 改为 url|key|model
+       （仅对带 multi:1 的条目生效）。否则同端点同 Key 会被合并成一家，
+       新增的两个模型永远上不了场——这是本次最容易踩的坑。
+     视觉池不受影响：两条 vis 为空，kind==="vision" 分支直接过滤。
+
+     三、排序与限速
+     SUBJ_CHAIN.sci -> [sfr1, sfr1d, glm47, makers_pro, bili, zhipu, dots, agnes, ...]
+     CAP.text 同步插入两条；速率表补 sfr1=2600ms / sfr1d=2200ms
+       （表里查不到会按 UNKNOWN=30000 垫底，用户会觉得"这家最慢"）。
+     NO_CORS 补 glm47：10.275 漏登记，它一直被当成可直连，实际必被 CORS 拦。
+
+     四、思维链
+     __ctbPickAnswer 原逻辑「content 非空直接返回」，R1 蒸馏系若把思考写进 content 会漏到页面。
+     现补：content 内先剥 <think> 块与 Thinking Process / 思考过程 小节，剥空则回落原 reasoning 逻辑。
+
+     五、未采用（评估结论）
+     DeepSeek-R1-Distill-Qwen-32B 在硅基流动已标 Deprecated 且属付费档；
+     Qwen2.5-Math-7B-Instruct 已从阿里官方目录 Delisted；
+     讯飞 generalv3-lite 现行 ID 为 lite，需三元组鉴权且无 CORS，暂不接入。
+-->
+<meta name="ctb-build" content="10.276-mathfree">
 <meta name="ctb-modify-policy" content="modify-requires-explicit-instruction: 修改授权">
 <script id="ctbPageBus">
 /* ============================================================================
@@ -1637,8 +1670,8 @@ try {
   };
   var TXT_MAP = {
     'qwen3.8-max': 'qwen-max',
-    'qwen3.8-flash': 'qwen-plus',
-    'qwen3.8-plus': 'qwen-plus'
+    'qwen3.8-flash': 'qwen-flash',
+    'qwen3.8-plus': 'qwen-flash'
   };
   var VIS_KEY = { vis: 1, vision: 1, vmodel: 1, vmodelname: 1 };
   var TXT_KEY = { txt: 1, fast: 1, text: 1, model: 1, modelname: 1 };
@@ -8430,7 +8463,16 @@ window.addEventListener('load', function(){
     m = m || {};
     var c = m.content;
     if (Array.isArray(c)) c = c.map(function (x) { return (x && (x.text || x.content)) || ''; }).join('');
-    if (c != null && String(c).trim()) return String(c);
+    if (c != null && String(c).trim()) {
+      var _cc = String(c);
+      /* 10.282：R1 蒸馏系偶尔把思考写进 content。只在 content 里也剥一次显式思考块，
+         只认 <think> 与英文小节标题，不碰正常中文正文，防止误删讲解。 */
+      _cc = _cc.replace(/<think[\s\S]*?<\/think>/gi, '');
+      _cc = _cc.replace(/^\s*(?:Thinking Process|Analysis|Reasoning)\s*:[\s\S]*?(?=\n\s*\n|$)/i, '');
+      _cc = _cc.replace(/^\s*(?:思考过程|思考链)\s*[:：][\s\S]*?(?=\n\s*\n|$)/, '');
+      _cc = _cc.trim();
+      if (_cc) return _cc;
+    }
     var r = m.reasoning_content || m.reasoning || '';
     if (!r) return '';
     r = String(r);
@@ -8459,9 +8501,11 @@ window.addEventListener('load', function(){
     agnes: { label: 'Agnes AI（多模态·免费·兜底）', url: 'https://apihub.agnes-ai.com/v1', txt: 'agnes-3.0-flash', fast: 'agnes-3.0-flash', vis: 'agnes-3.0-flash', keyslot: 'agnes', tip: 'platform.agnes-ai.com → Settings → API Keys；已内置 Key，打开即用', demo: '' },
     dots: { label: '小红书 Dots 点点（多模态·512K·可直连·已内置Key）', url: 'https://note3-prev-api.askdiandian.com/v1', txt: 'dots3-note-prev', fast: 'dots3-note-prev', vis: 'dots3-note-prev', keyslot: 'dots', tip: '小红书点点：Key 未内置，需要时在下方粘贴 ak_ 开头的 Key', demo: '' },
     bailian: { label: '阿里云百炼（旗舰场景·原生视觉·100万上下文·需百炼Key·sk-ws-/sk-/sk-sp-开头）', url: 'https://dashscope.aliyuncs.com/compatible-mode/v1', txt: 'qwen3.8-max', fast: 'qwen3.8-flash', vis: 'qwen3.8-max', solve: 'qwen3.8-max', keyslot: 'bailian', tip: '百炼控制台 bailian.console.aliyun.com → API-KEY 创建（务必选「华北2北京」地域）；旗舰 qwen3.8-max（2.4T MoE·1M上下文·原生视觉），浏览器可直连。Key 前缀自动配套地址：sk-ws-/sk- 标准 Key 走通用地址、sk-sp- 套餐 Key 自动走 coding 专属地址。Key 与地域绑定、被删/移出空间会立即失效。这里的百炼 Key 只填本栏，不要填到「通义千问」「Kimi」', demo: '' },
-    qwen: { label: '通义千问（主力通用模型·可直连·需通义千问Key·sk-ws-/sk-/sk-sp-开头）', url: 'https://dashscope.aliyuncs.com/compatible-mode/v1', txt: 'qwen-plus', fast: 'qwen-turbo', vis: 'qwen3-vl-plus', solve: 'qwen3.8-max', keyslot: 'qwen', tip: 'Key 来源：百炼控制台 bailian.console.aliyun.com → 右上角「API-KEY」→ 创建我的 API-KEY（即你截图那个页面），复制后粘到本栏。⚠️务必选「华北2北京」地域，Key 与地域绑定不能跨地域用。本版自动按前缀配套地址：sk-ws-/sk- 走通用地址，sk-sp- 套餐 Key 自动走 coding 专属地址。模型：qwen-plus 均衡、qwen-turbo 快速、qwen3-vl-plus 视觉。本栏与「阿里云百炼」栏各填各的', demo: '' },
+    qwen: { label: '通义千问（主力通用模型·可直连·需通义千问Key·sk-ws-/sk-/sk-sp-开头）', url: 'https://dashscope.aliyuncs.com/compatible-mode/v1', txt: 'qwen-flash', fast: 'qwen-turbo', vis: 'qwen3-vl-plus', solve: 'qwen3.8-max', keyslot: 'qwen', tip: 'Key 来源：百炼控制台 bailian.console.aliyun.com → 右上角「API-KEY」→ 创建我的 API-KEY（即你截图那个页面），复制后粘到本栏。⚠️务必选「华北2北京」地域，Key 与地域绑定不能跨地域用。本版自动按前缀配套地址：sk-ws-/sk- 走通用地址，sk-sp- 套餐 Key 自动走 coding 专属地址。模型：qwen-flash 极速、qwen-turbo 快速、qwen3-vl-plus 视觉。本栏与「阿里云百炼」栏各填各的', demo: '' },
     zhipu: { label: '智谱 Zhipu（🔒需中转·CORS受限）', url: 'https://open.bigmodel.cn/api/paas/v4', txt: 'glm-4-flash', fast: 'glm-4-flash', vis: 'glm-4.6v-flash', solve: 'glm-4-flash', keyslot: 'zhipu', tip: 'open.bigmodel.cn 免费领；官方接口不返回 CORS 头，浏览器直连必被拦，需先在「安全中转」填转发地址', demo: DEMO_KEY },
     glm47: { label: '智谱 GLM 4.7 Flash（🔒需中转·同 bigmodel 端点）', url: 'https://open.bigmodel.cn/api/paas/v4', txt: 'glm-4.7-flash', fast: 'glm-4.7-flash', vis: 'glm-4v-flash', solve: 'glm-4.7-flash', keyslot: 'glm47', tip: 'open.bigmodel.cn 控制台创建 Key；本厂 Key 留空，未填时按相同接口地址自动复用「智谱 Zhipu」栏已填的 Key；官方接口不返回 CORS 头，浏览器直连必被拦，需先在「安全中转」填转发地址', demo: '' },
+    sfr1: { label: '硅基流动 · R1-0528-Qwen3-8B（✅可直连·免费·推理）', url: 'https://api.siliconflow.cn/v1', txt: 'deepseek-ai/DeepSeek-R1-0528-Qwen3-8B', fast: 'deepseek-ai/DeepSeek-R1-0528-Qwen3-8B', vis: '', solve: 'deepseek-ai/DeepSeek-R1-0528-Qwen3-8B', keyslot: 'siliconflow', multi: 1, tip: '硅基流动永久免费档（1000 RPM / 50K TPM）；R1 蒸馏版带思考链，适合数学物理压轴题；与「硅基流动」栏共用同一把 Key，无需另填', demo: '' },
+    sfr1d: { label: '硅基流动 · R1-Distill-Qwen-7B（✅可直连·免费·推理）', url: 'https://api.siliconflow.cn/v1', txt: 'deepseek-ai/DeepSeek-R1-Distill-Qwen-7B', fast: 'deepseek-ai/DeepSeek-R1-Distill-Qwen-7B', vis: '', solve: 'deepseek-ai/DeepSeek-R1-Distill-Qwen-7B', keyslot: 'siliconflow', multi: 1, tip: '体量小、响应比 32B 快得多；同样免费，与「硅基流动」栏共用 Key', demo: '' },
     makers_pro: { label: 'EdgeOne Makers·DeepSeek V4 Pro（✅免费50万token/月·需网关Key·无卡）', url: 'https://ai-gateway.edgeone.link/v1', txt: '@makers/deepseek-v4-pro', fast: '@makers/deepseek-v4-flash', vis: '', solve: '@makers/deepseek-v4-pro', keyslot: 'makers', tip: '腾讯云 EdgeOne Makers 模型网关：无卡注册（可实名），每月 50 万 token 免费额度；在 EdgeOne 控制台「模型网关」生成网关 Key 填本栏，Pro 与 Flash 共用这一把。DeepSeek V4 Pro 无视觉，只做理科解题 / AI 深讲；官方注明免费额度仅供技术验证，勿作生产依赖', demo: '', direct: true },
     makers_flash: { label: 'EdgeOne Makers·DeepSeek V4 Flash（✅免费额度·需网关Key·识图待实测）', url: 'https://ai-gateway.edgeone.link/v1', txt: '@makers/deepseek-v4-flash', fast: '@makers/deepseek-v4-flash', vis: '@makers/deepseek-v4-flash', solve: '@makers/deepseek-v4-flash', keyslot: 'makers', tip: '与 Pro 共用同一把网关 Key、共用每月 50 万 token 额度。Flash 文本能力可用；识图能力官方页未明确标注，填入后请先点「测试连接」验证，报错会自动接力到下一家', demo: '', direct: true },
     sensenova: { label: '商汤 SenseNova（🔒需中转·CORS受限）', url: 'https://token.sensenova.cn/v1', txt: 'sensenova-6.8-flash-lite', fast: 'sensenova-6.8-flash-lite', vis: 'sensenova-6.8-flash-lite', keyslot: 'sensenova', tip: 'platform.sensenova.cn 注册领取（浏览器直连受限，需走安全中转）', demo: '' },
@@ -8483,7 +8527,7 @@ window.addEventListener('load', function(){
     { name: '腾讯混元（旧版直连）', match: ['api.hunyuan.cloud.tencent.com'], txt: 'hunyuan-pro', fast: 'hunyuan-lite', vis: 'hunyuan-vision' },
     { name: '腾讯 TokenHub（混元/大模型平台）', match: ['tokenhub.tencentmaas.com', 'tokenhub.tencentcloudmaas', 'tokenhub'], txt: 'hy3', fast: 'hy3', vis: 'hy-vision-2.0-instruct' },
     { name: 'Kimi / 月之暗面（Moonshot）', match: ['api.moonshot.cn', 'api.moonshot.ai', 'moonshot'], txt: 'kimi-k2.6', fast: 'kimi-k2.6', vis: 'kimi-k2.6' },
-    { name: '通义千问 / 阿里云百炼（DashScope 兼容）', match: ['dashscope.aliyuncs.com'], txt: 'qwen-plus', fast: 'qwen-turbo', vis: 'qwen3-vl-plus' },
+    { name: '通义千问 / 阿里云百炼（DashScope 兼容）', match: ['dashscope.aliyuncs.com'], txt: 'qwen-flash', fast: 'qwen-turbo', vis: 'qwen3-vl-plus' },
     { name: '智谱 BigModel', match: ['open.bigmodel.cn'], txt: 'glm-4-flash', fast: 'glm-4-flash', vis: 'glm-4.6v-flash' },
     { name: 'DeepSeek', match: ['api.deepseek.com'], txt: 'deepseek-flash', fast: 'deepseek-flash', vis: 'deepseek-flash' },
     { name: '商汤 SenseNova', match: ['token.sensenova.cn', 'token.sensenova.ai'], txt: 'sensenova-6.8-flash-lite', fast: 'sensenova-6.8-flash-lite', vis: 'sensenova-6.8-flash-lite' }
@@ -8521,7 +8565,7 @@ window.addEventListener('load', function(){
 
 
 
-  var NO_CORS = ['zhipu', 'sensenova', 'tokenhub', 'volc', 'kilo', 'kiloauto', 'kilostep', 'kiloling'];
+  var NO_CORS = ['zhipu', 'glm47', 'sensenova', 'tokenhub', 'volc', 'kilo', 'kiloauto', 'kilostep', 'kiloling'];
   /* 免鉴权厂家：端点自身不接受/不需要 Authorization 头。
      keyFor 走 demo 占位值让路由可选中；rawChat 里对该厂家不发送 Authorization 头。 */
   var NO_AUTH = ['bili'];
@@ -8668,7 +8712,7 @@ window.addEventListener('load', function(){
       }
        
       if (!d.url || !/dashscope\.aliyuncs\.com/i.test(d.url)) d.url = PROVIDERS.qwen.url;
-      if (!d.txt || !/^qwen/i.test(d.txt)) d.txt = 'qwen-plus';
+      if (!d.txt || !/^qwen/i.test(d.txt)) d.txt = 'qwen-flash';
       if (!d.fast || !/^qwen/i.test(d.fast)) d.fast = 'qwen-turbo';
       if (!d.vis || !/^qwen/i.test(d.vis)) d.vis = 'qwen3-vl-plus';
     }
@@ -9580,7 +9624,7 @@ window.addEventListener('load', function(){
         var k = String(keyFor(p, c) || '');
         var dk = String((DEF_CFG.keys || {})[p.keyslot] || '');
         var free = !!(p.noAuth || p.demo === 'free' || (dk && k === dk));
-        var ep = String(p.url || '') + '|' + k;
+        var ep = String(p.url || '') + '|' + k + (p.multi ? '|' + mdl : '');
         var sc0 = strengthOf(pid, p, kind);
         if (seenEp[ep]) {
           var prev = seenEp[ep];
@@ -11298,7 +11342,7 @@ window.addEventListener('load', function(){
     } catch (e) { }
   }
   function keyStatHtml(c) {
-    var items = Object.keys(PROVIDERS).filter(function (k) { return k !== 'custom'; }).map(function (k) {
+    var items = Object.keys(PROVIDERS).filter(function (k) { return k !== 'custom' && !PROVIDERS[k].multi; }).map(function (k) {
       var q = PROVIDERS[k];
       var has = (c.keys && c.keys[q.keyslot]) ? '✅' : (q.demo ? '✅内置' : '⚪');
       return '<span style="display:inline-block;margin:2px 10px 2px 0;">' + q.label.replace(/（.*/, '') + ' ' + has + '</span>';
@@ -11309,7 +11353,7 @@ window.addEventListener('load', function(){
   function otherKeysHtml(c) {
     var list = [
       { slot: 'bailian',    label: '阿里云百炼（旗舰 qwen3.8-max）' },
-      { slot: 'qwen',       label: '通义千问（通用 qwen-plus）' },
+      { slot: 'qwen',       label: '通义千问（通用 qwen-flash）' },
       { slot: 'siliconflow',label: '硅基流动 SiliconFlow（永久免费）' },
       { slot: 'moonshot',   label: '月之暗面（K2.6 通用）' },
       { slot: 'kimi',       label: 'Kimi（K2.6 旗舰·原生视觉）' },
@@ -78592,7 +78636,7 @@ else document.addEventListener('DOMContentLoaded',mountFab);
     dashscope: {
       name: '通义千问 · 阿里云百炼（DashScope 兼容）',
       url: 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions',
-      text: 'qwen-plus', vision: 'qwen-vl-plus',
+      text: 'qwen-flash', vision: 'qwen-vl-plus',
       keyUrl: 'https://bailian.console.aliyun.com',
       tip: '阿里云账号登录 → 开通百炼 → 右上角「API-KEY」→ 创建我的 API-KEY。主设置里「阿里云百炼」与「通义千问」各填一把 Key，本模块会跟随你当前选中的那一栏。'
     },
@@ -78623,7 +78667,7 @@ else document.addEventListener('DOMContentLoaded',mountFab);
   var CHAINS = {
     zhipu: { text: ['glm-4-flash', 'glm-4.7-flash', 'glm-4-flash-250414'], strong: 'glm-4.7-flash', vision: ['glm-4.6v-flash', 'glm-4v-flash'] },
     siliconflow: { text: ['Qwen/Qwen3-8B', 'Qwen/Qwen2.5-7B-Instruct', 'Qwen/Qwen2.5-72B-Instruct'], strong: 'Qwen/Qwen2.5-72B-Instruct', vision: ['Qwen/Qwen2.5-VL-32B-Instruct'] },
-    dashscope: { text: ['qwen3.8-max', 'qwen3.7-plus', 'qwen-plus', 'qwen-flash'], strong: 'qwen3.8-max', vision: ['qwen3.8-max', 'qwen3-vl-plus', 'qwen-vl-max'] },
+    dashscope: { text: ['qwen3.8-max', 'qwen3.7-plus', 'qwen-flash'], strong: 'qwen3.8-max', vision: ['qwen3.8-max', 'qwen3-vl-plus', 'qwen-vl-max'] },
     deepseek: { text: ['deepseek-chat', 'deepseek-reasoner'], strong: 'deepseek-chat', vision: [] },
     agnes: { text: ['agnes-2.5-flash', 'agnes-2.0-flash'], strong: 'agnes-2.5-flash', vision: ['agnes-2.5-flash'] },
     dots: { text: ['dots3-note-prev'], strong: 'dots3-note-prev', vision: ['dots3-note-prev'] }
@@ -81666,7 +81710,7 @@ else document.addEventListener('DOMContentLoaded',mountFab);
     { code: 'agnes', name: 'Agnes AI', direct: true, note: '多模态 · 内置 Key', model: 'agnes-3.0-flash' },
     { code: 'dots', name: '小红书 Dots', direct: true, note: '512K 上下文 · 内置 Key', model: 'dots3-note-prev' },
     { code: 'bailian', name: '阿里云百炼（旗舰）', direct: true, note: 'qwen3.8-max · 原生视觉 · 100万上下文', model: 'qwen3.8-max' },
-    { code: 'qwen', name: '通义千问（通用）', direct: true, note: 'qwen-plus · 另有 qwen-turbo / qwen3-vl-plus', model: 'qwen-plus' },
+    { code: 'qwen', name: '通义千问（通用）', direct: true, note: 'qwen-flash · 另有 qwen-turbo / qwen3-vl-plus', model: 'qwen-flash' },
     { code: 'siliconflow', name: '硅基流动', direct: true, note: '注册送额度', model: 'Qwen/Qwen3-8B' },
     { code: 'moonshot', name: '月之暗面（通用）', direct: true, note: 'moonshot-v1-auto · 长文通用', model: 'moonshot-v1-auto' },
     { code: 'kimi', name: 'Kimi（K2.6 旗舰）', direct: true, note: '原生视觉 · 26万上下文', model: 'kimi-k2.6' },
@@ -82918,7 +82962,7 @@ else document.addEventListener('DOMContentLoaded',mountFab);
 
    
   var HOSTS = [
-    [/dashscope\.aliyuncs\.com/, ['qwen3.8-max', 'qwen3.8-flash', 'qwen3-vl-plus', 'qwen-vl-max', 'qwen-plus']],
+    [/dashscope\.aliyuncs\.com/, ['qwen3.8-max', 'qwen3.8-flash', 'qwen3-vl-plus', 'qwen-vl-max', 'qwen-flash']],
     [/open\.bigmodel\.cn/, ['glm-4.6v-flash', 'glm-4v-flash', 'glm-4-flash']],
     [/api\.siliconflow\.cn/, ['Qwen/Qwen3-VL-32B-Instruct', 'Qwen/Qwen2.5-VL-72B-Instruct']],
     [/ark\.cn-beijing\.volces\.com/, ['doubao-1.5-vision-pro', 'doubao-vision-pro']],
@@ -89558,8 +89602,8 @@ nflog('NF9 模块已加载');
   var SUG = {
     moonshot: 'kimi-k2.6（原生视觉 26万）/ kimi-k2.7-code（代码向）',
     kimi: 'kimi-k2.6（原生视觉 26万）/ kimi-k2.7-code',
-    bailian: 'qwen-max / qwen-plus / qwen3-max / qwen3-vl-plus',
-    qwen: 'qwen-plus / qwen-turbo / qwen3-vl-plus',
+    bailian: 'qwen-max / qwen-flash / qwen3-max / qwen3-vl-plus',
+    qwen: 'qwen-flash / qwen-turbo / qwen3-vl-plus',
     siliconflow: 'Qwen/Qwen3-8B / Qwen/Qwen3-VL-32B-Instruct',
     deepseek: 'deepseek-v4-pro / deepseek-flash',
     zhipu: 'glm-4-flash / glm-4.6v-flash',
@@ -89618,7 +89662,7 @@ nflog('NF9 模块已加载');
         + '\n→ 你这把是「' + _pfx + '」，本版已按前缀自动匹配配套地址：sk-sp- 走 coding 专属地址、sk-ws-/sk- 走通用地址（401 时自动再试跨空间试用域名）。'
         + '\n→ 官方铁律：Key 前缀必须与 Base URL 配套，否则一律 401；且 Key 与创建地域绑定，不能跨地域混用（北京 Key 才可配 dashscope.aliyuncs.com）。'
         + '\n→ 最常见真因（按概率）：① Key 已被删除/重置，或账号被移出业务空间（会立即失效）；② 账号未实名认证或已欠费；③ Key 创建于非北京地域；④ 复制时首尾带了空格。'
-        + '\n→ 最快验证：到百炼控制台确认这把 Key 处于「启用」状态、地域为华北2（北京）、账号已实名；或在「API-KEY」新建一把北京地域 Key，模型先用 qwen-plus 测，通了再换旗舰模型。';
+        + '\n→ 最快验证：到百炼控制台确认这把 Key 处于「启用」状态、地域为华北2（北京）、账号已实名；或在「API-KEY」新建一把北京地域 Key，模型先用 qwen-flash 测，通了再换旗舰模型。';
     }
     if (code === 'kimi' || code === 'moonshot') {
       return '【KEY】「' + code + '」这把 Key 被平台拒绝（401）。' + (u.msg ? '\n厂家原话：' + u.msg : '')
@@ -89790,6 +89834,8 @@ nflog('NF9 模块已加载');
   var BASE = {
     dots:        { t: 1500, v: 4000 },
     siliconflow: { t: 1800, v: 0 },
+    sfr1:        { t: 2600, v: 0 },
+    sfr1d:       { t: 2200, v: 0 },
     qwen:        { t: 2000, v: 2800 },
     zhipu:       { t: 2200, v: 2600 },
     bailian:     { t: 2500, v: 3000 },
@@ -116654,8 +116700,8 @@ W.CTB_V119 = {
   var VENDORS = [
     { id: 'zhipu', name: '智谱 GLM', url: 'https://open.bigmodel.cn/api/paas/v4/chat/completions', def: 'glm-4-flash' },
     { id: 'deepseek', name: 'DeepSeek', url: 'https://api.deepseek.com/v1/chat/completions', def: 'deepseek-chat' },
-    { id: 'qwen', name: '通义千问', url: 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions', def: 'qwen-plus' },
-    { id: 'bailian', name: '阿里百炼', url: 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions', def: 'qwen-plus' },
+    { id: 'qwen', name: '通义千问', url: 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions', def: 'qwen-flash' },
+    { id: 'bailian', name: '阿里百炼', url: 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions', def: 'qwen-flash' },
     { id: 'siliconflow', name: '硅基流动', url: 'https://api.siliconflow.cn/v1/chat/completions', def: 'Qwen/Qwen3-8B' },
     { id: 'moonshot', name: '月之暗面', url: 'https://api.moonshot.cn/v1/chat/completions', def: 'moonshot-v1-8k' },
     { id: 'hunyuan', name: '腾讯混元', url: 'https://api.hunyuan.cloud.tencent.com/v1/chat/completions', def: 'hunyuan-lite' },
@@ -119087,7 +119133,7 @@ var BKEY = 'ctb116_grade_bench';
 var GV = [
   { id: 'zhipu', name: '智谱 GLM', url: 'https://open.bigmodel.cn/api/paas/v4/chat/completions', def: 'glm-4-flash', slot: 'zhipu' },
   { id: 'deepseek', name: 'DeepSeek', url: 'https://api.deepseek.com/v1/chat/completions', def: 'deepseek-chat', slot: 'deepseek' },
-  { id: 'qwen', name: '通义千问', url: 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions', def: 'qwen-plus', slot: 'qwen' },
+  { id: 'qwen', name: '通义千问', url: 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions', def: 'qwen-flash', slot: 'qwen' },
   { id: 'siliconflow', name: '硅基流动', url: 'https://api.siliconflow.cn/v1/chat/completions', def: 'Qwen/Qwen3-8B', slot: 'siliconflow' },
   { id: 'moonshot', name: '月之暗面', url: 'https://api.moonshot.cn/v1/chat/completions', def: 'moonshot-v1-8k', slot: 'kimi' },
   { id: 'hunyuan', name: '腾讯混元', url: 'https://api.hunyuan.cloud.tencent.com/v1/chat/completions', def: 'hunyuan-lite', slot: 'hunyuan' },
@@ -123449,7 +123495,7 @@ function accMigrate121() {
 
 
       if (c.provider === 'agnes' || (!c.provider && raw)) {
-        c.provider = 'qwen'; c.txt = 'qwen-plus'; c.fast = 'qwen-turbo'; c.vis = 'qwen3-vl-plus'; c.url = '';
+        c.provider = 'qwen'; c.txt = 'qwen-flash'; c.fast = 'qwen-turbo'; c.vis = 'qwen3-vl-plus'; c.url = '';
       }
       localStorage.setItem('ctb_acc_provider_v121', '1');
     }
@@ -123472,7 +123518,7 @@ function accForce121() {
       if (cu.sortBySpeed !== want || cu.accFirst === want) need = true;
        
       if (um === 'acc' && cu.provider === 'agnes') {
-        cu.provider = 'qwen'; cu.txt = 'qwen-plus'; cu.fast = 'qwen-turbo'; cu.vis = 'qwen3-vl-plus'; cu.url = '';
+        cu.provider = 'qwen'; cu.txt = 'qwen-flash'; cu.fast = 'qwen-turbo'; cu.vis = 'qwen3-vl-plus'; cu.url = '';
         need = true;
       }
       cu.sortBySpeed = want; cu.accFirst = !want;
@@ -123483,7 +123529,7 @@ function accForce121() {
   try {
     var c = accCfg121();
     if (c && c.provider === 'agnes') {
-      c.provider = 'qwen'; c.txt = 'qwen-plus'; c.fast = 'qwen-turbo'; c.vis = 'qwen3-vl-plus'; c.url = '';
+      c.provider = 'qwen'; c.txt = 'qwen-flash'; c.fast = 'qwen-turbo'; c.vis = 'qwen3-vl-plus'; c.url = '';
       if (c.sortBySpeed !== false) c.sortBySpeed = false;
       if (c.accFirst === false) c.accFirst = true;
       var M = W.CTB_AI_META;
@@ -123493,7 +123539,7 @@ function accForce121() {
     ['ctb_ai_cfg_bak', 'ctb_ai_cfg_bak_v1058'].forEach(function (k) {
       var b = null; try { b = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { }
       if (b && b.provider === 'agnes') {
-        b.provider = 'qwen'; b.txt = 'qwen-plus'; b.fast = 'qwen-turbo'; b.vis = 'qwen3-vl-plus'; b.url = '';
+        b.provider = 'qwen'; b.txt = 'qwen-flash'; b.fast = 'qwen-turbo'; b.vis = 'qwen3-vl-plus'; b.url = '';
         localStorage.setItem(k, JSON.stringify(b));
       }
     });
@@ -123523,7 +123569,7 @@ function aiApplyMode121(mode, quiet) {
       
 
       if (c.provider === 'agnes') {
-        c.provider = 'qwen'; c.txt = 'qwen-plus'; c.fast = 'qwen-turbo'; c.vis = 'qwen3-vl-plus'; c.url = '';
+        c.provider = 'qwen'; c.txt = 'qwen-flash'; c.fast = 'qwen-turbo'; c.vis = 'qwen3-vl-plus'; c.url = '';
       }
     }
     aiWriteCfg121(c);
@@ -157469,8 +157515,10 @@ boot();
     ],
     text: [
       { p: 'makers_pro',   m: '@makers/deepseek-v4-pro',    note: '推理最强·免费额度', fast: false },
+      { p: 'sfr1',         m: 'deepseek-ai/DeepSeek-R1-0528-Qwen3-8B',   note: 'R1蒸馏·数学强·硅基免费', fast: false },
+      { p: 'sfr1d',        m: 'deepseek-ai/DeepSeek-R1-Distill-Qwen-7B', note: 'R1蒸馏·轻快·硅基免费',  fast: true },
       { p: 'bili',         m: 'Index-Translate-35B-A3B',    note: '免 Key·稳', fast: true },
-      { p: 'qwen',         m: 'qwen-plus',                  note: '通用文本', fast: false },
+      { p: 'qwen',         m: 'qwen-flash',                  note: '通用文本', fast: false },
       { p: 'agnes',        m: 'agnes-3.0-flash',            note: '内置 Key·通用', fast: true }
     ]
   };
@@ -162738,7 +162786,7 @@ boot();
        · 识图 —— 不参与分流，仍然 B站（免 Key + 原生视觉）第一。
      链里出现但当前不可用（没 Key / 额度耗尽）的厂商会被自动跳过，不影响降级。 */
   var SUBJ_CHAIN = {
-    sci: ['makers_pro', 'bili', 'zhipu', 'dots', 'agnes', 'kilostep', 'kilo'],
+    sci: ['sfr1', 'sfr1d', 'glm47', 'makers_pro', 'bili', 'zhipu', 'dots', 'agnes', 'kilostep', 'kilo'],
     lib: ['zhipu', 'dots', 'bili', 'makers_pro', 'agnes', 'kilostep', 'kilo']
   };
 
@@ -165257,4 +165305,3494 @@ boot();
   log('已就绪 · 通道=' + VC.mode);
 })(window, document);
 
+</script>
+<!-- CTB-CHANGELOG / 10.277 / 2026-12-03
+     用户报告：批改结果页每题的「📖 文字解析」与「🎬 视频解析」做成了同一套东西。
+     真因核对：旧 ctbTextExplain（87062 行）只输出「题干 / 我的作答 / 标准答案 / 评语 / 错因分析」，
+               这五项正是视频第一幕「📖 题目回顾」的原样材料；两边点开看到的是同一份东西，
+               文字通道没有一句真正的书面解析。
+     本次修法（只追加，不改原函数体）：在文件末尾重定义 window.ctbTextExplain，做成独立「书面解析」通道：
+       ① 独立 JSON 结构（position / boundary / criteria / keyStep / answerForm / scoring /
+          writing / models / anchors / error / checklist / variant），与视频九项字段零重叠，
+          模型不可能把视频那份稿子原样搬过来；
+       ② 本页不重复抄题面（题干/作答/答案已印在上方卡片），只做书面梳理：
+          考点定位 → 概念边界 → 判据与适用条件 → 关键一步代入 → 答案形态与采分点 →
+          卷面表述规范 → 同类模型识别 → 记忆锚点 → 错因归类与订正 → 交卷前检查清单 → 变式；
+       ③ 先秒出本地书面稿（__CTB_NINE_TEXT_SEGS__(...,'wrong')），AI 精修成功再原地替换，
+          AI 不可用/超时不影响可用性；按题缓存 30 天，不重复烧 token；
+       ④ 底部「🎬 换看视频推导」可一键切到视频通道，两通道互相可切、内容不同源。
+     版本号：末尾统一写 10.277（原文件里 10.233 会覆盖 10.276，这里最后执行，保证界面显示真实版本）。
+-->
+<script>
+/* CTB 10.277 · 文字解析 = 书面解析通道（与视频推导彻底分开） */
+(function () {
+  "use strict";
+  var W = window, D = document;
+  var CK = 'ctb_txtexp_277';
+  var TTL = 30 * 24 * 3600 * 1000;
+
+  function S(v) { return v == null ? '' : String(v); }
+  function esc(s) {
+    return S(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function br(s) { return esc(s).replace(/\n/g, '<br>'); }
+  function clip(s, n) { s = S(s); return s.length > n ? s.slice(0, n) + '…' : s; }
+  function hash(s) {
+    var h = 5381, i = 0;
+    for (; i < s.length; i++) { h = ((h << 5) + h + s.charCodeAt(i)) | 0; }
+    return (h >>> 0).toString(36);
+  }
+  function toast(m, t) { try { if (typeof W.toast === 'function') W.toast(m, t || ''); } catch (e) { } }
+
+  function cLoad() { try { return JSON.parse(localStorage.getItem(CK) || '{}') || {}; } catch (e) { return {}; } }
+  function cGet(k) {
+    var m = cLoad(), it = m[k];
+    if (!it || Date.now() - (it.ts || 0) > TTL) return null;
+    return it.data || null;
+  }
+  function cSet(k, d) {
+    try {
+      var m = cLoad(); m[k] = { ts: Date.now(), data: d };
+      var ks = Object.keys(m);
+      if (ks.length > 40) {
+        ks.sort(function (a, b) { return (m[b].ts || 0) - (m[a].ts || 0); });
+        ks.slice(40).forEach(function (x) { delete m[x]; });
+      }
+      localStorage.setItem(CK, JSON.stringify(m));
+    } catch (e) { }
+  }
+
+  /* ---------------- 一、书面通道提示词（结构与视频九项完全不重叠） ---------------- */
+  var PL = [
+    '你在给一名做错题的高中生写【书面解析】。这份东西会打印出来贴在错题本上反复看，读者是「下次自己复习」，不是听人讲课。',
+    '所以：不写口播腔，不写「第一步／第二步」的完整推导链，不写开场收尾，不重复抄题干全文（题面已经印在卷面上）。',
+    '只输出 JSON，不要 markdown 代码块，不要任何解释文字：',
+    '{',
+    '"position":"考点定位：一句话点明本题考点 + 高考占分（若下面给了【高考占分】行，必须原样引用其中的分数区间与题型，数字不得自造；没给就不写占分）+ 教材出处（给了就照引）+ 本题在卷面上的题型",',
+    '"boundary":{"vs":"最容易被混成同一个概念的那个名字","decide":"题干里哪个词决定了本题只能用这一层含义","wrongUse":"用错那一层会得出什么错误结论"},',
+    '"criteria":[{"rule":"判据原文（公式／定理／规则，照抄课本表述）","why":"本题为什么满足它的前提（引题干里的真实数值或条件）","fail":"改掉题中哪个数或条件，这条判据就失效"}],',
+    '"keyStep":"只写一步最关键的代入：把题中哪个数代进哪一条、算出哪个中间量，写成能念出来的式子；不要铺完整验算",',
+    '"answerForm":"标准答案的书面形态（含单位／范围／符号／选项字母）",',
+    '"scoring":["采分点：卷面上必须出现的那一句或那一步"],',
+    '"writing":["卷面表述坑：单位／符号／范围／术语／序号，写清正确写法"],',
+    '"models":["【模型名】识别词：题干里的真实关键词 → 判断顺序：先…再…"],',
+    '"anchors":["记忆锚点：绑住本题一个真实数值或符号，一句一条"],',
+    '"error":{"type":"错因类型","step":"错在第几步，并引用学生作答里的原文片段","right":"这一步正确应该怎么写，给正确式子或正确表述要点","fixFormat":"书面订正格式：先写什么、再写什么、最后写什么"},',
+    '"checklist":["下次做这类题必须查的一条，写成能照做的动作"],',
+    '"variant":{"q":"在本题题干上真改一个数之后的完整题面","a":"答案","pt":"练习要点"}',
+    '}',
+    '条数硬要求：models 必须正好 5 条且 5 条角度各不相同；anchors 必须正好 5 条；criteria 2 到 3 条；scoring 3 到 4 条；writing 3 条；checklist 3 条。',
+    '内容硬要求：',
+    '① 每一项都必须出现本题题干、选项、标准答案或学生作答里的真实数值、符号、单位或原文字词；放之四海皆准的话一律不合格。',
+    '② 禁止出现「先圈问什么」「判断对了计算只是收尾」「把关键数值换掉重做一遍」「用 XXX」「详见解析」这类套话。',
+    '③ 学生作答为空时，不要写「未作答」，直接写这一步正确应该怎么写、最可能卡在哪一步。',
+    '④ 本通道与视频通道分工：视频那边讲逐步推导与口播；你只写书面形态、采分点、卷面表述、订正格式。不要把视频的推导链再抄一遍。',
+    '⑤ 题面缺失或过短时，先说明缺什么，再按已有信息写，不得虚构题干。',
+    '分科目硬规则（先看下面传入的「科目：」）：',
+    '语文／英语绝不照搬数理化写法，不得出现代入数值、公式运算、回代验算、改数变式、单位量纲、秒杀算例。',
+    '语文按「原文回读→审题定向→字词落实→层次切分→手法判定→情感主旨→答案组装→失分点」组织，criteria 填本题手法与答题结构术语，answerForm 写分点答案并引用题面原句，writing 写漏手法／漏引原文／情感空泛，variant 改设问角度而不是改数字。',
+    '英语按「原句回读→题干定向→句子骨架拆解→语法点判定→选项辨析→语篇逻辑→干扰项排除」组织，criteria 填本题语法规则，answerForm 写正确选项并代回原句读一遍，writing 写时态／词形／搭配／拼写，variant 换时间信号词重判时态。',
+    '数学／物理／化学／生物按上面第 3 到 5 项的数值写法。',
+    '篇幅硬要求：全篇 1200 字以内，每条一行到两行，不写长段落；JSON 必须完整闭合，字符串里不要真换行（换行写成 \\n）。'
+  ];
+
+  function buildPrompt(ctx, q) {
+    var p = PL.join('\n');
+    p += '\n\n科目：' + S(ctx.subject || '未标注');
+    p += '\n知识点：' + S(ctx.kp || '未标注');
+    p += '\n题面：' + S(ctx.stem);
+    if (ctx.options && ctx.options.length) p += '\n选项：' + ctx.options.join(' ｜ ');
+    p += '\n学生作答：' + (S(ctx.my) || '（空着没写）');
+    p += '\n正确答案：' + (S(ctx.ans) || '（题库未标注）');
+    if (ctx.analysis) p += '\n本题解析（题库原文）：' + clip(ctx.analysis, 400);
+    var kw = '';
+    try { kw = (typeof W.__CTB_KPW__ === 'function') ? S(W.__CTB_KPW__(ctx.subject, ctx.kp)) : ''; } catch (e) { }
+    p += '\n【高考占分】' + (kw || '（库内未收录本点占分，position 里不写占分，严禁编造）');
+    if (q && q.comment) p += '\n批改评语（参考，不要照抄）：' + clip(q.comment, 160);
+    return p;
+  }
+
+  /* ---------------- 二、JSON 解析 ---------------- */
+  function parseJSON(t) {
+    t = S(t).replace(/^\uFEFF/, '').trim();
+    t = t.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '');
+    var a = t.indexOf('{'), b = t.lastIndexOf('}');
+    if (a < 0 || b <= a) return null;
+    var s = t.slice(a, b + 1).replace(/,\s*([}\]])/g, '$1');
+    try { return JSON.parse(s); } catch (e) { }
+    try { return JSON.parse(s.replace(/[\u0000-\u001f]+/g, ' ')); } catch (e) { }
+    return null;
+  }
+  function arr(v) {
+    if (!v) return [];
+    if (Array.isArray(v)) return v.filter(function (x) { return S(x).trim(); });
+    if (typeof v === 'object') return [v];
+    return S(v).split(/\n+/).map(function (x) { return x.trim(); }).filter(function (x) { return x; });
+  }
+
+  /* ---------------- 三、渲染 ---------------- */
+  function sec(icon, title, body, opt) {
+    var bg = (opt && opt.bg) || '#fff';
+    var bar = (opt && opt.bar) || '#2D5F8A';
+    return '<div style="margin:0 0 11px;border:1px solid #e3eaf3;border-radius:11px;background:' + bg + ';overflow:hidden;">'
+      + '<div style="display:flex;align-items:center;gap:7px;padding:8px 12px;background:#f7fafd;border-left:4px solid ' + bar + ';">'
+      + '<span style="font-size:15px;line-height:1;">' + icon + '</span>'
+      + '<span style="font-size:13.5px;font-weight:700;color:#1e2f42;">' + esc(title) + '</span></div>'
+      + '<div style="padding:10px 13px;font-size:13.5px;line-height:1.85;color:#1e293b;">' + body + '</div></div>';
+  }
+  function kv(k, v, col) {
+    return '<div style="margin:3px 0;"><b style="color:' + (col || '#475569') + ';">' + esc(k) + '：</b>' + br(v) + '</div>';
+  }
+  function ol(list, mark) {
+    return '<div>' + list.map(function (x, i) {
+      return '<div style="display:flex;gap:7px;margin:5px 0;">'
+        + '<span style="flex:0 0 auto;color:#2D5F8A;font-weight:700;">' + (mark || (i + 1) + '.') + '</span>'
+        + '<span style="flex:1 1 auto;">' + br(x) + '</span></div>';
+    }).join('') + '</div>';
+  }
+
+  function paintAI(o, q) {
+    var bd = D.getElementById('ctbTxtBody277'); if (!bd) return;
+    var h = '';
+    h += '<div style="margin:0 0 10px;padding:7px 10px;border-radius:9px;background:#eef7ee;color:#166534;font-size:12px;">✅ AI 书面精修版 · 与视频推导不重复</div>';
+
+    if (S(o.position)) h += sec('📍', '1. 考点定位', br(o.position));
+
+    if (o.boundary && typeof o.boundary === 'object') {
+      var b = o.boundary;
+      h += sec('🧭', '2. 概念边界',
+        (S(b.vs) ? kv('最易混的概念', b.vs, '#b45309') : '')
+        + (S(b.decide) ? kv('题中决定词', b.decide) : '')
+        + (S(b.wrongUse) ? kv('用错会得出', b.wrongUse, '#b91c1c') : ''));
+    }
+
+    var cr = arr(o.criteria);
+    if (cr.length) {
+      var cb = cr.map(function (c, i) {
+        if (typeof c === 'string') return '<div style="margin:6px 0;">· ' + br(c) + '</div>';
+        return '<div style="margin:0 0 8px;padding:8px 10px;background:#f8fafc;border-radius:8px;border-left:3px solid #93c5fd;">'
+          + kv('判据 ' + (i + 1), c.rule)
+          + (S(c.why) ? kv('本题为何满足', c.why, '#166534') : '')
+          + (S(c.fail) ? kv('什么时候失效', c.fail, '#b45309') : '')
+          + '</div>';
+      }).join('');
+      h += sec('📐', '3. 判据与适用条件', cb);
+    }
+
+    if (S(o.keyStep)) {
+      h += sec('🎯', '4. 关键一步代入',
+        '<div style="padding:8px 10px;background:#fff7ed;border:1px dashed #fdba74;border-radius:8px;">' + br(o.keyStep) + '</div>', { bg: '#fffdf8' });
+    }
+
+    var ansH = '';
+    if (S(o.answerForm)) ansH += '<div style="margin-bottom:8px;padding:8px 10px;background:#f0fdf4;border-radius:8px;"><b style="color:#166534;">答案形态：</b>' + br(o.answerForm) + '</div>';
+    var sc = arr(o.scoring);
+    if (sc.length) ansH += '<div style="font-weight:700;color:#1d4ed8;margin:4px 0;">采分点</div>' + ol(sc, '☑');
+    if (ansH) h += sec('✅', '5. 答案形态与采分点', ansH);
+
+    var wt = arr(o.writing);
+    if (wt.length) h += sec('✍️', '6. 卷面表述规范', ol(wt, '⚠'));
+
+    var md = arr(o.models);
+    if (md.length) h += sec('🔁', '7. 同类模型识别（' + md.length + ' 条）', ol(md));
+
+    var an = arr(o.anchors);
+    if (an.length) h += sec('🧷', '8. 记忆锚点（' + an.length + ' 条）', ol(an, '·'));
+
+    if (o.error && typeof o.error === 'object') {
+      var e = o.error, eh = '';
+      if (S(e.type)) eh += '<div style="margin-bottom:6px;"><span style="display:inline-block;padding:2px 9px;border-radius:8px;background:#fee2e2;color:#991b1b;font-size:12px;font-weight:700;">错因：' + esc(e.type) + '</span></div>';
+      if (S(e.step)) eh += kv('错在哪一步', e.step);
+      if (S(e.right)) eh += kv('正确应该这样写', e.right, '#166534');
+      if (S(e.fixFormat)) eh += '<div style="margin-top:7px;padding:8px 10px;background:#f8fafc;border-radius:8px;"><b>订正格式：</b>' + br(e.fixFormat) + '</div>';
+      if (eh) h += sec('🔍', '9. 错因归类与订正', eh);
+    }
+
+    var ck = arr(o.checklist);
+    if (ck.length) h += sec('🛡', '10. 交卷前检查清单', ol(ck, '☐'));
+
+    if (o.variant && typeof o.variant === 'object' && S(o.variant.q)) {
+      h += sec('🎓', '11. 变式（改一个数）',
+        '<div style="margin-bottom:6px;"><b>改后题面：</b>' + br(o.variant.q) + '</div>'
+        + (S(o.variant.a) ? kv('答案', o.variant.a, '#166534') : '')
+        + (S(o.variant.pt) ? kv('练习要点', o.variant.pt) : ''));
+    }
+
+    if (h.length < 200) { paintLocal(null, q); return; }
+    bd.innerHTML = h;
+    bd.scrollTop = 0;
+    W.__CTB_TXT_EXP__ = o;
+  }
+
+  function paintLocal(segs, q) {
+    var bd = D.getElementById('ctbTxtBody277'); if (!bd) return;
+    if (!segs || !segs.length) {
+      bd.innerHTML = '<div style="padding:16px;border-radius:10px;background:#fff;border:1px solid #e3eaf3;font-size:13.5px;line-height:1.85;color:#475569;">'
+        + '本题的本地知识点库没收录「' + esc((q && q.kp) || '该知识点') + '」，也没连上 AI，暂时写不出书面解析。<br>'
+        + '可以先点下面的「🎬 换看视频推导」看推导链，或到「⚙️ AI 设置」填好 Key 再打开本页。</div>';
+      return;
+    }
+    var h = '<div style="margin:0 0 10px;padding:7px 10px;border-radius:9px;background:#fff7ed;color:#9a3412;font-size:12px;">⚡ 本地书面稿 · 先把该写的写全，AI 精修版生成后会自动替换</div>';
+    segs.forEach(function (s, i) {
+      h += sec(s.i || '·', (i + 1) + '. ' + (s.t || ''), br(s.b));
+    });
+    bd.innerHTML = h;
+    bd.scrollTop = 0;
+  }
+
+  /* ---------------- 四、本地书面稿 ---------------- */
+  function kpObj(subject, kp) {
+    try {
+      if (typeof W.__CTB_FIND_KP__ === 'function') {
+        var got = W.__CTB_FIND_KP__(subject, kp);
+        if (got && got.kp) return got.kp;
+      }
+    } catch (e) { }
+    return {};
+  }
+  function normSeg(x) { return { i: S(x.i) || '·', t: S(x.t), b: S(x.b) }; }
+  function localSegs(ctx) {
+    /* 首选：书面稿专用生成器 __CTB_NINE_BUILD_TEXT__（题面速读/概念边界/判据适用条件/
+       采分点/书面表述/迁移/锚点/订正），它本身就不抄题面、不铺推导，与视频通道不同源 */
+    try {
+      var bt = W.__CTB_NINE_BUILD_TEXT__;
+      if (typeof bt === 'function') {
+        var t = bt(ctx);
+        if (t && t.length) {
+          var out = [];
+          for (var i = 0; i < t.length; i++) {
+            var y = normSeg(t[i]);
+            if (y.b && y.b !== '（暂无）') out.push(y);
+          }
+          if (out.length >= 3) return out;
+        }
+      }
+    } catch (e) { }
+    /* 退路：通用九项稿，但砍掉第 1 段「题目回顾」—— 它和上方卡片、视频第一幕完全重复，
+       正是「文字和视频做成一样」的来源 */
+    try {
+      var f = W.__CTB_NINE_TEXT_SEGS__;
+      if (typeof f !== 'function') return [];
+      var r = f(ctx, kpObj(ctx.subject, ctx.kp), 'wrong');
+      if (!r || !r.length) return [];
+      var list = [];
+      for (var j = 0; j < r.length; j++) {
+        var z = normSeg(r[j]);
+        if (!z.b) continue;
+        if (j === 0 && /完整信息|题目回顾|题干|原题/.test(z.t)) continue;
+        list.push(z);
+      }
+      return list;
+    } catch (e) { return []; }
+  }
+
+  /* ---------------- 五、主入口 ---------------- */
+  function ctxOf(q, it) {
+    return {
+      subject: S(q.subject || it.subject),
+      kp: S(q.kp || ''),
+      stem: S(q.stem || ''),
+      options: (q.options && q.options.length) ? q.options : null,
+      ans: S(q.stdAns || q.ans || ''),
+      analysis: S(q.analysis || ''),
+      my: S(q.my || ''),
+      mode: 'wrong'
+    };
+  }
+
+  function openPanel(q, it) {
+    var old = D.getElementById('ctbTxtExpMask277');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+
+    var mask = D.createElement('div');
+    mask.id = 'ctbTxtExpMask277';
+    mask.setAttribute('style', 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:10060;background:rgba(15,23,42,.62);display:flex;align-items:center;justify-content:center;padding:8px;');
+
+    var h = '<div style="width:96vw;max-width:620px;max-height:92vh;display:flex;flex-direction:column;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.45);">'
+      + '<div style="flex:0 0 auto;padding:10px 13px;background:linear-gradient(135deg,#2D5F8A,#4A90D9);color:#fff;">'
+      + '<div style="display:flex;align-items:center;gap:8px;">'
+      + '<span style="font-size:15px;font-weight:700;">📖 第 ' + esc(q.no) + ' 题 · 文字解析</span>'
+      + '<span style="font-size:11px;padding:1px 7px;border-radius:8px;background:rgba(255,255,255,.22);">书面稿 · 与视频不重复</span>'
+      + '<span id="ctbTxtX277" style="margin-left:auto;font-size:19px;line-height:1;cursor:pointer;padding:0 5px;">✕</span></div>'
+      + '<div style="margin-top:4px;font-size:12px;opacity:.93;">'
+      + esc(S(q.subject || it.subject || '')) + (q.kp ? ' · ' + esc(q.kp) : '')
+      + '　·　题干与作答见上方卡片，本页只做书面梳理</div>'
+      + '</div>'
+      + '<div id="ctbTxtBody277" style="flex:1 1 auto;overflow:auto;-webkit-overflow-scrolling:touch;padding:12px 12px 4px;background:#f6f8fb;"></div>'
+      + '<div style="flex:0 0 auto;display:flex;gap:7px;padding:9px 11px;border-top:1px solid #e2e8f0;background:#fff;">'
+      + '<button id="ctbTxtVid277" style="flex:1;padding:9px 4px;border:0;border-radius:9px;background:#7c3aed;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">🎬 换看视频推导</button>'
+      + '<button id="ctbTxtCopy277" style="flex:1;padding:9px 4px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#334155;font-size:13px;cursor:pointer;">📋 复制全文</button>'
+      + '<button id="ctbTxtClose277" style="flex:0 0 78px;padding:9px 4px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#334155;font-size:13px;cursor:pointer;">关闭</button>'
+      + '</div></div>';
+
+    mask.innerHTML = h;
+    D.body.appendChild(mask);
+
+    var close = function () { if (mask.parentNode) mask.parentNode.removeChild(mask); };
+    var ex = D.getElementById('ctbTxtX277'); if (ex) ex.onclick = close;
+    var cl = D.getElementById('ctbTxtClose277'); if (cl) cl.onclick = close;
+    mask.onclick = function (ev) { if (ev.target === mask) close(); };
+
+    var vd = D.getElementById('ctbTxtVid277');
+    if (vd) vd.onclick = function () {
+      close();
+      try {
+        if (typeof W.ctbVideoExplain === 'function') W.ctbVideoExplain(q.no);
+        else if (typeof W.openVideo === 'function') W.openVideo(q.no);
+      } catch (e) { toast('视频通道没就绪，请刷新后重试', 'error'); }
+    };
+
+    var cp = D.getElementById('ctbTxtCopy277');
+    if (cp) cp.onclick = function () {
+      var bd = D.getElementById('ctbTxtBody277');
+      var txt = bd ? S(bd.innerText || bd.textContent) : '';
+      txt = '第 ' + S(q.no) + ' 题 · 文字解析（书面）\n' + S(q.subject || it.subject || '')
+        + (q.kp ? ' · ' + S(q.kp) : '') + '\n\n' + txt;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt);
+          toast('已复制文字解析');
+        } else { throw 0; }
+      } catch (e) { toast('复制失败，请长按选择文字', 'error'); }
+    };
+
+    var ctx = ctxOf(q, it);
+    var key = hash(ctx.subject + '|' + ctx.kp + '|' + ctx.stem.slice(0, 80) + '|' + ctx.my);
+
+    var cached = cGet(key);
+    if (cached) { paintAI(cached, q); return; }
+
+    var segs = localSegs(ctx);
+    paintLocal(segs, q);
+
+    if (typeof W.aiRecogChat !== 'function') return;
+    var pr = null;
+    try {
+      pr = W.aiRecogChat([{ role: 'user', content: buildPrompt(ctx, q) }], { temp: 0.2, maxTokens: 2600 });
+    } catch (e) { return; }
+    if (!pr || typeof pr.then !== 'function') return;
+
+    var settled = false;
+    var timer = setTimeout(function () {
+      if (settled) return;
+      settled = true;
+      var bd = D.getElementById('ctbTxtBody277');
+      if (bd && bd.getAttribute('data-ai') !== '1') {
+        bd.insertAdjacentHTML('afterbegin', '<div style="margin:0 0 10px;padding:7px 10px;border-radius:9px;background:#fff7ed;color:#9a3412;font-size:12px;">AI 精修超时，先用本地书面稿；联网好时再打开本页会自动重试。</div>');
+      }
+    }, 55000);
+
+    pr.then(function (t) {
+      if (settled) return;
+      settled = true; clearTimeout(timer);
+      var o = parseJSON(t);
+      if (!o || (!o.position && !o.keyStep && !o.answerForm && !arr(o.criteria).length)) {
+        var bd = D.getElementById('ctbTxtBody277');
+        if (bd && bd.getAttribute('data-ai') !== '1') {
+          bd.insertAdjacentHTML('afterbegin', '<div style="margin:0 0 10px;padding:7px 10px;border-radius:9px;background:#fff7ed;color:#9a3412;font-size:12px;">AI 这次没写出合格稿，先用本地书面稿。</div>');
+        }
+        return;
+      }
+      cSet(key, o);
+      if (!D.getElementById('ctbTxtBody277')) return;
+      paintAI(o, q);
+      var b2 = D.getElementById('ctbTxtBody277'); if (b2) b2.setAttribute('data-ai', '1');
+    }, function () {
+      if (settled) return;
+      settled = true; clearTimeout(timer);
+    });
+  }
+
+  W.ctbTextExplain = function (qno) {
+    var g = W.__ctbSelfGrade;
+    if (!g) { toast('请先完成一次 AI 批改', 'error'); return; }
+    var arr0 = g.store === 'papers'
+      ? (W.uploadedPapers = W.uploadedPapers || [])
+      : (W.uploadedPhotos = W.uploadedPhotos || []);
+    var it = arr0[g.idx];
+    if (!it) { toast('找不到这份卷子，请重新打开批改页', 'error'); return; }
+    var q = null, list = it.qs || [], i = 0;
+    for (; i < list.length; i++) { if (Number(list[i].no) === Number(qno)) { q = list[i]; break; } }
+    if (!q) { toast('找不到第 ' + qno + ' 题', 'error'); return; }
+    openPanel(q, it);
+  };
+
+  try {
+    W.__APP_BUILD__ = '10.277';
+    W.__CTB_BUILD__ = '10.277';
+    W.__CTB_MENU_VER__ = '10.277';
+  } catch (e) { }
+  try { console.log('[CTB] 10.277 文字解析已独立成书面通道（与视频不重复）'); } catch (e) { }
+})();
+</script>
+<!-- CTB-CHANGELOG / 10.279 / 2026-12-03
+     用户要求（在 10.278 基础上）：① 推导过程要更详细；② 3D 图形演示要贴合、跟随题目讲解。
+     本次只改「视频解析 · 推导过程」这一个模块，不动原 C121 板书与九项播放器：
+       ① 推导更细：提示词要求 5–8 步，每步只做一件事（抄条件／套公式／代入／展开／化简／解方程／比较／落选项），
+          新增 calc 字段（1–3 条「算给你看」：代入了什么 → 展开成什么 → 算出多少），板书上逐行写出；
+       ② 本地兜底同步加细：本题解析按句切屏，长句再按逗号拆成最小动作，公式段补「套公式」步，
+          AI 不可用时也有 4–8 步，且每步都挂着本题的数和式子；
+       ③ 3D 不再是装饰：按题型判定并画真图形 ——
+          立体几何 → 正方体／四棱锥／三棱锥／棱柱／圆锥／圆柱／球（顶点带下标、棱按景深明暗）；
+          圆锥曲线／函数 → 坐标平面上的真曲线（椭圆／双曲线／抛物线／圆／三次函数，含焦点、切线、渐近线）；
+          二项式／数列／概率 → 3D 系数柱（C(n,k) 真实高度，当前项抬起发光并标数值）；
+          都不匹配 → 推导阶梯（一步一级，当前级发光）；
+       ④ 3D 跟随讲解：每换一步，镜头绕到新的观察角，并按这一步文字里出现的字母点／边／k 值换高亮
+          （如某步出现 AC1 → 点亮 A、C1 并画出虚线体对角线），右侧刻度与顶部胶囊同步显示「第 n/N 步」；
+       ⑤ 板书新增：分析页「接下来 N 步」路线、每步底部「下一步 →」预告、总结页「推导链回顾」；
+       ⑥ 公式排版补 \vec／\overline（真箭头），板书里的命令降级为可读字面（\binom → C(n,k)），
+          修掉 \ 后接空格导致的逐字写出死循环；打开本页时自动收起 App 的「随时打断」条，避免压住播放控件；
+       ⑦ 仍接管批改结果页「🎬 视频解析」，失败回退旧播放器；推导稿按题缓存 30 天。
+     版本号：末尾统一 10.279。
+-->
+<script>
+/* CTB 10.281 · V278：把「这道错题」的解析过程一屏一步推出来（左板书 + 右 3D 跟随） */
+(function () {
+  "use strict";
+  var W = window, D = document;
+
+  /* ============ 0. 工具 ============ */
+  function S(v) { return v == null ? '' : String(v); }
+  function clip(s, n) { s = S(s); return s.length > n ? s.slice(0, n) + '…' : s; }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function fmtTime(sec) { sec = Math.max(0, Math.floor(sec || 0)); return pad2(Math.floor(sec / 60)) + ':' + pad2(sec % 60); }
+  function isCJK(ch) { return /[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef]/.test(ch); }
+  function cjkRatio(s) { s = S(s); if (!s.length) return 0; var n = 0, i; for (i = 0; i < s.length; i++) if (isCJK(s.charAt(i))) n++; return n / s.length; }
+  function hash(s) { var h = 5381, i = 0; for (; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+  function toast(m, t) { try { if (typeof W.toast === 'function') W.toast(m, t || ''); } catch (e) { } }
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function ease(t) { return t <= 0 ? 0 : (t >= 1 ? 1 : t * t * (3 - 2 * t)); }
+
+  /* ============ 1. 公式排版 ============ */
+  var SYM = {
+    '\\cdot': '·', '\\times': '×', '\\div': '÷', '\\pm': '±', '\\mp': '∓',
+    '\\le': '≤', '\\leq': '≤', '\\ge': '≥', '\\geq': '≥', '\\ne': '≠', '\\neq': '≠',
+    '\\equiv': '≡', '\\approx': '≈', '\\infty': '∞', '\\to': '→', '\\rightarrow': '→',
+    '\\Rightarrow': '⇒', '\\Leftrightarrow': '⇔', '\\in': '∈', '\\notin': '∉',
+    '\\subset': '⊂', '\\cup': '∪', '\\cap': '∩', '\\angle': '∠', '\\triangle': '△',
+    '\\alpha': 'α', '\\beta': 'β', '\\gamma': 'γ', '\\delta': 'δ', '\\theta': 'θ',
+    '\\lambda': 'λ', '\\mu': 'μ', '\\pi': 'π', '\\sigma': 'σ', '\\omega': 'ω',
+    '\\varphi': 'φ', '\\phi': 'φ', '\\Delta': 'Δ', '\\Omega': 'Ω', '\\Sigma': 'Σ',
+    '\\cdots': '⋯', '\\ldots': '…', '\\dots': '…', '\\%': '%', '\\quad': ' ', '\\,': ' ',
+    '\\mod': ' mod ', '\\perp': '⊥', '\\parallel': '∥', '\\because': '∵', '\\therefore': '∴',
+    '\\circ': '°', '\\propto': '∝', '\\uparrow': '↑', '\\downarrow': '↓', '\\sim': '∼',
+    '\\cong': '≌', '\\emptyset': '∅', '\\sum': '∑', '\\int': '∫', '\\partial': '∂',
+    '\\prime': '′', '\\degree': '°', '\\times10': '×10', '\\odot': '⊙', '\\mid': '|'
+  };
+
+  function readGroup(s, i) {
+    if (s.charAt(i) === '{') {
+      var d = 1, j = i + 1;
+      while (j < s.length && d > 0) {
+        if (s.charAt(j) === '{') d++;
+        else if (s.charAt(j) === '}') d--;
+        j++;
+      }
+      return { txt: s.slice(i + 1, j - 1), end: j };
+    }
+    /* 单个 \命令 作为一整组（如 ^\circ） */
+    if (s.charAt(i) === '\\') {
+      var mm2 = /^\\[a-zA-Z]+/.exec(s.slice(i));
+      if (mm2) return { txt: mm2[0], end: i + mm2[0].length };
+    }
+    return { txt: s.charAt(i) || '', end: i + 1 };
+  }
+
+  function tokenize(s) {
+    var out = [], i = 0;
+    s = S(s).replace(/\$/g, '');
+    while (i < s.length) {
+      var c = s.charAt(i);
+      if (c === '\\') {
+        var m = /^\\[a-zA-Z]+/.exec(s.slice(i));
+        var cmd = m ? m[0] : '\\' + s.charAt(i + 1);
+        if (cmd === '\\frac' || cmd === '\\dfrac' || cmd === '\\tfrac') {
+          var a = readGroup(s, i + cmd.length), b = readGroup(s, a.end);
+          out.push({ k: 'frac', a: a.txt, b: b.txt });
+          i = b.end; continue;
+        }
+        if (cmd === '\\binom') {
+          var a2 = readGroup(s, i + cmd.length), b2 = readGroup(s, a2.end);
+          out.push({ k: 'binom', a: a2.txt, b: b2.txt });
+          i = b2.end; continue;
+        }
+        if (cmd === '\\sqrt') {
+          var g = readGroup(s, i + cmd.length);
+          out.push({ k: 'sqrt', a: g.txt });
+          i = g.end; continue;
+        }
+        if (cmd === '\\vec' || cmd === '\\overrightarrow' || cmd === '\\overline' || cmd === '\\bar') {
+          var gv = readGroup(s, i + cmd.length);
+          out.push({ k: 'over', a: gv.txt, arrow: cmd !== '\\overline' && cmd !== '\\bar' });
+          i = gv.end; continue;
+        }
+        if (cmd === '\\left' || cmd === '\\right' || cmd === '\\big' || cmd === '\\Big' || cmd === '\\bigg') {
+          i += cmd.length; continue;
+        }
+        if (cmd === '\\text' || cmd === '\\mathrm' || cmd === '\\mathbf' || cmd === '\\mathit' || cmd === '\\operatorname') {
+          var gx = readGroup(s, i + cmd.length);
+          if (gx && gx.txt) { out.push({ k: 't', v: gx.txt, cjk: true }); i = gx.end; continue; }
+          i += cmd.length; continue;
+        }
+        if (SYM[cmd] != null) { out.push({ k: 't', v: SYM[cmd] }); i += cmd.length; continue; }
+        out.push({ k: 't', v: cmd.slice(1) }); i += cmd.length; continue;
+      }
+      if (c === '^' || c === '_') {
+        var gg = readGroup(s, i + 1);
+        out.push({ k: c === '^' ? 'sup' : 'sub', v: gg.txt });
+        i = gg.end; continue;
+      }
+      out.push({ k: 't', v: c }); i++;
+    }
+    return out;
+  }
+
+  function mathFont(size) { return 'italic ' + size + 'px "Times New Roman",Georgia,serif'; }
+  function cjkFont(size) { return '600 ' + size + 'px "PingFang SC","Microsoft YaHei",system-ui,sans-serif'; }
+
+  function layoutMath(ctx, tokens, size) {
+    var ops = [], x = 0, i, k;
+    for (i = 0; i < tokens.length; i++) {
+      var tk = tokens[i];
+      if (tk.k === 't') {
+        var v = tk.v;
+        ctx.font = isCJK(v) ? cjkFont(size) : mathFont(size);
+        var w = ctx.measureText(v).width;
+        ops.push({ kind: 't', x: x, y: 0, w: w, v: v, size: size, cjk: isCJK(v) });
+        x += w;
+      } else if (tk.k === 'sup' || tk.k === 'sub') {
+        var sub = layoutMath(ctx, tokenize(tk.v), size * 0.64);
+        var dy = tk.k === 'sup' ? -size * 0.42 : size * 0.26;
+        for (k = 0; k < sub.ops.length; k++) { var o1 = sub.ops[k]; o1.x += x; o1.y += dy; ops.push(o1); }
+        x += sub.w;
+      } else if (tk.k === 'frac') {
+        var num = layoutMath(ctx, tokenize(tk.a), size * 0.8);
+        var den = layoutMath(ctx, tokenize(tk.b), size * 0.8);
+        var fw = Math.max(num.w, den.w) + size * 0.26;
+        var barY = -size * 0.16;
+        for (k = 0; k < num.ops.length; k++) { var on = num.ops[k]; on.x += x + (fw - num.w) / 2; on.y = barY - size * 0.20; ops.push(on); }
+        for (k = 0; k < den.ops.length; k++) { var od = den.ops[k]; od.x += x + (fw - den.w) / 2; od.y = barY + size * 0.62; ops.push(od); }
+        ops.push({ kind: 'bar', x: x + size * 0.06, y: barY, w: fw - size * 0.12, size: size });
+        x += fw;
+      } else if (tk.k === 'binom') {
+        ctx.font = mathFont(size);
+        var cw = ctx.measureText('C').width;
+        ops.push({ kind: 't', x: x, y: 0, w: cw, v: 'C', size: size, cjk: false });
+        var up = layoutMath(ctx, tokenize(tk.a), size * 0.62);
+        var dn = layoutMath(ctx, tokenize(tk.b), size * 0.62);
+        for (k = 0; k < up.ops.length; k++) { var ou = up.ops[k]; ou.x += x + cw + 1; ou.y = -size * 0.34; ops.push(ou); }
+        for (k = 0; k < dn.ops.length; k++) { var odn = dn.ops[k]; odn.x += x + cw + 1; odn.y = size * 0.28; ops.push(odn); }
+        x += cw + 1 + Math.max(up.w, dn.w);
+      } else if (tk.k === 'sqrt') {
+        var inner = layoutMath(ctx, tokenize(tk.a), size);
+        var sw = size * 0.52;
+        ops.push({ kind: 'sqrt', x: x, y: 0, w: inner.w + sw, innerW: inner.w, size: size });
+        for (k = 0; k < inner.ops.length; k++) { var oi = inner.ops[k]; oi.x += x + sw; oi.y = 0; ops.push(oi); }
+        x += inner.w + sw;
+      } else if (tk.k === 'over') {
+        var ov = layoutMath(ctx, tokenize(tk.a), size);
+        for (k = 0; k < ov.ops.length; k++) { var oo = ov.ops[k]; oo.x += x; ops.push(oo); }
+        ops.push({ kind: tk.arrow ? 'arrow' : 'oline', x: x, y: -size * 0.80, w: ov.w, size: size });
+        x += ov.w;
+      }
+    }
+    return { ops: ops, w: x };
+  }
+
+  function drawMath(ctx, str, bx, by, size, color) {
+    var lay = layoutMath(ctx, tokenize(str), size);
+    var col = color || '#E8EEF7', i;
+    ctx.save();
+    ctx.textBaseline = 'alphabetic';
+    for (i = 0; i < lay.ops.length; i++) {
+      var o = lay.ops[i];
+      if (o.kind === 't') {
+        ctx.font = o.cjk ? cjkFont(o.size) : mathFont(o.size);
+        ctx.fillStyle = col;
+        ctx.fillText(o.v, bx + o.x, by + o.y);
+      } else if (o.kind === 'bar') {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = Math.max(1.2, o.size * 0.055);
+        ctx.beginPath(); ctx.moveTo(bx + o.x, by + o.y); ctx.lineTo(bx + o.x + o.w, by + o.y); ctx.stroke();
+      } else if (o.kind === 'sqrt') {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = Math.max(1.2, o.size * 0.05);
+        var h = o.size * 0.62;
+        ctx.beginPath();
+        ctx.moveTo(bx + o.x + o.size * 0.04, by - h * 0.45);
+        ctx.lineTo(bx + o.x + o.size * 0.16, by - h * 0.30);
+        ctx.lineTo(bx + o.x + o.size * 0.30, by + o.size * 0.10);
+        ctx.lineTo(bx + o.x + o.size * 0.46, by - h * 1.02);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(bx + o.x + o.size * 0.46, by - h * 1.02);
+        ctx.lineTo(bx + o.x + o.w, by - h * 1.02);
+        ctx.stroke();
+      } else if (o.kind === 'oline' || o.kind === 'arrow') {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = Math.max(1.1, o.size * 0.045);
+        ctx.beginPath();
+        ctx.moveTo(bx + o.x, by + o.y);
+        ctx.lineTo(bx + o.x + o.w, by + o.y);
+        ctx.stroke();
+        if (o.kind === 'arrow') {
+          ctx.beginPath();
+          ctx.moveTo(bx + o.x + o.w, by + o.y);
+          ctx.lineTo(bx + o.x + o.w - o.size * 0.16, by + o.y - o.size * 0.07);
+          ctx.lineTo(bx + o.x + o.w - o.size * 0.16, by + o.y + o.size * 0.07);
+          ctx.closePath();
+          ctx.fillStyle = col;
+          ctx.fill();
+        }
+      }
+    }
+    ctx.restore();
+    return lay.w;
+  }
+
+  function mathW(ctx, str, size) { return layoutMath(ctx, tokenize(str), size).w; }
+
+  var SUP = { '0':'\u2070','1':'\u00b9','2':'\u00b2','3':'\u00b3','4':'\u2074','5':'\u2075','6':'\u2076','7':'\u2077','8':'\u2078','9':'\u2079','+':'\u207a','-':'\u207b','n':'\u207f','k':'\u1d4f','m':'\u1d50' };
+  var SUB = { '0':'\u2080','1':'\u2081','2':'\u2082','3':'\u2083','4':'\u2084','5':'\u2085','6':'\u2086','7':'\u2087','8':'\u2088','9':'\u2089','n':'\u2099','k':'\u2096','m':'\u2098' };
+  function safePrefix(s, frac) {
+    s = S(s);
+    var n = s.length, want = Math.max(1, Math.floor(n * clamp(frac, 0, 1)));
+    var i = 0, last = 0;
+    while (i < n) {
+      if (s.charAt(i) === '\\') {
+        var m = /^\\[a-zA-Z]+/.exec(s.slice(i));
+        if (!m) { i += Math.min(2, n - i); if (i <= want) last = i; continue; }
+        var cmd = m[0];
+        var j = i + cmd.length;
+        while (s.charAt(j) === '{') { var g = readGroup(s, j); j = g.end; }
+        if (j > want) break;
+        last = j; i = j; continue;
+      }
+      i++;
+      if (i <= want) last = i;
+    }
+    return s.slice(0, last || 1);
+  }
+
+  function pretty(t) {
+    t = S(t);
+    /* 先把排版命令压成一行能读的字面，避免把 \binom 之类原样写进板书 */
+    t = t.replace(/\\left|\\right|\\big|\\Big|\\bigg|\\!|\\,|\\;|\\quad/g, '');
+    t = t.replace(/\\ /g, ' ');
+    t = t.replace(/\^\s*\\circ/g, '°');
+    t = t.replace(/\\circ/g, '°');
+    t = t.replace(/\\prime/g, '′');
+    t = t.replace(/\\binom\{([^{}]*)\}\{([^{}]*)\}/g, 'C($1,$2)');
+    t = t.replace(/\\[dt]?frac\{([^{}]*)\}\{([^{}]*)\}/g, '$1/$2');
+    t = t.replace(/\\sqrt\{([^{}]*)\}/g, '√($1)');
+    t = t.replace(/\\(?:vec|overrightarrow|overline|bar)\{([^{}]*)\}/g, '$1');
+    /* 第二遍：\frac 的分子分母里可能还嵌着 \sqrt{..}，展开后再折一次 */
+    t = t.replace(/\\[dt]?frac\{([^{}]*)\}\{([^{}]*)\}/g, '$1/$2');
+    t = t.replace(/\\[a-zA-Z]+/g, '');
+    t = t.replace(/\^\{([^{}]{1,4})\}/g, function (m, g) {
+      var o = '', i;
+      for (i = 0; i < g.length; i++) o += (SUP[g.charAt(i)] || g.charAt(i));
+      return o;
+    });
+    t = t.replace(/\^([0-9nk+-])/g, function (m, g) { return SUP[g] || m; });
+    t = t.replace(/_\{([^{}]{1,4})\}/g, function (m, g) {
+      var o = '', i;
+      for (i = 0; i < g.length; i++) o += (SUB[g.charAt(i)] || g.charAt(i));
+      return o;
+    });
+    t = t.replace(/_([0-9nkm])/g, function (m, g) { return SUB[g] || m; });
+    t = t.replace(/[{}]/g, '');          /* 兜底：清掉残留花括号 */
+    return t;
+  }
+
+  function looksMath(line) {
+    var s = S(line);
+    if (!s) return false;
+    if (/\\frac|\\sqrt|\\binom|[\^_]/.test(s)) return true;
+    if (cjkRatio(s) > 0.34) return false;
+    return /[=＝<>≤≥≈≡]|[0-9]\s*[+\-×÷·]\s*[0-9]/.test(s);
+  }
+
+  function wrapText(ctx, s, maxW, maxLines) {
+    var out = [], rest = S(s), guard = 0;
+    while (rest.length && guard++ < (maxLines || 8)) {
+      var cut = rest.length, i;
+      for (i = 1; i <= rest.length; i++) if (ctx.measureText(rest.slice(0, i)).width > maxW) { cut = Math.max(1, i - 1); break; }
+      out.push(rest.slice(0, cut));
+      rest = rest.slice(cut);
+    }
+    return out;
+  }
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  /* ============ 2. 推导稿缓存 ============ */
+  var CK = 'ctb_v278_derive';
+  var TTL = 30 * 24 * 3600 * 1000;
+
+  function cLoad() { try { return JSON.parse(localStorage.getItem(CK) || '{}') || {}; } catch (e) { return {}; } }
+  function cGet(k) { var m = cLoad(), it = m[k]; if (!it || Date.now() - (it.ts || 0) > TTL) return null; return it.d || null; }
+  function cSet(k, d) {
+    try {
+      var m = cLoad(); m[k] = { ts: Date.now(), d: d };
+      var ks = Object.keys(m);
+      if (ks.length > 30) { ks.sort(function (a, b) { return (m[b].ts || 0) - (m[a].ts || 0); }); ks.slice(30).forEach(function (x) { delete m[x]; }); }
+      localStorage.setItem(CK, JSON.stringify(m));
+    } catch (e) { }
+  }
+
+  /* ============ 3. 推导稿提示词 ============ */
+  var PL = [
+    '你在给一名高中生写这道题的「解析过程」。这份稿子会变成板书动画：一屏只推一步，每一步都要能看懂怎么算出来的。',
+    '只输出 JSON，不要 markdown，不要解释：',
+    '{',
+    '"title":"一句话点出这道题的关键（不超过 16 字，不用书名号）",',
+    '"hook":"副标题：用什么视角看这道题（不超过 22 字）",',
+    '"read":{"stem":"把题干压成一句话，保留全部关键数值与符号","ask":"题目到底问什么","givens":["已知条件1（带数值）","已知条件2"]},',
+    '"analysis":{"core":"这一步要用的核心判据（一句话）","formulas":["要用的公式，LaTeX 写"]},',
+    '"viz":{"type":"solid|curve|bars|ladder","shape":"cube|pyramid|prism|cone|cylinder|sphere|ellipse|hyperbola|parabola|circle|function|sequence|binomial","n":0,"k":0,"note":"这个 3D 要演示什么（不超过 20 字）"},',
+    '"steps":[{"no":"①","name":"这一步在干什么（不超过 8 字）","why":"为什么这么做（不超过 30 字）","formula":"这一步的主式子，LaTeX 写","calc":["代入：把数代进去的那一行","展开：算出来的中间结果","结果：这一步得到的式子"],"note":"算出的中间量或结论（不超过 22 字）","focus":["这一步用到的字母点或边，如 A、C1"]}],',
+    '"answer":{"value":"最终答案","note":"补充说明，如取值范围或选项"},',
+    '"pitfalls":["这道题最容易错的那一步（一句话）"]',
+    '}',
+    '硬要求：',
+    '① steps 给 5 到 8 步。每一步只做一件事（抄条件／套公式／代入数值／展开化简／解方程／比较判断／落选项），不许把两件事并成一步，不许跳步。',
+    '② calc 给 1 到 3 条，是真正算给人看的过程：第一条写代入了哪些数，第二条写展开成什么样，第三条写算出多少。数字必须来自题干。',
+    '③ 后一步必须接着前一步的结果往下算，formula 里要能看到上一步得到的量。',
+    '④ 每个 formula 或 calc 必须出现题干里的真实数值或符号；纯文字题填要引用的原句或答题骨架。',
+    '⑤ LaTeX 只用这些写法：分式 \\frac{a}{b}、根号 \\sqrt{x}、上下标 ^ _、组合数 \\binom{n}{k}、乘 \\cdot、恒等 \\equiv、垂直 \\perp、取模 \\mod。不要用 $ 包裹，公式里不写中文。',
+    '⑥ 语文／英语题不要写数值运算：steps 改成「读原文→定角度→找依据→组答案」的动作，calc 位置填要引用的原句，note 填这一步的得分点。',
+    '⑦ focus 只填这一步真正用到的字母点、边或量（例如 ["A","C1"]），没有就给空数组。',
+    '⑧ viz 选最贴合本题的演示：立体几何选 solid（shape 填 cube/pyramid/prism/cone/cylinder/sphere）；圆锥曲线、解析几何、函数导数选 curve（shape 填 ellipse/hyperbola/parabola/circle/function）；二项式、数列、概率统计选 bars（shape 填 binomial/sequence，n 填项数，k 填当前项下标）；都不合适选 ladder。',
+    '⑨ 不许出现「先圈问什么」「详见解析」这类套话；每句话都要挂着这道题的具体内容。只讲这一道题，不许把知识点通用讲法搬过来。',
+    '⑩ 如果题面信息不足（缺图、缺数据、选项不全），在 read.ask 里直接写「题面缺什么」，不要自己补条件编造。'
+  ];
+
+  function buildPrompt(w) {
+    var p = PL.join('\n');
+    p += '\n\n科目：' + S(w.subject || '未标注');
+    p += '\n知识点：' + S(w.knowledge || w.topic || '未标注');
+    p += '\n题面：' + S(w.question || w.stem);
+    if (w.options && w.options.length) p += '\n选项：' + w.options.join(' ｜ ');
+    p += '\n学生作答：' + (S(w.myAnswer) || '（空着没写）');
+    p += '\n正确答案：' + (S(w.correctAnswer) || '（题库未标注）');
+    if (w.analysis) p += '\n题库解析（原文，可参考不要照抄）：' + clip(w.analysis, 400);
+    var kw = '';
+    try { kw = (typeof W.__CTB_KPW__ === 'function') ? S(W.__CTB_KPW__(w.subject, w.knowledge || w.topic)) : ''; } catch (e) { }
+    if (kw) p += '\n【高考占分】' + kw;
+    return p;
+  }
+
+  function parseJSON(t) {
+    t = S(t).replace(/^\uFEFF/, '').trim();
+    t = t.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '');
+    var a = t.indexOf('{'), b = t.lastIndexOf('}');
+    if (a < 0 || b <= a) return null;
+    var s = t.slice(a, b + 1).replace(/,\s*([}\]])/g, '$1');
+    try { return JSON.parse(s); } catch (e) { }
+    try { return JSON.parse(s.replace(/[\u0000-\u001f]+/g, ' ')); } catch (e) { }
+    return null;
+  }
+
+  function kpObjOf(subject, kp) {
+    try {
+      if (typeof W.__CTB_FIND_KP__ === 'function') {
+        var got = W.__CTB_FIND_KP__(subject, kp);
+        if (got && got.kp) return got.kp;
+      }
+    } catch (e) { }
+    return {};
+  }
+
+  function stemTokens(w) {
+    var s = S(w.question || w.stem);
+    var nums = (s.match(/-?\d+(?:\.\d+)?/g) || []);
+    var seen = {}, uniq = [], i;
+    for (i = 0; i < nums.length; i++) { if (!seen[nums[i]]) { seen[nums[i]] = 1; uniq.push(nums[i]); } }
+    var terms = [], m = s.match(/[\u4e00-\u9fa5]{2,6}/g) || [], s2 = {};
+    for (i = 0; i < m.length; i++) { if (!s2[m[i]]) { s2[m[i]] = 1; terms.push(m[i]); } }
+    return { nums: uniq, terms: terms };
+  }
+
+  /* 反套话闸门：推导稿必须咬住本题，否则整份不采用 */
+  function grounded(d, w) {
+    if (!d || !d.steps || d.steps.length < 3) return false;
+    var tk = stemTokens(w), blob = '', i;
+    for (i = 0; i < d.steps.length; i++) {
+      var st = d.steps[i] || {};
+      blob += ' ' + S(st.formula) + ' ' + S(st.note) + ' ' + S(st.why) + ' ' + S(st.name) + ' ' + S((st.calc || []).join(' '));
+    }
+    blob += ' ' + S(d.analysis && d.analysis.core) + ' ' + S(((d.analysis && d.analysis.formulas) || []).join(' '));
+    blob += ' ' + S(d.answer && d.answer.value);
+
+    if (tk.nums.length) {
+      var hit = 0;
+      for (i = 0; i < tk.nums.length; i++) if (blob.indexOf(tk.nums[i]) >= 0) hit++;
+      if (hit < Math.min(2, tk.nums.length)) return false;
+    } else {
+      var th = 0;
+      for (i = 0; i < Math.min(tk.terms.length, 14); i++) if (blob.indexOf(tk.terms[i]) >= 0) th++;
+      if (th < 2) return false;
+    }
+    var bad = 0;
+    for (i = 0; i < d.steps.length; i++) {
+      var s3 = d.steps[i] || {};
+      if ((S(s3.formula) + S(s3.why) + S(s3.note) + S((s3.calc || []).join(''))).length < 6) bad++;
+    }
+    return bad < d.steps.length;
+  }
+
+  function sentencesOf(s) {
+    return S(s).split(/[。；;\n]+/).map(function (x) { return x.replace(/^\s+|\s+$/g, ''); })
+      .filter(function (x) { return x.length >= 5; });
+  }
+  /* 去掉口播里的套话：幻灯片式过渡语一律不进字幕、不进语音 */
+  var FILLRE = [
+    /^\s*(那么|好的?|首先|其次|然后|接下来|下面|再来|最后我们|我们)\s*[，,、：:]?\s*/,
+    /^\s*(来看看?|看一下|看|注意|记住|要知道)\s*[，,、：:]?\s*/,
+    /^\s*(第\s*\d+\s*步|步骤\s*\d+)\s*[，,、：:.]?\s*/,
+    /(同学们|大家|我们知道|可以看到|不难发现|显而易见|容易知道|需要注意的是|这里要说明的是|也就是说|换句话说)/g,
+    /(由此可知|综上所述|总而言之|综上)/g,
+    /(其实|实际上|事实上|一般来说|通常来说)/g
+  ];
+  function plain(t) {
+    var s = S(t), pass, i;
+    for (pass = 0; pass < 3; pass++) {
+      for (i = 0; i < FILLRE.length; i++) {
+        s = i < 3 ? s.replace(FILLRE[i], '') : s.replace(FILLRE[i], i === 4 ? '所以' : '');
+      }
+    }
+    return s.replace(/\s{2,}/g, ' ').replace(/^[，,。；;、\s]+/, '');
+  }
+
+  function hasNumOf(s, nums) {
+    var i;
+    for (i = 0; i < nums.length; i++) if (S(s).indexOf(nums[i]) >= 0) return true;
+    return false;
+  }
+
+  /* ============ 4. 3D 该演示什么（按题目判定） ============ */
+  function detectViz(w, d) {
+    var stem = S(w.question || w.stem), kp = S(w.knowledge || w.topic), ana = S(w.analysis);
+    var all = stem + ' ' + kp + ' ' + ana;
+    var v = { type: 'ladder', shape: '', n: 0, k: -1, note: '' };
+
+    /* ⓪ 先按科目定载体：所有科目共用同一块 3D 舞台，只是演示物不同 */
+    var subj = S(w.subject);
+    function hasSub(re) { return re.test(subj); }
+
+    if (hasSub(/化学/) || /化学键|分子式|结构式|电子式|物质的量|摩尔|氧化还原|离子方程式|同分异构|官能团|pH|溶液浓度/.test(all)) {
+      var fm = stem.match(/(?:分子式|结构简式|化学式|分子|为)\s*[:：]?\s*([A-Z][A-Za-z0-9]{1,12})/);
+      if (!fm) fm = stem.match(/\b((?:[A-Z][a-z]?\d*){2,})\b/);
+      v.type = 'molecule';
+      v.formula = fm ? fm[1] : '';
+      v.note = '分子结构 · 中心原子与配位原子';
+      return v;
+    }
+    if (hasSub(/生物/) || /DNA|RNA|基因|遗传|染色体|细胞|光合作用|呼吸作用|酶|蛋白质|氨基酸|种群|群落|免疫|转录|翻译|复制|减数分裂|生态/.test(all)) {
+      v.type = 'helix';
+      v.note = /遗传|基因|DNA|复制|转录|翻译|染色体/.test(all) ? 'DNA 双螺旋 · 碱基互补配对' : '生命流程 · 环节与因果';
+      return v;
+    }
+    if (hasSub(/地理/) || /等高线|地形|海拔|山脊|山谷|鞍部|陡崖|河流|流域|气候|季风|洋流|板块|时区|太阳高度|昼长|正午/.test(all)) {
+      v.type = 'terrain';
+      v.note = '地形起伏 · 等高线与高程';
+      return v;
+    }
+    /* 科目写清楚了的，直接按科目定，不让关键词互相抢 */
+    if (hasSub(/语文|英语|政治|道法|道德与法治|思想政治/)) {
+      v.type = 'tree';
+      v.note = '论证结构 · 总—分—据';
+      return v;
+    }
+    if (hasSub(/历史/)) {
+      v.type = 'timeline';
+      v.note = '时间轴 · 事件的先后与因果';
+      return v;
+    }
+    if (hasSub(/物理/)) {
+      if (/运动|速度|加速度|位移|自由落体|下落|平抛|抛出|轨迹|周期|频率|动能|动量/.test(all)) {
+        v.type = 'curve';
+        v.shape = /自由落体|自由落下|下落/.test(all) ? 'freefall' : 'function';
+        v.note = '随时间变化 · 斜率就是速度';
+        return v;
+      }
+      v.note = '受力与过程 · 逐步推进';
+      return v;
+    }
+    /* 科目没写，再靠关键词认 */
+    if (/世纪|朝代|革命|战争|条约|变法|运动|王朝|抗战|建国|改革/.test(all)) {
+      v.type = 'timeline';
+      v.note = '时间轴 · 事件的先后与因果';
+      return v;
+    }
+    if (/文言|诗歌|散文|论证方法|修辞|意象|主旨|句式|从句|时态|语态|短语|完形填空|原理|价值观|法治|唯物|辩证法/.test(all)) {
+      v.type = 'tree';
+      v.note = '论证结构 · 总—分—据';
+      return v;
+    }
+    if (/速度|加速度|自由落体|平抛|轨迹|动能|动量|电场|磁场/.test(all)) {
+      v.type = 'curve';
+      v.shape = /自由落体|自由落下|下落/.test(all) ? 'freefall' : 'function';
+      v.note = '随时间变化 · 斜率就是速度';
+      return v;
+    }
+
+    /* ① 立体几何 */
+    var solid = '';
+    if (/正方体|立方体/.test(all)) solid = 'cube';
+    else if (/长方体/.test(all)) solid = 'cube';
+    else if (/正四面体|三棱锥|四面体|棱锥/.test(all)) solid = /四棱锥/.test(all) ? 'pyramid' : 'tetra';
+    else if (/三棱柱|棱柱/.test(all)) solid = 'prism';
+    else if (/圆锥/.test(all)) solid = 'cone';
+    else if (/圆柱/.test(all)) solid = 'cylinder';
+    else if (/球/.test(all) && /半径|体积|表面积|截面|球面/.test(all)) solid = 'sphere';
+    else if (/二面角|线面角|异面直线|法向量|空间向量|空间直角坐标系/.test(all)) solid = 'cube';
+    if (solid) {
+      v.type = 'solid'; v.shape = solid;
+      v.note = ({ cube: '正方体·棱与对角面', pyramid: '四棱锥·顶点与底面', tetra: '三棱锥·顶点与高', prism: '棱柱·侧棱与底面', cone: '圆锥·母线与轴', cylinder: '圆柱·轴与母线', sphere: '球·截面与半径' })[solid] || '';
+      return v;
+    }
+
+    /* ② 圆锥曲线 / 解析几何 / 函数 */
+    if (/椭圆/.test(all)) { v.type = 'curve'; v.shape = 'ellipse'; v.note = '椭圆·焦点与顶点'; return v; }
+    if (/双曲线/.test(all)) { v.type = 'curve'; v.shape = 'hyperbola'; v.note = '双曲线·渐近线与焦点'; return v; }
+    if (/抛物线/.test(all)) { v.type = 'curve'; v.shape = 'parabola'; v.note = '抛物线·焦点与准线'; return v; }
+    if (/圆的方程|圆的切线|圆心|半径/.test(all) && /方程|直线|切线/.test(all)) { v.type = 'curve'; v.shape = 'circle'; v.note = '圆·圆心与切线'; return v; }
+    if (/导数|极值|单调|切线方程|导函数|f\(x\)|f'\(x\)/.test(all)) { v.type = 'curve'; v.shape = 'function'; v.note = '函数图象·切线与极值'; return v; }
+
+    /* ③ 二项式 / 数列 / 概率统计 */
+    var m = stem.match(/\)\s*\^\{?\s*(\d+)\s*\}?/);
+    if (/二项式|展开式|通项/.test(all) && m) {
+      v.type = 'bars'; v.shape = 'binomial'; v.n = clamp(parseInt(m[1], 10), 2, 12);
+      v.note = '各项系数分布'; return v;
+    }
+    if (/等差|等比|数列|通项公式|前\s*n\s*项和/.test(all)) {
+      v.type = 'bars'; v.shape = 'sequence'; v.n = 6; v.note = '数列各项'; return v;
+    }
+    if (/概率|分布列|期望|方差|频率分布|统计/.test(all)) {
+      v.type = 'bars'; v.shape = 'sequence'; v.n = 5; v.note = '概率分布'; return v;
+    }
+
+    v.note = '推导链条·逐步推进';
+    return v;
+  }
+
+  /* ============ 5. 本地兜底推导稿（更细：一步一件事） ============ */
+  var NO = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨'];
+
+  function splitCalc(s) {
+    /* 把一句话拆成「代入了什么 → 算出什么」，最多 3 行 */
+    s = S(s).replace(/^[，,、\s]+/, '');
+    if (!s) return [];
+    var parts = s.split(/[，,]/).map(function (x) { return x.replace(/^\s+|\s+$/g, ''); }).filter(function (x) { return x.length >= 3; });
+    if (parts.length >= 3) return parts.slice(0, 3);
+    if (parts.length === 2) return parts;
+    var eq = s.split(/[=＝]/);
+    if (eq.length === 2 && eq[1].length >= 2) return [eq[0] + ' = ' + eq[1]];
+    return [s];
+  }
+
+  function localDerive(w) {
+    var subject = S(w.subject), kp = S(w.knowledge || w.topic);
+    var stem = S(w.question || w.stem), ans = S(w.correctAnswer);
+    var segs = [];
+    try {
+      if (typeof W.__CTB_NINE_TEXT_SEGS__ === 'function') {
+        var r = W.__CTB_NINE_TEXT_SEGS__({
+          subject: subject, kp: kp, stem: stem,
+          options: (w.options && w.options.length) ? w.options : null,
+          ans: ans, analysis: S(w.analysis), my: S(w.myAnswer), mode: 'wrong'
+        }, kpObjOf(subject, kp), 'wrong');
+        if (r && r.length) segs = r;
+      }
+    } catch (e) { }
+
+    var d = {
+      title: clip(kp || '这道题怎么推', 16),
+      hook: (subject || '') + (kp ? ' · ' + kp : '') + ' · 一屏推一步',
+      read: { stem: clip(stem, 110), ask: '', givens: [] },
+      analysis: { core: '', formulas: [] },
+      viz: detectViz(w, null),
+      steps: [],
+      answer: { value: ans, note: '' },
+      pitfalls: []
+    };
+
+    var tk = stemTokens(w), nums = tk.nums;
+    d.read.givens = nums.slice(0, 4);
+
+    function findSeg(re) {
+      var i;
+      for (i = 0; i < segs.length; i++) if (re.test(S(segs[i].t))) return segs[i];
+      return null;
+    }
+    var sRead = segs[0], sCon = findSeg(/核心概念|概念/), sFor = findSeg(/公式|定理|判据/),
+      sStep = findSeg(/步骤|解答/), sAns = findSeg(/答案|最终/), sErr = findSeg(/易错|错因|分析/),
+      sModel = findSeg(/模型/), sTrick = findSeg(/技巧|秒杀/);
+
+    if (sRead) {
+      var body = S(sRead.b).replace(/^【[^】]*】/gm, '').trim();
+      if (body) {
+        var first = body.split('\n')[0];
+        /* 段里常把题干、选项、作答拼在一起：只截到第一个分隔标记 */
+        var cutAt = first.search(/【|选项|我的作答|标准答案|答案[：:]/);
+        if (cutAt > 8) first = first.slice(0, cutAt);
+        d.read.stem = clip(first.replace(/[\s，,；;]+$/, ''), 100);
+      }
+    }
+    var stemSents = sentencesOf(stem), askS = null, i2;
+    for (i2 = stemSents.length - 1; i2 >= 0; i2--) {
+      if (/求|多少|是几|则|正确的是|选出|判断/.test(stemSents[i2])) { askS = stemSents[i2]; break; }
+    }
+    if (!askS && stemSents.length) askS = stemSents[stemSents.length - 1];
+    d.read.ask = clip(askS || '', 44);
+
+    var anaSents = sentencesOf(w.analysis), coreS = '';
+    for (i2 = 0; i2 < anaSents.length; i2++) {
+      if (hasNumOf(anaSents[i2], nums)) { coreS = anaSents[i2]; break; }
+    }
+    if (!coreS && sFor) {
+      var fl0 = S(sFor.b).split('\n').map(function (x) { return x.replace(/^[·•\s]+/, ''); })
+        .filter(function (x) { return x && (looksMath(x) || hasNumOf(x, nums)); });
+      coreS = fl0[0] || '';
+    }
+    if (!coreS && sCon) coreS = S(sCon.b).replace(/^【[^】]*】/gm, '').replace(/\n+/g, ' ');
+    d.analysis.core = clip(coreS, 60);
+
+    var formulas = [];
+    for (i2 = 0; i2 < anaSents.length; i2++) {
+      if (looksMath(anaSents[i2]) && formulas.length < 3) formulas.push(clip(anaSents[i2], 62));
+    }
+    if (!formulas.length && sFor) {
+      formulas = S(sFor.b).split('\n').map(function (x) { return x.replace(/^[·•\s]+/, ''); })
+        .filter(function (x) { return x && looksMath(x); }).slice(0, 3).map(function (x) { return clip(x, 62); });
+    }
+    d.analysis.formulas = formulas;
+
+    var steps = [];
+
+    /* ① 先抄条件：让第一屏就落在本题的数上 */
+    if (nums.length) {
+      steps.push({
+        no: NO[0], name: '抄下题给', why: '先把题面里的数对上号，后面每一步都从这里取',
+        formula: '', calc: ['题给：' + nums.slice(0, 4).join('、')], note: '', focus: []
+      });
+    }
+
+    /* ② 本题解析切成最小动作：长句再按逗号拆，保证一步只做一件事 */
+    var clauses = [];
+    for (i2 = 0; i2 < anaSents.length && clauses.length < 6; i2++) {
+      var s1 = anaSents[i2];
+      if (s1.length > 24) {
+        var sub = s1.split(/[，,]/).map(function (x) { return x.replace(/^\s+|\s+$/g, ''); })
+          .filter(function (x) { return x.length >= 4; });
+        for (var j2 = 0; j2 < sub.length && clauses.length < 6; j2++) clauses.push(sub[j2]);
+      } else clauses.push(s1);
+    }
+
+    if (clauses.length >= 2) {
+      for (i2 = 0; i2 < clauses.length; i2++) {
+        var x = clauses[i2], hasM = looksMath(x);
+        var head2 = x.split(/[=＝，,：:]/)[0].replace(/[。；;]$/, '').trim();
+        steps.push({
+          no: '', name: clip(pretty(head2), 9) || ('第 ' + (steps.length + 1) + ' 步'),
+          why: hasM ? '' : clip(x, 30),
+          formula: hasM ? clip(x, 96) : '',
+          calc: hasM ? [] : splitCalc(x),
+          note: '', focus: []
+        });
+      }
+    }
+
+    /* ③ 题库「关键步骤」段更细：只在不比②更粗时替换 */
+    if (sStep && steps.length < 5) {
+      var txt = S(sStep.b).replace(/^【[^】]*】\s*/gm, '');
+      var parts = txt.split(/\n(?=\s*第\s*\d+\s*步)/).map(function (x) { return x.trim(); }).filter(function (x) { return x; });
+      if (parts.length < 2) parts = sentencesOf(txt);
+      if (parts.length >= 3 && (hasNumOf(parts.join(' '), nums) || !nums.length)) {
+        var s2list = parts.slice(0, 6).map(function (x, i) {
+          var line = x.replace(/^第\s*\d+\s*步[：:、.]?\s*/, '');
+          var hasM = looksMath(line);
+          var note = (line.match(/〔([^〕]*)〕/) || [, ''])[1];
+          var body2 = line.replace(/〔[^〕]*〕/g, '').trim();
+          return {
+            no: NO[i] || String(i + 1),
+            name: clip(pretty(body2.split(/[：:]/)[0].replace(/[。；;]$/, '')), 9) || ('第 ' + (i + 1) + ' 步'),
+            why: hasM ? '' : clip(body2, 30),
+            formula: hasM ? clip(body2, 96) : '',
+            calc: hasM ? [] : splitCalc(body2),
+            note: clip(note, 22), focus: []
+          };
+        });
+        if (nums.length) s2list.unshift({ no: '', name: '抄下题给', why: '先把题面里的数对上号', formula: '', calc: ['题给：' + nums.slice(0, 4).join('、')], note: '', focus: [] });
+        steps = s2list;
+      }
+    }
+
+    if (!steps.length) {
+      steps = [{
+        no: '①', name: '按本题条件列式',
+        why: nums.length ? ('先把题给的 ' + nums.slice(0, 3).join('、') + ' 对到要求的那一步') : '题库没给分步稿，先按原解析推一遍',
+        formula: clip(S(w.analysis) || stem, 90), calc: [], note: ans ? '答案 ' + ans : '', focus: []
+      }];
+    }
+
+    /* ④ 收尾一步：落答案 */
+    var lastNote = '';
+    if (sAns) lastNote = S(sAns.b).replace(/^【[^】]*】/gm, '').split('\n')[0].replace(/^最终答案[：:]?\s*/, '');
+    if (ans || lastNote) {
+      steps.push({
+        no: '', name: '落答案', why: '把前面的结果对回题目问的东西',
+        formula: '', calc: [lastNote || ('答案：' + ans)], note: ans || lastNote, focus: []
+      });
+    }
+
+    /* ⑤ 还是太少：把公式段补成「套公式」步，保证一题至少 4 步 */
+    if (steps.length < 4 && formulas.length) {
+      var ins = [];
+      for (i2 = 0; i2 < formulas.length && steps.length + ins.length < 4; i2++) {
+        ins.push({
+          no: '', name: '套用公式', why: '这一问要用到的关系式，先写出来再代', formula: formulas[i2],
+          calc: [], note: '', focus: []
+        });
+      }
+      steps = steps.slice(0, 1).concat(ins, steps.slice(1));
+    }
+
+    steps = steps.slice(0, 8);
+    for (i2 = 0; i2 < steps.length; i2++) steps[i2].no = NO[i2] || String(i2 + 1);
+    d.steps = steps;
+
+    if (sAns) d.answer.value = lastNote || ans;
+    if (sErr) d.pitfalls = [clip(S(sErr.b).replace(/^【[^】]*】/gm, '').replace(/\n+/g, ' '), 46)];
+    else if (sModel) d.pitfalls = [clip(S(sModel.b).replace(/^【[^】]*】/gm, '').replace(/\n+/g, ' '), 46)];
+    if (!d.answer.note && sTrick) d.answer.note = clip(S(sTrick.b).replace(/^【[^】]*】/gm, '').replace(/\n+/g, ' '), 30);
+    return d;
+  }
+
+
+  /* ============ 6. 节拍：一口气讲完（题 → ①②③… → 答案） ============ */
+  var CHS = [], CHT = [];
+  var BOARD = { x: 40, w: 594, top: 100, bot: 610, capY: 652 };
+  var STAGE = { cx: 912, cy: 372, w: 528, h: 498 };
+  var BD = { lines: [], off: 0, maxW: 0 };
+
+  function capOf(s, n) { return clip(S(s).replace(/\s+/g, ' ').replace(/^[·•\s]+/, ''), n || 44); }
+
+  /* ---- 板书行高（按当前 ctx 量一次，结果缓存在行上） ---- */
+  function bdRowText(ctx, ln, maxW) {
+    var s = S(ln.t);
+    if (ln.k === 'm') return [s];
+    ctx.font = ln.k === 'h' ? '700 15px "PingFang SC",system-ui,sans-serif'
+      : (ln.k === 't' ? '400 17.5px "PingFang SC","Microsoft YaHei",system-ui,sans-serif'
+        : '600 18px "PingFang SC","Microsoft YaHei",system-ui,sans-serif');
+    var tx = (ln.k === 'c' ? '→ ' : '') + pretty(s);
+    return wrapText(ctx, tx, maxW, ln.max || 3);
+  }
+
+  function bdLayout(ctx, lines, maxW) {
+    var i, out = [], y = 0;
+    for (i = 0; i < lines.length; i++) {
+      var ln = lines[i];
+      if (ln.k === 'm') {
+        var sz = 30, w = mathW(ctx, ln.t, sz);
+        if (w > maxW - 12) sz = Math.max(17, sz * (maxW - 12) / w);
+        ln._sz = sz; ln._rows = null; ln._h = sz * 1.95;
+      } else {
+        ln._rows = bdRowText(ctx, ln, maxW);
+        ln._h = (ln.k === 'h' ? 30 : (ln.k === 'o' ? 34 : ln._rows.length * 26 + 6));
+      }
+      ln._y = y;
+      y += ln._h + (ln.k === 'h' ? 4 : 9);
+      out.push(ln);
+    }
+    return { list: out, total: y };
+  }
+
+  /* ---- 板书：累加 + 超长自动上滚 ---- */
+  function drawBoard(ctx, sc) {
+    var curBi = ST.i, curSec = sc ? sc.sec : 0, i;
+    var vis = [], resid = null;
+    for (i = 0; i < BD.lines.length; i++) {
+      var q0 = BD.lines[i];
+      if (q0.bi > curBi) continue;
+      if (q0.sec === curSec) vis.push(q0);
+      else if (q0.sec === curSec - 1) resid = q0;
+    }
+    if (resid) vis.unshift(resid);
+    if (!vis.length) return;
+
+    var maxW = BOARD.w;
+    var lay = bdLayout(ctx, vis, maxW);
+    var avail = BOARD.bot - BOARD.top;
+    var tgt = Math.max(0, lay.total - avail);
+    BD.off = lerp(BD.off, tgt, 0.2);
+    if (Math.abs(BD.off - tgt) < 0.4) BD.off = tgt;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(BOARD.x - 14, BOARD.top - 8, maxW + 34, avail + 14);
+    ctx.clip();
+
+    var y0 = BOARD.top - BD.off, k;
+    for (i = 0; i < lay.list.length; i++) {
+      var ln = lay.list[i];
+      var yy = y0 + ln._y;
+      if (yy > BOARD.bot + 40) break;
+      if (yy + ln._h < BOARD.top - 20) continue;
+
+      var b = ST.scenes[ln.bi];
+      var born = b ? (b.t0 + 0.10 + (ln._i || 0) * 0.16) : 0;
+      var p = clamp((ST.t - born) / 0.44, 0, 1);
+      if (p <= 0) continue;
+
+      var dim = ln.sec < curSec ? 0.30 : 1;
+      var a = ease(p) * dim;
+      var dx = (1 - ease(p)) * 14;
+
+      ctx.save();
+      ctx.globalAlpha = a;
+      if (ln.k === 'h') {
+        ctx.font = '700 15px "PingFang SC",system-ui,sans-serif';
+        ctx.fillStyle = '#22D3EE';
+        ctx.fillRect(BOARD.x + dx, yy + 17, 3, 13);
+        ctx.fillText(ln.t, BOARD.x + 12 + dx, yy + 28);
+      } else if (ln.k === 'm') {
+        drawMath(ctx, ln.t, BOARD.x + 8 + dx, yy + ln._h * 0.72, ln._sz, '#EDF4FC');
+      } else if (ln.k === 'o') {
+        ctx.font = '600 19px "PingFang SC","Microsoft YaHei",system-ui,sans-serif';
+        ctx.fillStyle = ln.hl ? '#F5C542' : '#E4D5A4';
+        ctx.fillText(pretty(ln.t), BOARD.x + dx, yy + 24);
+      } else if (ln.k === 'c') {
+        ctx.font = '600 18px "PingFang SC","Microsoft YaHei",system-ui,sans-serif';
+        ctx.fillStyle = '#5EEAD4';
+        for (k = 0; k < ln._rows.length; k++) ctx.fillText(ln._rows[k], BOARD.x + dx, yy + 22 + k * 26);
+      } else {
+        ctx.font = '400 17.5px "PingFang SC","Microsoft YaHei",system-ui,sans-serif';
+        ctx.fillStyle = '#C3D2E4';
+        for (k = 0; k < ln._rows.length; k++) ctx.fillText(ln._rows[k], BOARD.x + dx, yy + 21 + k * 26);
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+
+    /* 顶部与底部渐隐，暗示还能往上翻 */
+    var gg = ctx.createLinearGradient(0, BOARD.top - 34, 0, BOARD.top + 6);
+    gg.addColorStop(0, 'rgba(7,10,17,0)');
+    gg.addColorStop(0.62, 'rgba(7,10,17,.55)');
+    gg.addColorStop(1, 'rgba(7,10,17,.94)');
+    ctx.fillStyle = gg;
+    ctx.fillRect(BOARD.x - 16, BOARD.top - 34, maxW + 40, 42);
+  }
+
+  /* ---- 封面：大字标题（视频开场那种） ---- */
+  function drawCover(ctx, sc, p) {
+    var a = ease(Math.min(1, p * 2.2));
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.font = '800 50px "PingFang SC","Microsoft YaHei",system-ui,sans-serif';
+    ctx.fillStyle = '#F4F8FD';
+    var ls = wrapText(ctx, pretty(sc.t1), BOARD.w - 10, 2);
+    var i, y = 196 + (1 - a) * 12;
+    for (i = 0; i < ls.length; i++) ctx.fillText(ls[i], BOARD.x, y + i * 64);
+    ctx.restore();
+
+    if (sc.hook) {
+      ctx.save();
+      ctx.globalAlpha = a * 0.92;
+      ctx.font = '400 18px "PingFang SC","Microsoft YaHei",system-ui,sans-serif';
+      ctx.fillStyle = '#8FA6BE';
+      ctx.fillText('—— ' + pretty(sc.hook), BOARD.x + 2, y + ls.length * 64 + 14);
+      ctx.restore();
+    }
+  }
+
+
+  /* ===== 几何/曲线工具 ===== */
+  function C(n, k) {
+    if (k < 0 || k > n) return 0;
+    var r = 1, i;
+    for (i = 1; i <= k; i++) r = r * (n - k + i) / i;
+    return Math.round(r);
+  }
+
+  function kOf(text) {
+    var m = S(text).match(/k\s*[=＝]\s*(\d+)/);
+    if (m) return parseInt(m[1], 10);
+    m = S(text).match(/第\s*(\d+)\s*项/);
+    if (m) return parseInt(m[1], 10) - 1;
+    return -1;
+  }
+
+  function mergeFocus(f, extra) {
+    if (!extra || !extra.length) return f;
+    var pts = f.pts.slice(), i;
+    for (i = 0; i < extra.length && pts.length < 6; i++) {
+      var n = S(extra[i]).replace(/[^A-Za-z0-9]/g, '');
+      if (n && pts.indexOf(n) < 0) pts.push(n);
+    }
+    return { pts: pts, k: f.k };
+  }
+
+  function stepFocus(text, spec) {
+    var out = [], i, t = S(text), seen = {};
+    function push(n) { if (!seen[n] && out.length < 6) { seen[n] = 1; out.push(n); } }
+    if (spec.type === 'solid' && spec.labels) {
+      var labs = spec.labels.slice().sort(function (a, b) { return b.length - a.length; });
+      /* ① 独立出现：A、C1、B1 */
+      for (i = 0; i < labs.length; i++) {
+        var L = labs[i];
+        if (new RegExp('(^|[^A-Za-z0-9])' + L.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^A-Za-z0-9])').test(t)) push(L);
+      }
+      /* ② 连写出现：AC1、BD、A1C1 → 按已知点贪心切分 */
+      var runs = t.replace(/_/g, '').match(/[A-Z][A-Z0-9]{0,5}/g) || [], r, j, hit;
+      for (i = 0; i < runs.length; i++) {
+        r = runs[i]; j = 0;
+        while (j < r.length) {
+          hit = null;
+          for (var k2 = 0; k2 < labs.length; k2++) {
+            if (r.substr(j, labs[k2].length) === labs[k2]) { hit = labs[k2]; break; }
+          }
+          if (!hit) { j++; continue; }
+          push(hit); j += hit.length;
+        }
+      }
+    }
+    var k = kOf(t);
+    return { pts: out, k: k };
+  }
+
+  /* ---- 立体几何：顶点 + 棱 ---- */
+  function buildSolid(shape) {
+    var pts = {}, edges = [], faces = [], i, n, ang;
+    function add(name, x, y, z) { pts[name] = [x, y, z]; }
+    function e(a, b) { edges.push([a, b]); }
+    function f(arr) { faces.push(arr); }
+
+    if (shape === 'cube' || shape === 'prism') {
+      if (shape === 'cube') {
+        add('A', -1, -1, -1); add('B', 1, -1, -1); add('C', 1, 1, -1); add('D', -1, 1, -1);
+        add('A1', -1, -1, 1); add('B1', 1, -1, 1); add('C1', 1, 1, 1); add('D1', -1, 1, 1);
+      } else {
+        add('A', -1.1, -0.7, -1); add('B', 1.1, -0.7, -1); add('C', 0, 1.0, -1);
+        add('A1', -1.1, -0.7, 1); add('B1', 1.1, -0.7, 1); add('C1', 0, 1.0, 1);
+      }
+      var keys = Object.keys(pts);
+      var base = keys.filter(function (k2) { return !/1$/.test(k2); });
+      var top = keys.filter(function (k2) { return /1$/.test(k2); });
+      for (i = 0; i < base.length; i++) { e(base[i], base[(i + 1) % base.length]); e(top[i], top[(i + 1) % top.length]); e(base[i], top[i]); }
+      f(base.slice()); f(top.slice());
+      return { pts: pts, edges: edges, faces: faces };
+    }
+
+    if (shape === 'pyramid' || shape === 'tetra') {
+      if (shape === 'pyramid') {
+        add('A', -1, -1, -1); add('B', 1, -1, -1); add('C', 1, 1, -1); add('D', -1, 1, -1);
+        add('P', 0, 0, 1.35);
+        e('A', 'B'); e('B', 'C'); e('C', 'D'); e('D', 'A');
+        e('P', 'A'); e('P', 'B'); e('P', 'C'); e('P', 'D');
+        e('A', 'C'); e('B', 'D');
+        f(['A', 'B', 'C', 'D']); f(['P', 'A', 'B']); f(['P', 'B', 'C']); f(['P', 'C', 'D']); f(['P', 'D', 'A']);
+      } else {
+        add('A', -1.15, -0.75, -1); add('B', 1.15, -0.75, -1); add('C', 0, 1.1, -1);
+        add('S', 0, 0, 1.15);
+        e('A', 'B'); e('B', 'C'); e('C', 'A');
+        e('S', 'A'); e('S', 'B'); e('S', 'C');
+        f(['A', 'B', 'C']); f(['S', 'A', 'B']); f(['S', 'B', 'C']); f(['S', 'C', 'A']);
+      }
+      return { pts: pts, edges: edges, faces: faces };
+    }
+
+    if (shape === 'cone' || shape === 'cylinder') {
+      var R = 1.05, N = 26;
+      add('O', 0, 0, -1);
+      if (shape === 'cone') add('P', 0, 0, 1.25);
+      else add('O1', 0, 0, 1.0);
+      var ring = [];
+      for (i = 0; i < N; i++) {
+        ang = i / N * Math.PI * 2;
+        var nm = 'Q' + i;
+        add(nm, R * Math.cos(ang), R * Math.sin(ang), -1);
+        ring.push(nm);
+      }
+      for (i = 0; i < N; i++) e(ring[i], ring[(i + 1) % N]);
+      if (shape === 'cone') {
+        add('A', R, 0, -1); add('B', -R, 0, -1);
+        e('P', 'A'); e('P', 'B');
+        for (i = 0; i < N; i += 2) e('P', ring[i]);
+      } else {
+        var ring2 = [];
+        for (i = 0; i < N; i++) {
+          ang = i / N * Math.PI * 2;
+          var nm2 = 'R' + i;
+          add(nm2, R * Math.cos(ang), R * Math.sin(ang), 1.0);
+          ring2.push(nm2);
+        }
+        for (i = 0; i < N; i++) { e(ring2[i], ring2[(i + 1) % N]); e(ring[i], ring2[i]); }
+        add('A', R, 0, -1); add('A1', R, 0, 1.0); add('B', -R, 0, -1); add('B1', -R, 0, 1.0);
+      }
+      return { pts: pts, edges: edges, faces: faces, ring: ring };
+    }
+
+    /* sphere */
+    add('O', 0, 0, 0); add('A', 0, 0, 1.05); add('B', 0, 0, -1.05);
+    n = 30;
+    var r1 = [], r2 = [], r3 = [];
+    for (i = 0; i < n; i++) {
+      ang = i / n * Math.PI * 2;
+      var p1 = 'E' + i, p2 = 'F' + i, p3 = 'G' + i;
+      add(p1, 1.05 * Math.cos(ang), 1.05 * Math.sin(ang), 0);
+      add(p2, 1.05 * Math.cos(ang), 0, 1.05 * Math.sin(ang));
+      add(p3, 0, 1.05 * Math.cos(ang), 1.05 * Math.sin(ang));
+      r1.push(p1); r2.push(p2); r3.push(p3);
+    }
+    for (i = 0; i < n; i++) { e(r1[i], r1[(i + 1) % n]); e(r2[i], r2[(i + 1) % n]); e(r3[i], r3[(i + 1) % n]); }
+    e('O', 'A'); e('O', 'B');
+    return { pts: pts, edges: edges, faces: faces, sphere: 1.05 };
+  }
+
+  /* ---- 曲线：椭圆/双曲线/抛物线/圆/函数 ---- */
+  function buildCurve(shape, stem) {
+    var cv = { shape: shape, fn: null, pts: [], lines: [], range: [-2.2, 2.2] };
+    var a = 2.0, b = 1.5, p = 1.0, r = 1.4, i, x;
+    var m;
+    /* a² = 4 / a = 2 / x²/4 三种写法都认 */
+    m = stem.match(/a\s*\^\s*2\s*[=＝]\s*(\d+(?:\.\d+)?)/);
+    if (m) a = Math.sqrt(parseFloat(m[1]));
+    else { m = stem.match(/a\s*[=＝]\s*(\d+(?:\.\d+)?)/); if (m) a = parseFloat(m[1]); }
+    if (!m) { m = stem.match(/x\s*\^\s*2\s*\/\s*(\d+(?:\.\d+)?)/); if (m) a = Math.sqrt(parseFloat(m[1])); }
+    a = clamp(a, 0.7, 2.5);
+
+    m = stem.match(/b\s*\^\s*2\s*[=＝]\s*(\d+(?:\.\d+)?)/);
+    if (m) b = Math.sqrt(parseFloat(m[1]));
+    else { m = stem.match(/b\s*[=＝]\s*(\d+(?:\.\d+)?)/); if (m) b = parseFloat(m[1]); }
+    if (!m) { m = stem.match(/y\s*\^\s*2\s*\/\s*(\d+(?:\.\d+)?)/); if (m) b = Math.sqrt(parseFloat(m[1])); }
+    b = clamp(b, 0.6, 2.5);
+
+    m = stem.match(/p\s*[=＝]\s*(\d+(?:\.\d+)?)/); if (m) p = parseFloat(m[1]);
+    else { m = stem.match(/y\s*\^\s*2\s*[=＝]\s*(\d+(?:\.\d+)?)\s*x/); if (m) p = parseFloat(m[1]) / 2; }
+    p = clamp(p, 0.4, 2.2);
+
+    m = stem.match(/(?:r|半径)\s*[=＝]\s*(\d+(?:\.\d+)?)/); if (m) r = clamp(parseFloat(m[1]), 0.6, 2.2);
+
+    if (shape === 'ellipse') {
+      cv.fn = function (t) { return [a * Math.cos(t), b * Math.sin(t)]; };
+      cv.tRange = [0, Math.PI * 2];
+      cv.pts = [{ n: 'F1', x: -Math.sqrt(Math.max(0.01, a * a - b * b)), y: 0, c: '#F5C542' },
+        { n: 'F2', x: Math.sqrt(Math.max(0.01, a * a - b * b)), y: 0, c: '#F5C542' },
+        { n: 'A1', x: -a, y: 0, c: '#5EEAD4' }, { n: 'A2', x: a, y: 0, c: '#5EEAD4' }];
+    } else if (shape === 'hyperbola') {
+      cv.fn = function (t) { return [a / Math.cos(t), b * Math.tan(t)]; };
+      cv.tRange = [-1.15, 1.15];
+      cv.pts = [{ n: 'F1', x: -Math.sqrt(a * a + b * b), y: 0, c: '#F5C542' },
+        { n: 'F2', x: Math.sqrt(a * a + b * b), y: 0, c: '#F5C542' }];
+      cv.lines = [[-2.2, -2.2 * b / a, 2.2, 2.2 * b / a], [-2.2, 2.2 * b / a, 2.2, -2.2 * b / a]];
+      cv.branch = 1;
+    } else if (shape === 'parabola') {
+      cv.fn = function (t) { return [t * t / (2 * p), t]; };
+      cv.tRange = [-2.1, 2.1];
+      cv.pts = [{ n: 'F', x: p / 2, y: 0, c: '#F5C542' }];
+      cv.lines = [[-p / 2, -2.2, -p / 2, 2.2]];
+    } else if (shape === 'circle') {
+      cv.fn = function (t) { return [r * Math.cos(t), r * Math.sin(t)]; };
+      cv.tRange = [0, Math.PI * 2];
+      cv.pts = [{ n: 'O', x: 0, y: 0, c: '#5EEAD4' }];
+    } else {
+      /* 函数：三次曲线，带极值点 */
+      cv.fn = function (t) { return [t, (t * t * t) / 3 - t]; };
+      cv.tRange = [-2.0, 2.0];
+      cv.pts = [{ n: 'P', x: 1, y: -2 / 3, c: '#F5C542' }];
+      cv.tangent = { x: 1 };
+      cv.range = [-2.2, 2.2];
+    }
+    return cv;
+  }
+
+  function fmtNum(v) {
+    if (Math.abs(v - Math.round(v)) < 1e-6) return String(Math.round(v));
+    return (Math.round(v * 100) / 100).toString();
+  }
+  function vlab(n) { return S(n).replace(/(\d)/g, function (d) { return SUB[d] || d; }); }
+
+  /* ============ 7. 舞台：一套骨架，元素只长不换 ============ */
+  var V3 = {
+    cx: 0, cy: 0, f: 620, dist: 5.9,
+    yaw: -0.36, pitch: 0.40, t: 0, tg: null
+  };
+
+  function toCam(p) {
+    var cyw = Math.cos(V3.yaw), syw = Math.sin(V3.yaw);
+    var x = p[0] * cyw - p[1] * syw;
+    var y = p[0] * syw + p[1] * cyw;
+    var cp = Math.cos(V3.pitch), sp = Math.sin(V3.pitch);
+    return { x: x, d: y * cp - p[2] * sp, u: y * sp + p[2] * cp };
+  }
+  function pj(p) {
+    var c = toCam(p);
+    var dep = Math.max(0.55, V3.dist + c.d);
+    var k = V3.f / dep;
+    return { x: V3.cx + c.x * k, y: V3.cy - c.u * k, d: dep };
+  }
+  function dAlpha(d) { return clamp(1.32 - (d - (V3.dist - 1.8)) / 3.8, 0.40, 1); }
+
+  /* 自动取景：把整块舞台（含柱顶）等比装进右侧方框，永不超出、永不偏心 */
+  function stageFit(tg) {
+    var G = tg.grid, zmax = 1.95, i, pts = [];
+    if (tg.fitPts && tg.fitPts.length) {
+      var mnx = 1e9, mxx = -1e9, mny = 1e9, mxy = -1e9;
+      for (i = 0; i < tg.fitPts.length; i++) {
+        var cc = toCam(tg.fitPts[i]);
+        var dp2 = Math.max(0.55, V3.dist + cc.d);
+        var n1 = cc.x / dp2, n2 = cc.u / dp2;
+        if (n1 < mnx) mnx = n1; if (n1 > mxx) mxx = n1;
+        if (n2 < mny) mny = n2; if (n2 > mxy) mxy = n2;
+      }
+      var f3 = Math.min(STAGE.w / Math.max(1e-6, mxx - mnx), STAGE.h / Math.max(1e-6, mxy - mny)) * 0.96;
+      V3.f = f3;
+      V3.cx = STAGE.cx - (mnx + mxx) / 2 * f3;
+      V3.cy = STAGE.cy + (mny + mxy) / 2 * f3;
+      return;
+    }
+    var cs = [[G.x0, G.y0], [G.x1, G.y0], [G.x1, G.y1], [G.x0, G.y1]];
+    for (i = 0; i < 4; i++) pts.push([cs[i][0], cs[i][1], 0]);
+    if (tg.kind === 'bars' && tg.z && tg.z.length) {
+      var nn = tg.n, span = G.x1 - G.x0 - 0.5, unit = nn > 1 ? span / (nn - 1) : 0;
+      for (i = 0; i < nn; i++) pts.push([G.x0 + 0.25 + i * unit, 0, Math.max(0.05, tg.z[i])]);
+    } else {
+      zmax = tg.kind === 'solid' ? 1.6 : 1.2;
+      for (i = 0; i < 4; i++) pts.push([cs[i][0], cs[i][1], zmax]);
+    }
+    var minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9;
+    for (i = 0; i < pts.length; i++) {
+      var c = toCam(pts[i]);
+      var dep = Math.max(0.55, V3.dist + c.d);
+      var nx = c.x / dep, ny = c.u / dep;
+      if (nx < minx) minx = nx; if (nx > maxx) maxx = nx;
+      if (ny < miny) miny = ny; if (ny > maxy) maxy = ny;
+    }
+    var fw = STAGE.w / Math.max(1e-6, maxx - minx);
+    var fh = STAGE.h / Math.max(1e-6, maxy - miny);
+    V3.f = Math.min(fw, fh);
+    V3.cx = STAGE.cx - (minx + maxx) / 2 * V3.f;
+    V3.cy = STAGE.cy + (miny + maxy) / 2 * V3.f;
+  }
+
+  function line3(ctx, a, b, col, w, dash) {
+    var A = pj(a), B = pj(b);
+    var al = Math.min(dAlpha(A.d), dAlpha(B.d));
+    ctx.save();
+    if (dash) ctx.setLineDash(dash);
+    ctx.globalAlpha = al;
+    ctx.strokeStyle = col;
+    ctx.lineWidth = w * (0.65 + al * 0.5);
+    ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke();
+    ctx.restore();
+  }
+  function face3(ctx, arr, fill, stroke, alpha) {
+    var ps = [], dsum = 0, i;
+    for (i = 0; i < arr.length; i++) { var q = pj(arr[i]); ps.push(q); dsum += q.d; }
+    var al = dAlpha(dsum / arr.length) * (alpha == null ? 1 : alpha);
+    ctx.save();
+    ctx.globalAlpha = al;
+    ctx.beginPath();
+    ctx.moveTo(ps[0].x, ps[0].y);
+    for (i = 1; i < ps.length; i++) ctx.lineTo(ps[i].x, ps[i].y);
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); }
+    ctx.restore();
+  }
+  function tag3(ctx, p, text, col, alpha) {
+    var q = pj(p);
+    ctx.save();
+    ctx.globalAlpha = alpha == null ? 1 : alpha;
+    ctx.font = '700 13px "PingFang SC",system-ui,sans-serif';
+    var w = ctx.measureText(text).width + 15;
+    ctx.fillStyle = 'rgba(7,12,22,.94)';
+    roundRect(ctx, q.x - w / 2, q.y - 30, w, 23, 6);
+    ctx.fill();
+    ctx.strokeStyle = col; ctx.lineWidth = 1.1; ctx.stroke();
+    ctx.fillStyle = col;
+    ctx.textAlign = 'center';
+    ctx.fillText(text, q.x, q.y - 14);
+    ctx.textAlign = 'left';
+    ctx.restore();
+  }
+
+  /* ---- 地面网格（贯穿全片，唯一底板） ---- */
+  function stGround(ctx, G, p) {
+    var i;
+    for (i = 0; i <= G.nx; i++) {
+      var x = lerp(G.x0, G.x1, i / G.nx);
+      line3(ctx, [x, G.y0, 0], [x, G.y1, 0], 'rgba(56,189,248,' + (0.105 * p) + ')', 1);
+    }
+    for (i = 0; i <= G.ny; i++) {
+      var y = lerp(G.y0, G.y1, i / G.ny);
+      line3(ctx, [G.x0, y, 0], [G.x1, y, 0], 'rgba(56,189,248,' + (0.105 * p) + ')', 1);
+    }
+    line3(ctx, [G.x0, G.y0, 0], [G.x1, G.y0, 0], 'rgba(56,189,248,' + (0.62 * p) + ')', 1.7);
+    line3(ctx, [G.x0, G.y0, 0], [G.x0, G.y1, 0], 'rgba(56,189,248,' + (0.62 * p) + ')', 1.7);
+
+    ctx.save();
+    ctx.globalAlpha = p * 0.85;
+    ctx.font = 'italic 14px "Times New Roman",serif';
+    var qk = pj([(G.x0 + G.x1) / 2, G.y0 - 0.26, 0]);
+    ctx.fillStyle = 'rgba(34,211,238,.85)';
+    ctx.fillText(G.ax, qk.x, qk.y + 5);
+    var qn = pj([G.x0 - 0.30, (G.y0 + G.y1) / 2, 0]);
+    ctx.fillStyle = 'rgba(34,211,238,.72)';
+    ctx.fillText(G.ay, qn.x, qn.y + 5);
+    ctx.restore();
+  }
+
+  /* ---- 竖轴（把某个量画成高度） ---- */
+  function stAxisZ(ctx, G, p, label, hTop) {
+    var X = G.x0 + 0.02, Y = G.y0 + 0.02, H = Math.max(1.0, hTop || 1.6);
+    line3(ctx, [X, Y, 0], [X, Y, H * ease(p)], 'rgba(94,234,212,' + (0.42 * p) + ')', 1.1);
+    var q = pj([X, Y, H]);
+    ctx.save();
+    ctx.globalAlpha = p * 0.78;
+    ctx.font = '600 11.5px "PingFang SC",system-ui,sans-serif';
+    ctx.fillStyle = 'rgba(94,234,212,.8)';
+    ctx.fillText(label || 'z', q.x - 4, q.y - 7);
+    ctx.restore();
+  }
+
+  function pillar(ctx, x, y, w, d, h, top, side, line) {
+    var x0 = x - w / 2, x1 = x + w / 2, y0 = y - d / 2, y1 = y + d / 2;
+    face3(ctx, [[x0, y0, 0], [x1, y0, 0], [x1, y0, h], [x0, y0, h]], side);
+    face3(ctx, [[x1, y0, 0], [x1, y1, 0], [x1, y1, h], [x1, y0, h]], side);
+    face3(ctx, [[x0, y0, h], [x1, y0, h], [x1, y1, h], [x0, y1, h]], top);
+    if (line) {
+      line3(ctx, [x0, y0, h], [x1, y0, h], line, 1.6);
+      line3(ctx, [x1, y0, h], [x1, y1, h], line, 1.6);
+      line3(ctx, [x0, y0, 0], [x0, y0, h], line, 1.2);
+    }
+  }
+
+  /* ---- 柱阵：每一项立成一根高度柱 ---- */
+  function stPillars(ctx, tg, p) {
+    var g = tg, n = g.n, i;
+    if (!n) return;
+    var span = g.grid.x1 - g.grid.x0 - 0.5;
+    var unit = n > 1 ? span / (n - 1) : 0;
+    var bw = Math.min(0.30, unit * 0.62);
+    for (i = 0; i < n; i++) {
+      var pi = clamp((p - i * (0.5 / Math.max(1, n))) / 0.55, 0, 1);
+      if (pi <= 0) continue;
+      var x = (n > 1 ? g.grid.x0 + 0.25 + i * unit : (g.grid.x0 + g.grid.x1) / 2);
+      var h = Math.max(0.05, g.z[i]) * ease(pi);
+      var cur = (i === g.focusK);
+      pillar(ctx, x, 0, bw, bw * 0.9, h,
+        cur ? 'rgba(245,197,66,.52)' : 'rgba(96,206,245,.40)',
+        cur ? 'rgba(245,197,66,.26)' : 'rgba(96,206,245,.19)',
+        cur ? 'rgba(245,197,66,.95)' : 'rgba(130,220,250,.42)');
+      if (cur && !(g.hitLab && g.hitLab[i])) {
+        var q = pj([x, 0, h]);
+        ctx.save();
+        ctx.globalAlpha = pi;
+        ctx.font = '700 15px "PingFang SC",system-ui,sans-serif';
+        ctx.fillStyle = '#F5C542';
+        ctx.textAlign = 'center';
+        ctx.fillText(g.val[i], q.x, q.y - 11);
+        ctx.textAlign = 'left';
+        ctx.restore();
+        line3(ctx, [x, 0, 0], [x, 0, h], 'rgba(245,197,66,.55)', 1.2, [4, 4]);
+      }
+      /* 轴下标注：柱太多就隔一个写 */
+      if (n <= 7 || i % 2 === 0 || cur) {
+        var qb = pj([x, g.grid.y0 - 0.02, 0]);
+        ctx.save();
+        ctx.globalAlpha = pi * (cur ? 1 : 0.55);
+        ctx.font = (cur ? '700 12px' : '600 10.5px') + ' "PingFang SC",system-ui,sans-serif';
+        ctx.fillStyle = cur ? '#FDE68A' : 'rgba(159,179,200,.62)';
+        ctx.textAlign = 'center';
+        ctx.fillText(g.lab[i], qb.x, qb.y + 18);
+        ctx.textAlign = 'left';
+        ctx.restore();
+      }
+    }
+  }
+
+  /* ---- 包络面：柱顶连成一张面，读作「高度随 k 变」 ---- */
+  function stEnvelope(ctx, tg, p) {
+    var n = tg.n, i;
+    if (n < 2) return;
+    var span = tg.grid.x1 - tg.grid.x0 - 0.5;
+    var unit = span / (n - 1);
+    function X(i2) { return tg.grid.x0 + 0.25 + i2 * unit; }
+    var cut = Math.max(2, Math.round(n * ease(p)));
+    for (i = 0; i < cut - 1; i++) {
+      var h0 = Math.max(0.05, tg.z[i]), h1 = Math.max(0.05, tg.z[i + 1]);
+      face3(ctx, [[X(i), 0, h0], [X(i + 1), 0, h1], [X(i + 1), 0, 0], [X(i), 0, 0]],
+        'rgba(64,150,196,.10)', null, 0.9);
+    }
+    ctx.save();
+    ctx.globalAlpha = 0.78;
+    ctx.strokeStyle = 'rgba(94,234,212,.85)';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    for (i = 0; i < cut; i++) {
+      var q = pj([X(i), 0, Math.max(0.05, tg.z[i])]);
+      if (i === 0) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /* ---- 水平切面：把面切开，交线就是答案所在 ---- */
+  function stCut(ctx, tg, p) {
+    var G = tg.grid, z = tg.zcut * ease(p);
+    if (z <= 0.02) return;
+    face3(ctx, [[G.x0, G.y0, z], [G.x1, G.y0, z], [G.x1, G.y1, z], [G.x0, G.y1, z]],
+      'rgba(206,160,74,.11)', 'rgba(206,160,74,.40)', 1);
+    var q = pj([G.x1, G.y1, z]);
+    ctx.save();
+    ctx.globalAlpha = ease(p) * 0.9;
+    ctx.font = '700 12.5px "PingFang SC",system-ui,sans-serif';
+    ctx.fillStyle = 'rgba(233,200,106,.95)';
+    ctx.fillText(tg.cutLab || '', q.x + 8, q.y - 4);
+    ctx.restore();
+  }
+
+  /* ---- 交点：切面穿过的整数格点 ---- */
+  function stNodes(ctx, tg, p) {
+    var n = tg.n, i, span = tg.grid.x1 - tg.grid.x0 - 0.5;
+    if (!n) return;
+    var unit = n > 1 ? span / (n - 1) : 0;
+    for (i = 0; i < n; i++) {
+      if (!tg.hit[i]) continue;
+      var pi = clamp((p - i * 0.10) / 0.5, 0, 1);
+      if (pi <= 0) continue;
+      var x = tg.grid.x0 + 0.25 + i * unit, z = Math.max(0.05, tg.z[i]);
+      var q = pj([x, 0, z]);
+      ctx.save();
+      ctx.globalAlpha = pi;
+      ctx.beginPath();
+      ctx.arc(q.x, q.y, 6.5, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(245,197,66,.95)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(q.x, q.y, 11, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(245,197,66,.35)';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.restore();
+      line3(ctx, [x, 0, z], [x, 0, 0], 'rgba(245,197,66,.42)', 1, [3, 4]);
+      if (tg.hitLab[i]) tag3(ctx, [x, 0, z + 0.16], tg.hitLab[i], '#F5C542', pi);
+    }
+  }
+
+  /* ---- 立体几何：整块立在网格上 ---- */
+  function stSolid(ctx, tg, p) {
+    var g = tg.geo, i;
+    if (!g) return;
+    var fs = (g.faces || []).map(function (arr) {
+      var d = 0, k;
+      for (k = 0; k < arr.length; k++) d += toCam(g.pts[arr[k]]).d;
+      return { arr: arr, d: d / arr.length };
+    }).sort(function (a, b) { return b.d - a.d; });
+    for (i = 0; i < fs.length; i++) {
+      face3(ctx, fs[i].arr.map(function (n) { return g.pts[n]; }),
+        'rgba(86,196,235,.10)', 'rgba(120,190,235,.20)', ease(p));
+    }
+    var es = g.edges || [];
+    for (i = 0; i < es.length; i++) {
+      var pi = clamp((p - i / es.length * 0.55) / 0.45, 0, 1);
+      if (pi <= 0) continue;
+      var A = g.pts[es[i][0]], B = g.pts[es[i][1]];
+      if (!A || !B) continue;
+      var lit = tg.hl && (tg.hl[es[i][0]] && tg.hl[es[i][1]]);
+      line3(ctx, A, B, lit ? 'rgba(245,197,66,.95)' : 'rgba(150,205,242,' + (0.62 * pi) + ')', lit ? 2.4 : 1.35);
+    }
+    var keys = Object.keys(g.pts);
+    for (i = 0; i < keys.length; i++) {
+      var nm = keys[i];
+      if (/^[QREFG]\d+$/.test(nm)) continue;
+      var pi2 = clamp((p - 0.45) / 0.4, 0, 1);
+      if (pi2 <= 0) continue;
+      var q = pj(g.pts[nm]);
+      var on = tg.hl && tg.hl[nm];
+      ctx.save();
+      ctx.globalAlpha = dAlpha(q.d) * pi2;
+      ctx.beginPath();
+      ctx.arc(q.x, q.y, on ? 5 : 3, 0, Math.PI * 2);
+      ctx.fillStyle = on ? '#F5C542' : 'rgba(200,220,240,.6)';
+      ctx.fill();
+      ctx.font = (on ? '700 14px' : '600 12px') + ' "PingFang SC",system-ui,sans-serif';
+      ctx.fillStyle = on ? '#FDE68A' : 'rgba(186,206,226,.72)';
+      ctx.fillText(vlab(nm), q.x + 7, q.y - 6);
+      ctx.restore();
+    }
+  }
+
+  /* ---- 曲线：画在网格面上，一笔一笔长出来 ---- */
+  function stCurve(ctx, tg, p, pPt, pTan) {
+    var cv = tg.curve, i;
+    if (!cv) return;
+    if (pPt == null) pPt = p;
+    if (pTan == null) pTan = p;
+    var up = !!cv.upright;
+    function P(x2, y2) { return up ? [x2, 0, y2] : [x2, y2, 0]; }
+
+    line3(ctx, P(-2.05, 0), P(2.05, 0), 'rgba(56,189,248,.5)', 1.4);
+    line3(ctx, P(0, -1.55), P(0, 1.95), 'rgba(56,189,248,.42)', 1.2);
+
+    var seg = 150, t0 = cv.tRange[0], t1 = lerp(cv.tRange[0], cv.tRange[1], ease(p));
+    ctx.save();
+    ctx.strokeStyle = 'rgba(94,234,212,.92)';
+    ctx.lineWidth = 2.6;
+    ctx.shadowColor = 'rgba(94,234,212,.5)';
+    ctx.shadowBlur = 9;
+    ctx.beginPath();
+    var began = false;
+    for (i = 0; i <= seg; i++) {
+      var tt = lerp(t0, t1, i / seg), pp = cv.fn(tt);
+      if (!isFinite(pp[0]) || !isFinite(pp[1]) || Math.abs(pp[0]) > 3.2 || Math.abs(pp[1]) > 3.2) { began = false; continue; }
+      var q = pj(P(pp[0], pp[1]));
+      if (!began) { ctx.moveTo(q.x, q.y); began = true; } else ctx.lineTo(q.x, q.y);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    for (i = 0; i < (cv.pts || []).length; i++) {
+      var pi = clamp((pPt - i * 0.10) / 0.55, 0, 1);
+      if (pi <= 0) continue;
+      var Pt = cv.pts[i], q3 = pj(P(Pt.x, Pt.y));
+      ctx.save();
+      ctx.globalAlpha = pi;
+      ctx.beginPath(); ctx.arc(q3.x, q3.y, 4.6, 0, Math.PI * 2);
+      ctx.fillStyle = Pt.c; ctx.fill();
+      ctx.font = '700 12px "PingFang SC",system-ui,sans-serif';
+      ctx.fillStyle = Pt.c;
+      ctx.fillText(Pt.n, q3.x + 7, q3.y - 6);
+      ctx.restore();
+    }
+    if (cv.tangent && pTan > 0) {
+      var a2 = clamp(pTan, 0, 1);
+      var x0 = cv.tangent.x, y0 = cv.fn(x0)[1];
+      var sl = (cv.fn(x0 + 0.01)[1] - cv.fn(x0 - 0.01)[1]) / 0.02;
+      ctx.save();
+      ctx.globalAlpha = a2;
+      line3(ctx, P(x0 - 1.6, y0 - sl * 1.6), P(x0 + 1.6, y0 + sl * 1.6), 'rgba(245,197,66,.9)', 1.8);
+      line3(ctx, P(x0, y0), P(x0, 0), 'rgba(245,197,66,.4)', 1, [4, 4]);
+      ctx.restore();
+    }
+  }
+
+  /* ==========================================================
+     科目载体层：同一个 3D 舞台，按科目换「演示物」
+     化学→分子球棍  生物→DNA 双螺旋  地理→高程曲面+等高线
+     历史→时间轴    语文/英语/政治→结构树
+     全部只用 pj / line3 / face3，和数学那四种共用一套相机
+     ========================================================== */
+
+  var ELC = {
+    H: ['#F2F6FC', '#C9D6E6', '#7E8FA3'],
+    C: ['#A6B3C4', '#5F6D80', '#2A3340'],
+    O: ['#FF8F7A', '#E0452B', '#7E1C0F'],
+    N: ['#8FB4FF', '#3A6FE0', '#16306E'],
+    S: ['#FFE07A', '#DDAE1E', '#7A5C06'],
+    P: ['#FFB86B', '#E07A14', '#7A3D05'],
+    Cl: ['#B9F2A8', '#4CBB35', '#1E5512'],
+    Na: ['#D6B4FF', '#8B4FE0', '#3A1A6E'],
+    Fe: ['#E8B48A', '#A9662F', '#4E2A10'],
+    Cu: ['#F0B98A', '#B96A2E', '#54290C'],
+    Mg: ['#C7F5E4', '#38B08A', '#12513C'],
+    Ca: ['#D5F0C4', '#5EA83A', '#224E12'],
+    I: ['#C6A6FF', '#6B3FD1', '#2C1660'],
+    Br: ['#F0A08A', '#B8412A', '#521508'],
+    F: ['#C9F0FF', '#3AA8D6', '#0E4560']
+  };
+  function elc(s) { return ELC[s] || ['#D9E2EE', '#8494A6', '#3A4653']; }
+
+  function curve3(ctx, a, c, b, col, w) {
+    var A = pj(a), C = pj(c), B = pj(b);
+    var al = Math.min(dAlpha(A.d), dAlpha(B.d));
+    ctx.save();
+    ctx.globalAlpha = al;
+    ctx.strokeStyle = col;
+    ctx.lineWidth = w;
+    ctx.beginPath();
+    ctx.moveTo(A.x, A.y);
+    ctx.quadraticCurveTo(C.x, C.y, B.x, B.y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function sphere3(ctx, p, r, el, alpha, ringCol) {
+    var q = pj(p);
+    var dep = Math.max(0.55, V3.dist + q.d);
+    var k = V3.f / dep;
+    var R = Math.max(2.2, r * k);
+    var c = elc(el);
+    var g = ctx.createRadialGradient(q.x - R * 0.34, q.y - R * 0.40, R * 0.06, q.x + R * 0.10, q.y + R * 0.12, R * 1.12);
+    g.addColorStop(0, c[0]);
+    g.addColorStop(0.46, c[1]);
+    g.addColorStop(1, c[2]);
+    ctx.save();
+    ctx.globalAlpha = (alpha == null ? 1 : alpha) * dAlpha(q.d);
+    ctx.beginPath();
+    ctx.arc(q.x, q.y, R, 0, Math.PI * 2);
+    ctx.fillStyle = g;
+    ctx.fill();
+    if (ringCol) {
+      ctx.strokeStyle = ringCol;
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+    }
+    ctx.restore();
+    return { x: q.x, y: q.y, r: R };
+  }
+
+  function bond3(ctx, a, b, alpha, col, wm) {
+    var A = pj(a), B = pj(b);
+    var dep = Math.max(0.55, V3.dist + (A.d + B.d) / 2);
+    var w = Math.max(2.0, 0.085 * (V3.f / dep) * (wm == null ? 1 : wm));
+    var edge = Math.max(1.2, (w + 2.6) * (wm == null ? 1 : 0.55) + 0.8);
+    ctx.save();
+    ctx.globalAlpha = alpha * Math.min(dAlpha(A.d), dAlpha(B.d));
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(9,14,22,.9)';
+    ctx.lineWidth = edge;
+    ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke();
+    ctx.strokeStyle = col || 'rgba(186,206,228,.92)';
+    ctx.lineWidth = w;
+    ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke();
+    ctx.restore();
+  }
+
+  /* ---------- 化学：分子球棍 ---------- */
+  var VSEPR = {
+    1: [[0, 0, 0.62]],
+    2: [[0, -0.60, -0.22], [0, 0.60, -0.22]],          /* V 形（水） */
+    3: [[0, 0.64, 0], [0.56, -0.34, 0], [-0.56, -0.34, 0]],
+    4: [[0.40, 0.40, 0.40], [-0.40, -0.40, 0.40], [-0.40, 0.40, -0.40], [0.40, -0.40, -0.40]],
+    5: [[0, 0, 0.66], [0, 0, -0.66], [0.66, 0, 0], [-0.33, 0.57, 0], [-0.33, -0.57, 0]],
+    6: [[0.58, 0, 0], [-0.58, 0, 0], [0, 0.58, 0], [0, -0.58, 0], [0, 0, 0.58], [0, 0, -0.58]]
+  };
+
+  function parseMol(txt) {
+    var s = S(txt).replace(/\s+/g, '');
+    var m = s.match(/\b([A-Z][a-z]?\d*)+/);
+    if (!m) return null;
+    var t = m[0], re = /([A-Z][a-z]?)(\d*)/g, hit, list = [], i;
+    while ((hit = re.exec(t))) {
+      if (!hit[1]) continue;
+      list.push({ el: hit[1], n: parseInt(hit[2] || '1', 10) });
+    }
+    if (!list.length) return null;
+    var tot = 0;
+    for (i = 0; i < list.length; i++) tot += list[i].n;
+    if (tot < 2 || tot > 14) return null;
+
+    /* 中心原子：不含 H 时取第一个；含 H 时取第一个非 H */
+    var ci = 0;
+    for (i = 0; i < list.length; i++) if (list[i].el !== 'H') { ci = i; break; }
+    var center = list[ci];
+    var lig = [], j;
+    for (i = 0; i < list.length; i++) {
+      var cnt = list[i].n - (i === ci ? 1 : 0);
+      for (j = 0; j < cnt && lig.length < 6; j++) lig.push(list[i].el);
+    }
+    if (!lig.length) return null;
+    return { c: center.el, lig: lig, formula: t };
+  }
+
+  function buildMol(spec) {
+    var n = spec.lig.length, pos = VSEPR[n] || VSEPR[4];
+    var atoms = [], i;
+    var rr = { H: 0.17, C: 0.26, O: 0.23, N: 0.24, S: 0.28, P: 0.27, Cl: 0.26, Na: 0.29, Fe: 0.30, Cu: 0.28, Mg: 0.28, Ca: 0.31, I: 0.30, Br: 0.27, F: 0.20 };
+    atoms.push({ el: spec.c, p: [0, 0, 0], r: rr[spec.c] || 0.25 });
+    for (i = 0; i < n; i++) {
+      var d = pos[i] || VSEPR[4][i % 4];
+      atoms.push({ el: spec.lig[i], p: [d[0], d[1], d[2]], r: rr[spec.lig[i]] || 0.20 });
+    }
+    return { atoms: atoms, bonds: atoms.map(function (a, k) { return k ? [0, k] : null; }).filter(Boolean) };
+  }
+
+  function stMolecule(ctx, tg, p, pAtom, pBond) {
+    var mol = tg.mol, i;
+    if (!mol) return;
+    var lift = 0.95;                       /* 整体抬到网格上方 */
+    var base = [0, 0, lift];
+    var A = mol.atoms;
+
+    /* 键先画，球后画（球盖住键端） */
+    var pb = pBond == null ? p : pBond;
+    for (i = 0; i < mol.bonds.length; i++) {
+      var pa = clamp((pb - i * 0.07) / 0.42, 0, 1);
+      if (pa <= 0) continue;
+      var a0 = [A[mol.bonds[i][0]].p[0] + base[0], A[mol.bonds[i][0]].p[1] + base[1], A[mol.bonds[i][0]].p[2] + base[2]];
+      var a1 = [A[mol.bonds[i][1]].p[0] + base[0], A[mol.bonds[i][1]].p[1] + base[1], A[mol.bonds[i][1]].p[2] + base[2]];
+      var b1 = [lerp(a0[0], a1[0], ease(pa)), lerp(a0[1], a1[1], ease(pa)), lerp(a0[2], a1[2], ease(pa))];
+      bond3(ctx, a0, b1, pa, null, 0.72);
+    }
+
+    var pat = pAtom == null ? p : pAtom;
+    var maxR = A[0].r;
+    for (i = 0; i < A.length; i++) {
+      var pp = clamp((pat - (i ? 0.18 + (i - 1) * 0.10 : 0)) / 0.40, 0, 1);
+      if (pp <= 0) continue;
+      var c0 = [A[i].p[0] + base[0], A[i].p[1] + base[1], A[i].p[2] + base[2]];
+      var hot = tg.molHot === i;
+      sphere3(ctx, c0, A[i].r * (0.7 + 0.3 * ease(pp)), A[i].el, pp,
+        hot ? 'rgba(245,197,66,.95)' : null);
+      if (hot) {
+        var q = pj(c0);
+        ctx.save();
+        ctx.globalAlpha = pp;
+        ctx.font = '700 13px "PingFang SC",system-ui,sans-serif';
+        ctx.fillStyle = '#F5C542';
+        ctx.textAlign = 'center';
+        ctx.fillText(A[i].el, q.x, q.y - A[i].r * (V3.f / Math.max(0.55, V3.dist + q.d)) - 9);
+        ctx.textAlign = 'left';
+        ctx.restore();
+      }
+    }
+
+    /* 分子式挂在地面上 */
+    if (mol.formula) {
+      var qf = pj([0, 0, 0]);
+      ctx.save();
+      ctx.globalAlpha = clamp((p - 0.35) / 0.4, 0, 1) * 0.9;
+      ctx.font = '700 14px "PingFang SC",system-ui,sans-serif';
+      ctx.fillStyle = 'rgba(126,226,246,.95)';
+      ctx.textAlign = 'center';
+      ctx.fillText(mol.formula, qf.x, qf.y + 26);
+      ctx.textAlign = 'left';
+      ctx.restore();
+    }
+  }
+
+  /* ---------- 生物：DNA 双螺旋 ---------- */
+  function stHelix(ctx, tg, p, pPair, pMark) {
+    var H = tg.helix, i, seg = 150;
+    if (!H) return;
+    var R = 0.60, turns = 2.15, height = 2.05, base = -0.05;
+    var prog = ease(clamp(p, 0, 1));
+
+    function sp(t, ph) {
+      var ang = Math.PI * 2 * turns * t + ph;
+      return [R * Math.cos(ang), R * Math.sin(ang), base + height * t];
+    }
+
+    /* 两条骨架 */
+    for (var s = 0; s < 2; s++) {
+      var ph = s * Math.PI;
+      ctx.save();
+      ctx.strokeStyle = s ? 'rgba(94,234,212,.92)' : 'rgba(96,180,245,.92)';
+      ctx.lineWidth = 3.2;
+      ctx.shadowColor = s ? 'rgba(94,234,212,.45)' : 'rgba(96,180,245,.45)';
+      ctx.shadowBlur = 8;
+      ctx.beginPath();
+      var began = false;
+      for (i = 0; i <= seg * prog; i++) {
+        var t = i / seg, q = pj(sp(t, ph));
+        if (!began) { ctx.moveTo(q.x, q.y); began = true; } else ctx.lineTo(q.x, q.y);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    /* 碱基对横档 */
+    var pp = pPair == null ? p : pPair;
+    var N = 14;
+    for (i = 0; i < N; i++) {
+      var f = (i + 0.5) / N;
+      var grow = clamp((pp - i * 0.045) / 0.30, 0, 1);
+      if (grow <= 0) continue;
+      if (f > prog + 0.02) continue;
+      var a = sp(f, 0), b = sp(f, Math.PI);
+      var mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+      var k1 = [lerp(mid[0], a[0], ease(grow)), lerp(mid[1], a[1], ease(grow)), lerp(mid[2], a[2], ease(grow))];
+      var k2 = [lerp(mid[0], b[0], ease(grow)), lerp(mid[1], b[1], ease(grow)), lerp(mid[2], b[2], ease(grow))];
+      var isGC = (i % 2 === 1);
+      var cA = isGC ? 'rgba(245,197,66,.85)' : 'rgba(168,140,255,.85)';
+      var cB = isGC ? 'rgba(94,234,212,.85)' : 'rgba(255,150,170,.85)';
+      bond3(ctx, k1, mid, ease(grow), cA, 0.52);
+      bond3(ctx, mid, k2, ease(grow), cB, 0.52);
+    }
+
+    /* 突变/关键位点 */
+    if (H.mut != null && pMark > 0) {
+      var f2 = H.mut, a2 = sp(f2, 0), b2 = sp(f2, Math.PI);
+      var q2 = pj([(a2[0] + b2[0]) / 2, (a2[1] + b2[1]) / 2, (a2[2] + b2[2]) / 2]);
+      ctx.save();
+      ctx.globalAlpha = pMark;
+      ctx.beginPath(); ctx.arc(q2.x, q2.y, 9 + 4 * Math.sin(ST.t * 3), 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(248,113,113,.95)'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.font = '700 12px "PingFang SC",system-ui,sans-serif';
+      ctx.fillStyle = '#F87171';
+      ctx.textAlign = 'center';
+      ctx.fillText(H.mutLab || '替换', q2.x, q2.y - 18);
+      ctx.textAlign = 'left';
+      ctx.restore();
+    }
+
+    /* 轴标签 */
+    var qt = pj([0, 0, base + height + 0.18]);
+    ctx.save();
+    ctx.globalAlpha = clamp((p - 0.2) / 0.5, 0, 1) * 0.85;
+    ctx.font = '600 12px "PingFang SC",system-ui,sans-serif';
+    ctx.fillStyle = 'rgba(159,230,246,.9)';
+    ctx.textAlign = 'center';
+    ctx.fillText(tg.axisLab || '5′ → 3′', qt.x, qt.y);
+    ctx.textAlign = 'left';
+    ctx.restore();
+  }
+
+  /* ---------- 地理：高程曲面 + 等高线 ---------- */
+  var TERR = {
+    fn: function (x, y) {
+      var z = 0.10;
+      z += 1.26 * Math.exp(-((x + 0.62) * (x + 0.62) + (y - 0.10) * (y - 0.10)) / 0.86);
+      z += 1.58 * Math.exp(-((x - 0.58) * (x - 0.58) + (y + 0.42) * (y + 0.42)) / 0.74);
+      z += 0.40 * Math.exp(-((x - 0.10) * (x - 0.10) + (y - 1.05) * (y - 1.05)) / 0.70);
+      z -= 0.62 * Math.exp(-Math.pow(y - 0.42 * Math.sin(x * 1.15), 2) / 0.055);
+      return Math.max(0.02, z);
+    },
+    B: 1.95
+  };
+
+  var TERM = [
+    [0.00, 26, 92, 124], [0.18, 30, 122, 132], [0.38, 60, 142, 98],
+    [0.58, 122, 156, 84], [0.78, 176, 152, 98], [1.00, 228, 216, 190]
+  ];
+  function terColor(z, hmax, a) {
+    var u = clamp(z / hmax, 0, 1), i;
+    for (i = 1; i < TERM.length; i++) {
+      if (u <= TERM[i][0] || i === TERM.length - 1) {
+        var A = TERM[i - 1], B = TERM[i];
+        var t = clamp((u - A[0]) / Math.max(1e-6, B[0] - A[0]), 0, 1);
+        return 'rgba(' + Math.round(lerp(A[1], B[1], t)) + ','
+          + Math.round(lerp(A[2], B[2], t)) + ','
+          + Math.round(lerp(A[3], B[3], t)) + ',' + a + ')';
+      }
+    }
+    return 'rgba(228,216,190,' + a + ')';
+  }
+
+  function stTerrain(ctx, tg, p, pContour, pMark) {
+    var G = tg.grid, B = TERR.B, N = 20, i, j;
+    var grow = ease(clamp(p * 1.25, 0, 1));
+    var hmax = 1.72;
+    var cs = (G.x1 - G.x0) / N, ds = (G.y1 - G.y0) / N;
+    var zs = [], x, y;
+
+    /* 先收集所有面片，按深度从远到近绘制，避免互相压出条纹 */
+    var qs = [], qq;
+    for (i = 0; i < N; i++) {
+      for (j = 0; j < N; j++) {
+        var x0 = G.x0 + i * cs, x1 = x0 + cs;
+        var y0 = G.y0 + j * ds, y1 = y0 + ds;
+        var z00 = TERR.fn(x0, y0) * grow, z10 = TERR.fn(x1, y0) * grow;
+        var z11 = TERR.fn(x1, y1) * grow, z01 = TERR.fn(x0, y1) * grow;
+        var zc = (z00 + z10 + z11 + z01) / 4;
+        if (zc < 0.008) continue;
+        qq = { a: [x0, y0, z00], b: [x1, y0, z10], c: [x1, y1, z11], d: [x0, y1, z01], z: zc };
+        var cmid = toCam([(x0 + x1) / 2, (y0 + y1) / 2, zc]);
+        qq.dep = V3.dist + cmid.d;
+        qs.push(qq);
+      }
+    }
+    qs.sort(function (p1, p2) { return p2.dep - p1.dep; });
+
+    ctx.save();
+    ctx.lineJoin = 'round';
+    for (var qi = 0; qi < qs.length; qi++) {
+      var Q = qs[qi];
+      var pa = pj(Q.a), pb = pj(Q.b), pc = pj(Q.c), pd = pj(Q.d);
+      var col = terColor(Q.z, hmax, 0.92);
+      ctx.beginPath();
+      ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); ctx.lineTo(pc.x, pc.y); ctx.lineTo(pd.x, pd.y);
+      ctx.closePath();
+      ctx.fillStyle = col;
+      ctx.fill();
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    /* 等高线：marching squares */
+    if (pContour > 0) {
+      var lv = [0.28, 0.52, 0.78, 1.04, 1.30, 1.56, 1.82];
+      var M = 40, mcs = (G.x1 - G.x0) / M, mds = (G.y1 - G.y0) / M;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(252,244,224,.62)';
+      ctx.lineWidth = 1.05;
+      ctx.globalAlpha = pContour * 0.9;
+      for (var L = 0; L < lv.length; L++) {
+        var lvl = lv[L] * grow;
+        if (lvl < 0.05) continue;
+        ctx.beginPath();
+        for (i = 0; i < M; i++) {
+          for (j = 0; j < M; j++) {
+            var ax = G.x0 + i * mcs, ay = G.y0 + j * mds;
+            var bx = ax + mcs, by = ay + mds;
+            var v00 = TERR.fn(ax, ay) * grow - lvl, v10 = TERR.fn(bx, ay) * grow - lvl;
+            var v11 = TERR.fn(bx, by) * grow - lvl, v01 = TERR.fn(ax, by) * grow - lvl;
+            var s0 = (v00 > 0 ? 1 : 0) | (v10 > 0 ? 2 : 0) | (v11 > 0 ? 4 : 0) | (v01 > 0 ? 8 : 0);
+            if (s0 === 0 || s0 === 15) continue;
+            var e1 = null, e2 = null, e3 = null, e4 = null;
+            if (((s0 >> 0) & 1) !== ((s0 >> 1) & 1)) e1 = [ax + mcs * (v00 / (v00 - v10)), ay];
+            if (((s0 >> 1) & 1) !== ((s0 >> 2) & 1)) e2 = [bx, ay + mds * (v10 / (v10 - v11))];
+            if (((s0 >> 2) & 1) !== ((s0 >> 3) & 1)) e3 = [bx - mcs * (v11 / (v11 - v01)), by];
+            if (((s0 >> 3) & 1) !== ((s0 >> 0) & 1)) e4 = [ax, by - mds * (v01 / (v00 - v01))];
+            var pts2 = [e1, e2, e3, e4].filter(Boolean);
+            if (pts2.length < 2) continue;
+            var A0 = pj([pts2[0][0], pts2[0][1], lvl]), B0 = pj([pts2[1][0], pts2[1][1], lvl]);
+            ctx.moveTo(A0.x, A0.y); ctx.lineTo(B0.x, B0.y);
+            if (pts2.length === 4) {
+              var A1 = pj([pts2[2][0], pts2[2][1], lvl]), B1 = pj([pts2[3][0], pts2[3][1], lvl]);
+              ctx.moveTo(A1.x, A1.y); ctx.lineTo(B1.x, B1.y);
+            }
+          }
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    /* 标记点：山峰 / 河谷 */
+    if (pMark > 0 && tg.terMarks) {
+      for (i = 0; i < tg.terMarks.length; i++) {
+        var mk = tg.terMarks[i];
+        var pm = clamp((pMark - i * 0.18) / 0.5, 0, 1);
+        if (pm <= 0) continue;
+        var zz = TERR.fn(mk.x, mk.y) * grow;
+        var q = pj([mk.x, mk.y, zz]);
+        ctx.save();
+        ctx.globalAlpha = pm;
+        ctx.beginPath(); ctx.arc(q.x, q.y, 5.2, 0, Math.PI * 2);
+        ctx.fillStyle = mk.c || '#F5C542'; ctx.fill();
+        ctx.font = '700 12.5px "PingFang SC",system-ui,sans-serif';
+        ctx.fillStyle = mk.c || '#F5C542';
+        ctx.fillText(mk.name, q.x + 9, q.y - 6);
+        ctx.restore();
+      }
+    }
+
+    /* 高度标尺 */
+    var qs = pj([G.x1 + 0.28, G.y1, 0]), qt = pj([G.x1 + 0.28, G.y1, hmax * grow]);
+    ctx.save();
+    ctx.globalAlpha = grow * 0.6;
+    ctx.strokeStyle = 'rgba(159,230,246,.7)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(qs.x, qs.y); ctx.lineTo(qt.x, qt.y); ctx.stroke();
+    ctx.font = '600 11px "PingFang SC",system-ui,sans-serif';
+    ctx.fillStyle = 'rgba(159,230,246,.9)';
+    ctx.fillText('高程', qt.x + 5, qt.y + 4);
+    ctx.restore();
+  }
+
+  /* ---------- 历史：时间轴 ---------- */
+  function stTimeline(ctx, tg, p, pEv, pLink) {
+    var T = tg.tl, i;
+    if (!T) return;
+    var x0 = -1.85, x1 = 1.85, N = T.ev.length;
+    var gaxe = ease(clamp(p * 1.4, 0, 1));
+
+    /* 主轴 */
+    line3(ctx, [x0, 0, 0.14], [lerp(x0, x1, gaxe), 0, 0.14], 'rgba(56,189,248,.62)', 2.2);
+    for (i = 0; i < N; i++) {
+      var ex = T.ev[i].x;
+      if (ex > lerp(x0, x1, gaxe)) continue;
+      line3(ctx, [ex, 0, 0.14], [ex, 0, 0.06], 'rgba(56,189,248,.45)', 1.2);
+    }
+
+    var pe = pEv == null ? p : pEv;
+    for (i = 0; i < N; i++) {
+      var ev = T.ev[i];
+      if (ev.x > lerp(x0, x1, gaxe) + 0.01) continue;
+      var pi = clamp((pe - i * 0.10) / 0.38, 0, 1);
+      if (pi <= 0) continue;
+      var hz = 0.68;
+      var top = [ev.x, 0, 0.14 + hz * ease(pi)];
+      line3(ctx, [ev.x, 0, 0.14], top, ev.hot ? 'rgba(245,197,66,.9)' : 'rgba(150,190,220,.42)', 1.5);
+
+      var q = pj(top), qb = pj([ev.x, 0, 0.14]);
+      var R = (ev.hot ? 8.6 : 6.2) * (0.6 + 0.4 * ease(pi));
+      ctx.save();
+      ctx.globalAlpha = pi;
+      if (ev.hot) {
+        ctx.beginPath(); ctx.arc(q.x, q.y, R + 6 + 2.5 * Math.sin(ST.t * 3), 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(245,197,66,.42)'; ctx.lineWidth = 1.6; ctx.stroke();
+      }
+      ctx.beginPath(); ctx.arc(q.x, q.y, R, 0, Math.PI * 2);
+      ctx.fillStyle = ev.hot ? '#F5C542' : 'rgba(122,206,246,.92)';
+      ctx.fill();
+      /* 事件名在节点上方 */
+      ctx.font = '700 13px "PingFang SC",system-ui,sans-serif';
+      ctx.fillStyle = ev.hot ? '#F5C542' : 'rgba(206,228,246,.96)';
+      ctx.textAlign = 'center';
+      ctx.fillText(clip(ev.name, 7), q.x, q.y - R - 10);
+      /* 刻度在轴下方 */
+      ctx.font = '600 11.5px "PingFang SC",system-ui,sans-serif';
+      ctx.fillStyle = 'rgba(126,180,214,.92)';
+      ctx.fillText(ev.lab, qb.x, qb.y + 17);
+      ctx.textAlign = 'left';
+      ctx.restore();
+    }
+
+    /* 当前事件之间的推进箭头 */
+    if (pLink > 0 && N > 1) {
+      ctx.save();
+      ctx.globalAlpha = pLink * 0.7;
+      ctx.strokeStyle = 'rgba(94,234,212,.75)';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      var qa = pj([x0, 0, 0.14]), qb = pj([lerp(x0, x1, gaxe), 0, 0.14]);
+      ctx.moveTo(qa.x, qa.y - 16); ctx.lineTo(qb.x, qb.y - 16);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  /* ---------- 语文/英语/政治：结构树 ---------- */
+  function stTree(ctx, tg, p, pL1, pL2) {
+    var TR = tg.tree, i, j;
+    if (!TR) return;
+    var root = [0, 0, 0.30];
+    var kids = TR.kids || [];
+    var nk = kids.length;
+    var spanX = 1.72, lx = [], lz = 1.18;
+    for (i = 0; i < nk; i++) lx.push(nk > 1 ? -spanX + 2 * spanX * i / (nk - 1) : 0);
+
+    var p1 = pL1 == null ? p : pL1;
+    var p2 = pL2 == null ? p : pL2;
+
+    /* 根 */
+    var pr = clamp(p / 0.30, 0, 1);
+    if (pr > 0) {
+      sphere3(ctx, root, 0.20 * (0.7 + 0.3 * ease(pr)), 'N', pr, 'rgba(245,197,66,.95)');
+      var q0 = pj(root);
+      ctx.save();
+      ctx.globalAlpha = pr;
+      ctx.font = '700 13px "PingFang SC",system-ui,sans-serif';
+      ctx.fillStyle = '#F5C542';
+      ctx.textAlign = 'center';
+      ctx.fillText(clip(TR.root || '本题', 10), q0.x, q0.y + 30);
+      ctx.textAlign = 'left';
+      ctx.restore();
+    }
+
+    /* 连到第一层 */
+    for (i = 0; i < nk; i++) {
+      var pa = clamp((p1 - i * 0.07) / 0.30, 0, 1);
+      if (pa <= 0) continue;
+      var node = [lx[i], 0, lz];
+      var mid = [lx[i] * 0.55, 0, (root[2] + lz) / 2];
+      var stop = [lerp(root[0], node[0], ease(pa)), 0, lerp(root[2], node[2], ease(pa))];
+      var bx2 = root[0] + (node[0] - root[0]) * 0.45, bz2 = root[2] + (node[2] - root[2]) * 0.62;
+      curve3(ctx, root, [bx2, 0, bz2], stop, 'rgba(94,234,212,.58)', 1.7);
+
+      sphere3(ctx, stop, 0.135, 'Cl', pa, null);
+      if (pa > 0.7) {
+        var q = pj(stop);
+        ctx.save();
+        ctx.globalAlpha = clamp((pa - 0.7) / 0.3, 0, 1);
+        ctx.font = '700 12.5px "PingFang SC",system-ui,sans-serif';
+        ctx.fillStyle = 'rgba(198,238,250,.96)';
+        ctx.textAlign = 'center';
+        ctx.fillText(clip(kids[i], 9), q.x, q.y - 14);
+        ctx.textAlign = 'left';
+        ctx.restore();
+      }
+    }
+
+    /* 第二层：每枝再挂 2 个短横条 */
+    if (p2 > 0) {
+      for (i = 0; i < nk; i++) {
+        var sub = (TR.sub && TR.sub[i]) || [];
+        for (j = 0; j < sub.length && j < 2; j++) {
+          var ps = clamp((p2 - (i * 0.05 + j * 0.06)) / 0.34, 0, 1);
+          if (ps <= 0) continue;
+          var bx = lx[i] + (j === 0 ? -0.24 : 0.24);
+          var bz = lz + 0.62;
+          var from = [lx[i], 0, lz];
+          var to = [bx, 0, bz];
+          var st2 = [lerp(from[0], to[0], ease(ps)), 0, lerp(from[2], to[2], ease(ps))];
+          curve3(ctx, from, [lerp(from[0], to[0], 0.5), 0, lerp(from[2], to[2], 0.35)], st2, 'rgba(150,180,210,.48)', 1.2);
+          sphere3(ctx, st2, 0.055, 'S', ps, null);
+        }
+      }
+    }
+  }
+
+  /* ---- 兜底：阶梯，一步一节 ---- */
+  function stLadder(ctx, tg, p) {
+    var n = tg.steps || 1, i;
+    for (i = 0; i < n; i++) {
+      var pi = clamp((p - i * (0.7 / n)) / 0.4, 0, 1);
+      if (pi <= 0) continue;
+      var x = -1.9 + i * (3.8 / Math.max(1, n));
+      var h = 0.25 + i * 0.20;
+      pillar(ctx, x + 0.3, 0, Math.min(0.42, 3.4 / n * 0.6), 0.34, h * ease(pi),
+        'rgba(86,196,235,.24)', 'rgba(86,196,235,.12)', null);
+      var q = pj([x + 0.3, 0, h]);
+      ctx.save();
+      ctx.globalAlpha = pi * 0.8;
+      ctx.font = '600 11px "PingFang SC",system-ui,sans-serif';
+      ctx.fillStyle = 'rgba(200,220,240,.75)';
+      ctx.fillText(tg.stepLab[i] || '', q.x - 10, q.y - 8);
+      ctx.restore();
+    }
+  }
+
+  function lyrP(name) {
+    var tg = ST.tg, L = tg && tg.layer[name];
+    if (!L) return 0;
+    var b = ST.scenes[L.at];
+    if (!b) return 1;
+    return clamp((ST.t - b.t0 - 0.10) / 0.85, 0, 1);
+  }
+
+  function drawViz(ctx, sc, t) {
+    var tg = ST.tg;
+    if (!tg) return;
+    V3.t = t;
+
+    /* 镜头：全程一条连续轨迹，绝不跳变 */
+    var tt = totalDur() || 1;
+    var camY = (tg.cam && tg.cam.yaw != null) ? tg.cam.yaw : -0.38;
+    var camP = (tg.cam && tg.cam.pitch != null) ? tg.cam.pitch : 0.46;
+    V3.yaw = camY + 0.045 * Math.sin(t * 0.019);
+    V3.pitch = camP + 0.012 * Math.sin(t * 0.023 + 1.1);
+    V3.dist = 6.2;
+    stageFit(tg);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(636, 88, 552, 520);
+    ctx.clip();
+
+    var pg = lyrP('ground');
+    if (pg > 0) stGround(ctx, tg.grid, pg * (tg.gridDim == null ? 1 : tg.gridDim));
+
+    if (tg.kind === 'bars') {
+      var pp = lyrP('pillars');
+      if (pp > 0) stPillars(ctx, tg, pp);
+      var pe = lyrP('env');
+      if (pe > 0) stEnvelope(ctx, tg, pe);
+      var pc = lyrP('cut');
+      if (pc > 0) stCut(ctx, tg, pc);
+      var pn = lyrP('nodes');
+      if (pn > 0) stNodes(ctx, tg, pn);
+    } else if (tg.kind === 'solid') {
+      var ps = lyrP('solid');
+      if (ps > 0) stSolid(ctx, tg, ps);
+    } else if (tg.kind === 'curve') {
+      var pv = lyrP('curve');
+      if (pv > 0) stCurve(ctx, tg, pv, lyrP('cpts'), lyrP('ctan'));
+    } else if (tg.kind === 'molecule') {
+      var pm = lyrP('mol');
+      if (pm > 0) stMolecule(ctx, tg, pm, lyrP('atom'), lyrP('bond'));
+    } else if (tg.kind === 'helix') {
+      var ph = lyrP('helix');
+      if (ph > 0) stHelix(ctx, tg, ph, lyrP('pair'), lyrP('mark'));
+    } else if (tg.kind === 'terrain') {
+      var pt = lyrP('ter');
+      if (pt > 0) stTerrain(ctx, tg, pt, lyrP('contour'), lyrP('tmark'));
+    } else if (tg.kind === 'timeline') {
+      var pl2 = lyrP('line');
+      if (pl2 > 0) stTimeline(ctx, tg, pl2, lyrP('ev'), lyrP('link'));
+    } else if (tg.kind === 'tree') {
+      var ptr = lyrP('tree');
+      if (ptr > 0) stTree(ctx, tg, ptr, lyrP('lv1'), lyrP('lv2'));
+    } else {
+      var pl = lyrP('ladder');
+      if (pl > 0) stLadder(ctx, tg, pl);
+    }
+
+    var fin = lyrP('final');
+    if (fin > 0) {
+      ctx.fillStyle = 'rgba(5,7,13,' + (0.62 * fin) + ')';
+      ctx.fillRect(636, 88, 552, 520);
+    }
+    ctx.restore();
+  }
+
+  function vizTitle() {
+    var tg = ST.tg;
+    if (!tg) return '';
+    if (tg.kind === 'bars') return tg.tip || '';
+    if (tg.kind === 'solid') return '同一条舞台 · 立体几何立在网格上';
+    if (tg.kind === 'curve') return tg.tip || '';
+    return tg.tip || '同一条舞台 · 一步一级';
+  }
+
+  /* ============ 8. 画布 ============ */
+  var CV = { c: null, ctx: null, W: 1200, H: 675 };
+
+  function ensureCanvas() {
+    var c = D.getElementById('v278Board');
+    if (!c) return null;
+    if (c.width !== CV.W) { c.width = CV.W; c.height = CV.H; }
+    CV.c = c;
+    try { CV.ctx = c.getContext('2d'); } catch (e) { CV.ctx = null; }
+    return CV.ctx;
+  }
+
+  function bg(ctx) {
+    var g = ctx.createLinearGradient(0, 0, CV.W * 0.5, CV.H);
+    g.addColorStop(0, '#06080E');
+    g.addColorStop(0.6, '#080C16');
+    g.addColorStop(1, '#05070C');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, CV.W, CV.H);
+
+    var rg = ctx.createRadialGradient(STAGE.cx, STAGE.cy + 40, 40, STAGE.cx, STAGE.cy + 40, 400);
+    rg.addColorStop(0, 'rgba(30,140,200,.085)');
+    rg.addColorStop(1, 'rgba(30,140,200,0)');
+    ctx.fillStyle = rg;
+    ctx.fillRect(0, 0, CV.W, CV.H);
+  }
+
+  function crumb(ctx, subject, kp) {
+    ctx.save();
+    ctx.font = '700 14px "PingFang SC",system-ui,sans-serif';
+    ctx.fillStyle = 'rgba(34,211,238,.92)';
+    ctx.fillText((subject || '高中') + (kp ? '  ·  ' + kp : ''), BOARD.x, 40);
+    ctx.strokeStyle = 'rgba(34,211,238,.22)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(BOARD.x, 54); ctx.lineTo(CV.W - 40, 54); ctx.stroke();
+    ctx.restore();
+  }
+
+  /* 当前节点（视频里 ①②③ 那个小标） */
+  function secChip(ctx, sc) {
+    if (!sc || sc.sec < 1) return;
+    var txt = (sc.noTxt || '') + (sc.noTxt && sc.secName ? ' ' : '') + (sc.secName || '');
+    ctx.save();
+    ctx.font = '700 12px "PingFang SC",system-ui,sans-serif';
+    var w = ctx.measureText(txt).width + 20;
+    ctx.fillStyle = 'rgba(34,211,238,.10)';
+    roundRect(ctx, CV.W - 40 - w, 96, w, 24, 12);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(34,211,238,.30)';
+    ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = 'rgba(122,226,246,.95)';
+    ctx.fillText(txt, CV.W - 40 - w + 10, 112);
+    ctx.restore();
+  }
+
+  /* 底部字幕：视频里那一行话 */
+  function drawCaption(ctx, sc) {
+    if (!sc || !sc.cap) return;
+    var t = S(sc.cap);
+    ctx.save();
+    ctx.globalAlpha = clamp((ST.t - (sc.t0 || 0)) / 0.35, 0, 1);
+    ctx.textAlign = 'center';
+    if (/\\[a-zA-Z]+/.test(t)) {
+      var tw = mathW(ctx, t, 19);
+      drawMath(ctx, t, Math.max(36, (CV.W - tw) / 2), BOARD.capY, 19, 'rgba(176,194,214,.92)');
+    } else {
+      ctx.font = '400 18px "PingFang SC","Microsoft YaHei",system-ui,sans-serif';
+      ctx.fillStyle = 'rgba(176,194,214,.92)';
+      ctx.fillText(clip(pretty(t), 46), CV.W / 2, BOARD.capY);
+    }
+    ctx.textAlign = 'left';
+    ctx.restore();
+  }
+
+  /* 结论页：金色答案大字 */
+  function drawAnswer(ctx, sc, p, lines) {
+    var a = ease(clamp(p * 2.4, 0, 1));
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.font = '700 15px "PingFang SC",system-ui,sans-serif';
+    ctx.fillStyle = 'rgba(200,168,96,.85)';
+    ctx.fillText('答 案', BOARD.x + 8, 208);
+
+    var val = S(sc.answer) || '（题库未标注）';
+    var sz = 62;
+    if (/\\[a-zA-Z]/.test(val)) {
+      var w = mathW(ctx, val, sz);
+      if (w > BOARD.w - 16) sz = Math.max(22, sz * (BOARD.w - 16) / w);
+      drawMath(ctx, val, BOARD.x + 8, 288, sz, '#E9C86A');
+    } else {
+      var pv = pretty(val);
+      ctx.font = '800 62px "PingFang SC","Microsoft YaHei",system-ui,sans-serif';
+      while (pv.length > 2 && ctx.measureText(pv).width > BOARD.w - 12 && sz > 24) {
+        sz -= 3; ctx.font = '800 ' + sz + 'px "PingFang SC","Microsoft YaHei",system-ui,sans-serif';
+      }
+      ctx.fillStyle = '#E9C86A';
+      ctx.fillText(pv, BOARD.x + 6, 288);
+    }
+    ctx.restore();
+
+    var i, y = 340;
+    for (i = 0; i < (lines || []).length && i < 2; i++) {
+      var ln = lines[i];
+      ctx.save();
+      ctx.globalAlpha = a * 0.9;
+      ctx.font = '400 17px "PingFang SC","Microsoft YaHei",system-ui,sans-serif';
+      ctx.fillStyle = ln.k === 'c' ? 'rgba(245,197,66,.9)' : 'rgba(159,179,200,.9)';
+      var rows = wrapText(ctx, (ln.k === 'c' ? '' : '') + pretty(ln.t), BOARD.w - 10, 2), k2;
+      for (k2 = 0; k2 < rows.length; k2++) ctx.fillText(rows[k2], BOARD.x + 4, y + k2 * 25);
+      y += rows.length * 25 + 8;
+      ctx.restore();
+    }
+  }
+
+  /* ============ 9. 节拍生成 ============ */
+  function stagePlan(w, d) {
+    var stem = S(w.question || w.stem), all = stem + ' ' + S(w.knowledge || w.topic) + ' ' + S(w.analysis);
+    var v = (d && d.viz && d.viz.type) ? d.viz : detectViz(w, d);
+    var G = { x0: -1.95, x1: 1.95, y0: -1.55, y1: 1.55, nx: 8, ny: 6, ax: 'k', ay: 'n' };
+    var tg = { kind: 'ladder', grid: G, layer: {}, steps: (d.steps || []).length, stepLab: [], tip: '' };
+
+    /* 二项式 / 数列：柱阵 + 包络 + 切面 + 交点 */
+    if (v.type === 'bars') {
+      tg.kind = 'bars';
+      var n = parseInt(v.n, 10) || 0, m = stem.match(/\)\s*\^\{?\s*(\d+)\s*\}?/) || stem.match(/(\d+)\s*次/);
+      if (!n) n = m ? parseInt(m[1], 10) : 6;
+      n = clamp(n, 3, 11);
+      tg.n = n;
+
+      var ex = null, sfs = [], cand;
+      for (var q = 0; q < (d.steps || []).length; q++) {
+        sfs.push(S(d.steps[q].formula));
+        for (var q3 = 0; q3 < (d.steps[q].calc || []).length; q3++) sfs.push(S(d.steps[q].calc[q3]));
+      }
+      if (S(w.formulaLine)) sfs.push(S(w.formulaLine));
+      for (var q2 = 0; q2 < sfs.length; q2++) {
+        cand = expOf(sfs[q2]);
+        if (!cand) continue;
+        if (!ex || Math.abs(cand.b) > Math.abs(ex.b)) ex = cand;   /* 优先「合并后」的指数 */
+      }
+
+      var vals = [], i;
+      if (v.shape === 'binomial' && ex) {
+        for (i = 0; i < n; i++) vals.push(ex.a + ex.b * i);
+        tg.axisLab = '指数';
+        tg.tip = '把每一项 x 的指数画成高度';
+      } else if (ex) {
+        for (i = 0; i < n; i++) vals.push(ex.a + ex.b * i);
+        tg.axisLab = '指数'; tg.tip = '把每一项 x 的指数画成高度';
+      } else {
+        var a1 = parseFloat((stem.match(/a\s*_?1\s*[=＝]\s*(-?\d+(?:\.\d+)?)/) || [])[1]);
+        var dd = parseFloat((stem.match(/\bd\s*[=＝]\s*(-?\d+(?:\.\d+)?)/) || [])[1]);
+        for (i = 0; i < n; i++) {
+          vals.push(!isNaN(a1) && !isNaN(dd) ? a1 + i * dd : (v.shape === 'binomial' ? C(n, i) : i + 1));
+        }
+        tg.axisLab = v.shape === 'binomial' ? '系数' : '值';
+        tg.tip = v.shape === 'binomial' ? '把每一项的系数画成高度' : '把每一项的值画成高度';
+      }
+
+      var mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals);
+      if (mx - mn < 1e-6) mx = mn + 1;
+      tg.val = vals.slice();
+      tg.z = vals.map(function (x2) { return 0.16 + 1.86 * (x2 - mn) / (mx - mn); });
+      tg.lab = vals.map(function (x2, i2) { return 'k=' + i2; });
+
+      /* 焦点：第 n 项 → 点亮第 k 根；含 x^m 项 → 切面找交点 */
+      var km = stem.match(/第\s*(\d+)\s*项/);
+      var hm = stem.match(/含\s*x\s*\^?\{?\s*(-?\d+)/) || stem.match(/指数为?\s*(-?\d+)/);
+      tg.hit = [];
+      if (km) {
+        tg.focusK = clamp(parseInt(km[1], 10) - 1, 0, n - 1);
+        tg.zcut = clamp(tg.z[tg.focusK], 0.12, 2.02);
+        tg.hitLab = tg.hitLab || [];
+        tg.hit[tg.focusK] = 1;
+        tg.hitLab[tg.focusK] = (tg.axisLab || '') + ' = ' + tg.val[tg.focusK];
+        tg.cutLab = '高度 = ' + tg.val[tg.focusK] + ' 的那一层';
+      } else if (hm) {
+        var target = parseInt(hm[1], 10);
+        tg.focusK = -1;
+        var zt = 0.16 + 1.86 * (target - mn) / (mx - mn);
+        tg.zcut = clamp(zt, 0.12, 2.02);
+        tg.cutLab = '高度 = ' + target;
+        tg.hitLab = [];
+        for (i = 0; i < n; i++) if (Math.abs(vals[i] - target) < 1e-6) { tg.hit[i] = 1; tg.hitLab[i] = 'k=' + i; }
+        if (!tg.hit.length) { tg.focusK = clamp(Math.round((target - ex.a) / (ex.b || 1)), 0, n - 1); tg.hit[tg.focusK] = 1; }
+      } else {
+        tg.focusK = kOf(stem); if (tg.focusK < 0) tg.focusK = -1;
+        tg.zcut = 0; tg.hitLab = []; tg.cutLab = '';
+      }
+      tg.layer = { ground: 0, axisZ: 0.04, pillars: 0.10, env: 0.42, cut: 0.60, nodes: 0.78 };
+      return tg;
+    }
+
+    /* 立体几何 */
+    if (v.type === 'solid') {
+      tg.kind = 'solid';
+      tg.geo = buildSolid(v.shape || 'cube');
+      tg.hl = {};
+      var mk = S(w.formulaLine) + ' ' + (d.steps || []).map(function (s2) { return S(s2.formula) + S(s2.name); }).join(' ');
+      var keys = Object.keys(tg.geo.pts), pri = S(w.formulaLine), nhl = 0;
+      for (var z2 = 0; z2 < keys.length && nhl < 4; z2++) {
+        if (pri.indexOf(keys[z2]) >= 0) { tg.hl[keys[z2]] = 1; nhl++; }
+      }
+      for (var z3 = 0; z3 < keys.length && nhl < 4; z3++) {
+        if (!tg.hl[keys[z3]] && mk.indexOf(keys[z3]) >= 0) { tg.hl[keys[z3]] = 1; nhl++; }
+      }
+      tg.tip = v.note || '立体几何';
+      tg.layer = { ground: 0, solid: 0.05 };
+      return tg;
+    }
+
+    /* 曲线 */
+    if (v.type === 'curve') {
+      tg.kind = 'curve';
+      if (v.shape === 'freefall') {
+        /* 匀加速：h ∝ t²，单调上扬的抛物线，斜率就是速度 */
+        tg.curve = {
+          fn: function (t) { return [t * 1.55 - 1.05, 0.40 * t * t]; },
+          tRange: [0, 2],
+          pts: [{ x: 0.50, y: 0.40, n: 't=1s', c: '#7EE2F6' },
+                { x: 2.05, y: 1.60, n: 't=2s', c: '#F5C542' }],
+          tangent: null
+        };
+        tg.curve.upright = true;
+        tg.tip = v.note || '位移随时间 · 斜率就是速度';
+        tg.grid = { x0: -1.4, x1: 2.2, y0: -1.5, y1: 1.9, nx: 7, ny: 6, ax: 't', ay: 'h' };
+        tg.fitPts = [[-1.05, 0, 0], [2.05, 0, 1.60], [-1.05, 0, 1.60], [2.05, 0, 0], [0.5, 0, -0.12]];
+        tg.layer = { ground: 0, curve: 0.05, cpts: 0.46, ctan: 0.74 };
+        return tg;
+      }
+      tg.curve = buildCurve(v.shape, stem);
+      tg.curve.upright = (v.shape === 'function' || v.shape === 'parabola');
+      tg.tip = v.note || '曲线与关键点';
+      tg.grid = { x0: -1.95, x1: 1.95, y0: -1.95, y1: 1.95, nx: 8, ny: 8, ax: 'x', ay: 'y' };
+      tg.layer = { ground: 0, curve: 0.05, cpts: 0.46, ctan: 0.74 };
+      return tg;
+    }
+
+    /* ---------- 化学：分子球棍 ---------- */
+    if (v.type === 'molecule') {
+      var spec = parseMol(v.formula || stem);
+      if (!spec) spec = parseMol(all) || { c: 'C', lig: ['H', 'H', 'H', 'H'], formula: 'CH4' };
+      var mo = buildMol(spec);
+      tg.kind = 'molecule';
+      tg.mol = mo;
+      tg.molHot = 0;
+      var fp = [], ai;
+      for (ai = 0; ai < mo.atoms.length; ai++) {
+        fp.push([mo.atoms[ai].p[0], mo.atoms[ai].p[1], mo.atoms[ai].p[2] + 0.95]);
+      }
+      fp.push([0, 0, 0.95 - 0.62], [0, 0, 0.95 + 0.66]);
+      for (ai = 0; ai < mo.atoms.length; ai++) {
+        var pz5 = mo.atoms[ai].p;
+        fp.push([pz5[0] * 1.12, pz5[1] * 1.12, pz5[2] + 0.95 + 0.20]);
+        fp.push([pz5[0] * 1.12, pz5[1] * 1.12, pz5[2] + 0.95 - 0.20]);
+      }
+      tg.fitPts = fp;
+      tg.cam = { pitch: 0.34, yaw: -0.42 };
+      tg.gridDim = 0.5;
+      tg.tip = v.note || (spec.formula + ' · 中心原子与配位');
+      tg.layer = { ground: 0, mol: 0.05, bond: 0.16, atom: 0.30 };
+      return tg;
+    }
+
+    /* ---------- 生物：DNA 双螺旋 ---------- */
+    if (v.type === 'helix') {
+      tg.kind = 'helix';
+      tg.helix = { mut: null, mutLab: '' };
+      var mm = all.match(/(替换|增添|缺失|突变|替换为|突变为)/);
+      if (mm) { tg.helix.mut = 0.42; tg.helix.mutLab = mm[1]; }
+      tg.axisLab = v.note || '5′ → 3′';
+      var fp4 = [], i7, k7;
+      for (i7 = 0; i7 <= 6; i7++) {
+        var zz4 = -0.05 + 2.16 * i7 / 6;
+        for (k7 = 0; k7 < 4; k7++) {
+          var an4 = Math.PI / 2 * k7;
+          fp4.push([0.62 * Math.cos(an4), 0.62 * Math.sin(an4), zz4]);
+        }
+      }
+      tg.fitPts = fp4;
+      tg.cam = { pitch: 0.28, yaw: -0.30 };
+      tg.gridDim = 0.42;
+      tg.tip = v.note || 'DNA 双螺旋 · 碱基互补配对';
+      tg.layer = { ground: 0, helix: 0.05, pair: 0.30, mark: 0.72 };
+      return tg;
+    }
+
+    /* ---------- 地理：高程曲面 + 等高线 ---------- */
+    if (v.type === 'terrain') {
+      tg.kind = 'terrain';
+      tg.grid = { x0: -1.95, x1: 1.95, y0: -1.95, y1: 1.95, nx: 8, ny: 8, ax: '经', ay: '纬' };
+      tg.terMarks = [
+        { x: -0.62, y: 0.10, name: v.m1 || '甲峰', c: '#F5C542' },
+        { x: 0.58, y: -0.42, name: v.m2 || '乙峰', c: '#F5C542' },
+        { x: 0.42, y: 0.62, name: v.m3 || '河谷', c: '#7EE2F6' }
+      ];
+      tg.fitPts = [[-1.95, -1.95, 0], [1.95, -1.95, 0], [1.95, 1.95, 0], [-1.95, 1.95, 0], [-0.62, 0.10, 1.45], [0.58, -0.42, 1.78]];
+      tg.cam = { pitch: 0.66, yaw: -0.46 };
+      tg.gridDim = 0;
+      tg.tip = v.note || '地形起伏 · 等高线判读';
+      tg.layer = { ground: 0, ter: 0.04, contour: 0.34, tmark: 0.62 };
+      return tg;
+    }
+
+    /* ---------- 历史：时间轴 ---------- */
+    if (v.type === 'timeline') {
+      tg.kind = 'timeline';
+      var ev = [], i3;
+      var cst = (d.steps || []);
+      var yrs2 = [], yre = /(\d{3,4})\s*年/g, ym2;
+      while ((ym2 = yre.exec(stem))) yrs2.push(parseInt(ym2[1], 10));
+      var nms = cst.map(function (s6) { return clip(pretty(S(s6.name)), 8); }).filter(Boolean);
+      if (nms.length < 3) nms = ['起点', '条件成熟', '转折', '结果'];
+      var NE = Math.min(nms.length, 6);
+      for (i3 = 0; i3 < NE; i3++) {
+        var lab = '';
+        if (yrs2.length >= 3) lab = String(yrs2[clamp(Math.round(i3 * (yrs2.length - 1) / Math.max(1, NE - 1)), 0, yrs2.length - 1)]);
+        else if (yrs2.length === 2 && (i3 === 0 || i3 === NE - 1)) lab = String(yrs2[i3 === 0 ? 0 : 1]);
+        ev.push({
+          x: NE > 1 ? -1.62 + 3.24 * i3 / (NE - 1) : 0,
+          lab: lab || String(i3 + 1),
+          name: nms[i3], hot: false
+        });
+      }
+      ev[ev.length - 1].hot = true;
+      tg.tl = { ev: ev };
+      tg.grid = { x0: -1.95, x1: 1.95, y0: -1.3, y1: 1.3, nx: 8, ny: 4, ax: '', ay: '' };
+      tg.gridDim = 0.22;
+      tg.cam = { pitch: 0.42, yaw: -0.16 };
+      var fp6 = [], i6;
+      for (i6 = 0; i6 < ev.length; i6++) fp6.push([ev[i6].x, 0, 0.14], [ev[i6].x, 0, 0.14 + 0.76]);
+      fp6.push([-1.86, 0, 0.14], [1.86, 0, 0.14]);
+      tg.fitPts = fp6;
+      tg.tip = v.note || '时间轴 · 事件的先后与因果';
+      tg.layer = { ground: 0, line: 0.02, ev: 0.16, link: 0.54 };
+      return tg;
+    }
+
+    /* ---------- 语文 / 英语 / 政治：结构树 ---------- */
+    if (v.type === 'tree') {
+      tg.kind = 'tree';
+      var kids = [], subs = [], i4;
+      var nm4 = (d.steps || []).map(function (s5) { return clip(pretty(S(s5.name)), 8); });
+      if (nm4.length >= 2) kids = nm4.slice(0, 4);
+      else kids = ['是什么', '为什么', '怎么做'];
+      for (i4 = 0; i4 < kids.length; i4++) subs.push([clip(kids[i4], 3) + '·1', clip(kids[i4], 3) + '·2']);
+      tg.tree = { root: clip(pretty(S(w.knowledge || w.topic) || '本题'), 10), kids: kids, sub: subs };
+      var fp5 = [[0, 0, 0.06], [0, 0, 0.34]], spx = 1.72, i5;
+      for (i5 = 0; i5 < kids.length; i5++) {
+        var lx5 = kids.length > 1 ? -spx + 2 * spx * i5 / (kids.length - 1) : 0;
+        fp5.push([lx5, 0, 1.18], [lx5 - 0.24, 0, 1.80], [lx5 + 0.24, 0, 1.80]);
+      }
+      tg.fitPts = fp5;
+      tg.cam = { pitch: 0.14, yaw: 0.03 };
+      tg.gridDim = 0.34;
+      tg.tip = v.note || '论证结构 · 总—分';
+      tg.layer = { ground: 0, tree: 0.03, lv1: 0.20, lv2: 0.56 };
+      return tg;
+    }
+
+    tg.kind = 'ladder';
+    tg.stepLab = (d.steps || []).map(function (s2) { return clip(S(s2.name), 6); });
+    tg.layer = { ground: 0, ladder: 0.05 };
+    return tg;
+  }
+
+  function expOf(formula) {
+    var s = S(formula);
+    var m = s.match(/x\s*\^\s*\{?\s*(-?\d+)\s*([+\-])\s*(\d*)\s*k\s*\}?/);
+    if (m) return { a: parseInt(m[1], 10), b: (m[2] === '-' ? -1 : 1) * parseInt(m[3] || '1', 10) };
+    m = s.match(/x\s*\^\s*\{?\s*(-?\d+)\s*\}?/);
+    if (m) return { a: parseInt(m[1], 10), b: 0 };
+    return null;
+  }
+
+  function bindStage(tg, B) {
+    var stepB = B.filter(function (b) { return b.sec >= 2; });
+    var N = stepB.length || 1, i;
+    var keys2 = Object.keys(tg.layer);
+    for (i = 0; i < keys2.length; i++) {
+      var nm = keys2[i], f = tg.layer[nm];
+      if (nm === 'ground') { tg.layer[nm] = { at: 0 }; continue; }   /* 地面从开场就在 */
+      var idx = clamp(Math.round(f * (N - 1)), 0, N - 1);
+      var b2 = stepB[idx] || stepB[0] || B[0];
+      tg.layer[nm] = { at: b2 ? b2.bi : 0 };
+    }
+    tg.layer.final = { at: B[B.length - 1].bi };   /* 收尾压暗 */
+  }
+
+  /* 兜底稿常把同一句塞进 why 和 calc，还会有「第 3 幕那句判据→…」这种拼接残留，这里统一收拾 */
+  var JUNK = /先把题面|对上号|就是骨架|本考点|那幕|这句判据|四个词|下面我们|我们来看|同学们|这道题的完整信息|考查知识点|对回题目|我写的|这个答案是怎么来|先看这道题|读题时|第一步先/;
+  function tidyLine(t, n) {
+    var s = plain(S(t)).replace(/\s+/g, ' ');
+    s = s.replace(/第\s*\d+\s*幕[^，。；;]*[，。；;]?/g, '');
+    s = s.replace(/【[^】]*】?/g, '');
+    s = s.replace(/（本考点[^）]*）?/g, '');
+    s = s.replace(/^[、，。；;：:\-\s]+/, '');
+    /* 名字里塞了「①…②…」列表的，只取第一段 */
+    if (/[①②③④⑤⑥]/.test(s)) s = s.split(/[，,；;]/)[0];
+    if (JUNK.test(s)) return '';
+    return clip(s, n || 44);
+  }
+  function cleanName(t) {
+    var s = clip(tidyLine(t, 14), 14).replace(/[。；;，,]+$/, '');
+    return s || '';
+  }
+  function nearDup(a, b2) {
+    var x = plain(S(a)).replace(/[\s，。；,.;:：]/g, '');
+    var y = plain(S(b2)).replace(/[\s，。；,.;:：]/g, '');
+    if (!x || !y) return false;
+    var k = Math.min(x.length, y.length, 10);
+    if (k < 5) return x === y;
+    return x.slice(0, k) === y.slice(0, k) || x.indexOf(y.slice(0, k)) >= 0 || y.indexOf(x.slice(0, k)) >= 0;
+  }
+
+  function stepsFromStepText(txt) {
+    var ls = S(txt).split(/[\n]+/), out = [], i;
+    for (i = 0; i < ls.length && out.length < 8; i++) {
+      var m = ls[i].match(/第\s*\d+\s*步\s*[：:]\s*(.+)/);
+      if (!m) continue;
+      var body = m[1];
+      var nt = (body.match(/[〔【]([^〕】]*)[〕】]/) || [])[1] || '';
+      body = body.replace(/[〔【][^〕】]*[〕】]/g, '').replace(/[。；;]$/, '');
+      var ps = body.split(/[，,]/);
+      var nm = S(ps[0]).replace(/[。；;]$/, '');
+      var rest = ps.slice(1).join('，');
+      if (!rest && /[=＝]/.test(nm)) { rest = nm; nm = '代入计算'; }
+      if (!nm) continue;
+      var why2 = '';
+      if (!rest) why2 = nt || nm;                 /* 没式子可写，就用提示语把这一句说满 */
+      out.push({
+        no: NO[out.length], name: clip(nm, 10), why: why2,
+        formula: looksMath(rest) ? rest : '', calc: rest && !looksMath(rest) ? [rest] : [],
+        note: rest ? nt : '', focus: []
+      });
+    }
+    return out.length >= 2 ? out : null;
+  }
+  /* 兜底稿脏了（模板拼接、同一句重复）就换一份：stepText → analysis 分句 */
+  function sanitizeDerive(w, d) {
+    var junk = 0, i, st = d.steps || [];
+    for (i = 0; i < st.length; i++) if (!tidyLine(st[i].why || st[i].name, 60)) junk++;
+    if (st.length && junk / st.length < 0.34) return d;
+
+    var fromTxt = stepsFromStepText(S(w.stepText));
+    if (fromTxt) { d.steps = fromTxt; d.__rebuilt = 1; return d; }
+
+    var segs = sentencesOf(S(w.analysis));
+    if (segs.length >= 2) {
+      var out = [];
+      for (i = 0; i < segs.length && i < 5; i++) {
+        var sg = tidyLine(segs[i], 46);
+        if (!sg) continue;
+        out.push({ no: NO[out.length], name: clip(sg, 10), why: sg, formula: '', calc: [], note: '', focus: [] });
+      }
+      if (out.length >= 2) { d.steps = out; d.__rebuilt = 1; }
+    }
+    return d;
+  }
+
+  function buildScenes(w, d) {
+    d = sanitizeDerive(w, d);
+    var tg = stagePlan(w, d);
+    ST.tg = tg;
+
+    var B = [], i, j;
+    var kp = S(w.knowledge || w.topic);
+    var steps = d.steps || [];
+    var ans = S((d.answer && d.answer.value) || w.correctAnswer || '');
+
+    /* 节 0 · 封面 */
+    B.push({
+      sec: 0, secName: '', kind: 'cover',
+      t1: clip(d.title || kp || '这道题在讲什么', 16),
+      hook: clip(d.hook || '', 26),
+      cap: '', say: plain(clip(d.title || kp || '', 22)), dur: 3.0, lines: []
+    });
+
+    /* 节 1 · 题目 */
+    var stem = S((d.read && d.read.stem) || w.question || '');
+    var L1 = [{ k: 'h', t: '题目' }, { k: 't', t: stem, max: 5 }];
+    var opts = [];
+    if (w.options && w.options.length) {
+      var picked = S(w.myAnswer).replace(/[^A-D]/g, '');
+      for (i = 0; i < w.options.length && i < 4; i++) {
+        opts.push(String.fromCharCode(65 + i) + '. ' + pretty(S(w.options[i]).replace(/^[A-D][.、]\s*/, '')));
+      }
+      L1.push({ k: 'o', t: opts.join('　　') });
+    }
+    B.push({
+      sec: 1, secName: '题目', noTxt: '', kind: 'stem', lines: L1,
+      cap: capOf(plain(stem), 36),
+      say: capOf(plain(stem), 96),
+      dur: 6.2
+    });
+
+    /* 节 2..N · 每一步一节，节内再拆成 2 拍（式子 → 算给你看） */
+    var added = 0;
+    for (i = 0; i < steps.length; i++) {
+      var st = steps[i], no = NO[i] || String(i + 1);
+      var nm = S(st.name) || ('第 ' + (i + 1) + ' 步');
+      var fml = S(st.formula), calc = (st.calc || []).slice(0, 3), note = S(st.note);
+      var sec = i + 2;
+
+      var nmShow = cleanName(pretty(nm)) || ('第 ' + (i + 1) + ' 步');
+      var la = [{ k: 'h', t: no + ' ' + nmShow }];
+      if (fml) la.push({ k: 'm', t: fml });
+      else if (S(st.why)) la.push({ k: 't', t: tidyLine(st.why, 40), max: 2 });
+      B.push({
+        sec: sec, secName: clip(pretty(nm), 8), noTxt: no, kind: 'step', no: i + 1, total: steps.length,
+        lines: la,
+        cap: fml ? clip(fml, 46) : (tidyLine(st.why, 36) || nmShow),
+        say: tidyLine(st.why, 52) || clip(nmShow, 12),
+        dur: clamp(3.2 + (fml ? fml.length * 0.05 : 0) + plain(st.why).length * 0.028, 4.0, 7.6)
+      });
+      added++;
+
+      if (calc.length || note) {
+        var lb = [], seenC = [];
+        for (j = 0; j < calc.length; j++) {
+          var c1 = S(calc[j]);
+          if (looksMath(c1)) { lb.push({ k: 'm', t: c1 }); seenC.push(c1); continue; }
+          var c2 = tidyLine(c1, 40), dup = nearDup(c2, st.why), k3;
+          if (S(nm)) dup = dup || nearDup(c2, nm);
+          for (k3 = 0; k3 < seenC.length && !dup; k3++) dup = nearDup(c2, seenC[k3]);
+          if (dup || !c2) continue;
+          seenC.push(c2);
+          lb.push({ k: 't', t: '· ' + c2, max: 2 });
+        }
+        B.push({
+          sec: sec, secName: clip(pretty(nm), 8), noTxt: no, kind: 'step', no: i + 1, total: steps.length,
+          lines: lb.length ? lb : [{ k: 't', t: S(st.why), max: 2 }],
+          cap: lb.length ? (lb[lb.length - 1].k === 'm' ? clip(lb[lb.length - 1].t, 62) : clip(lb[lb.length - 1].t.replace(/^·\s*/, ''), 40)) : '',
+          say: '', dur: clamp(2.8 + calc.join('').length * 0.045, 3.2, 6.2)
+        });
+        added++;
+      }
+      if (note) {
+        B.push({
+          sec: sec, secName: clip(pretty(nm), 8), noTxt: no, kind: 'step', no: i + 1, total: steps.length,
+          lines: [{ k: 'c', t: tidyLine(note, 34) }],
+          cap: tidyLine(note, 36), say: '', dur: 2.9
+        });
+        added++;
+      }
+    }
+
+    /* 最后一节 · 答案 */
+    var pit = (d.pitfalls && d.pitfalls[0]) || '';
+    var Lz = [];
+    if (S((d.answer && d.answer.note) || '')) Lz.push({ k: 't', t: S(d.answer.note), max: 2 });
+    if (pit) Lz.push({ k: 'c', t: '易错：' + pit });
+    B.push({
+      sec: steps.length + 2, secName: '答案', noTxt: '', kind: 'ans',
+      answer: ans,
+      lines: Lz,
+      cap: clip(pretty(ans), 34),
+      say: capOf(pretty(ans), 34) + (pit ? '，错的都是' + capOf(plain(pit), 26) : ''),
+      dur: 5.4
+    });
+
+    /* 同一节内重复的字幕清掉，避免一句话念四遍 */
+    var lastCap = '';
+    for (i = 0; i < B.length; i++) {
+      var cp0 = S(B[i].cap);
+      if (!cp0) continue;
+      if (nearDup(cp0, lastCap)) B[i].cap = '';
+      else lastCap = cp0;
+    }
+
+    /* 时间轴 */
+    var acc = 0;
+    for (i = 0; i < B.length; i++) {
+      B[i].bi = i;
+      B[i].t0 = acc;
+      acc += B[i].dur;
+      var flat = B[i].lines || [];
+      for (j = 0; j < flat.length; j++) { flat[j].bi = i; flat[j].sec = B[i].sec; flat[j]._i = j; }
+    }
+
+    /* 板书行摊平 */
+    var all = [];
+    for (i = 0; i < B.length; i++) for (j = 0; j < (B[i].lines || []).length; j++) all.push(B[i].lines[j]);
+    BD.lines = all;
+    BD.off = 0;
+
+    /* 章节 */
+    CHS = []; CHT = [];
+    var seen = {};
+    for (i = 0; i < B.length; i++) {
+      if (seen[B[i].sec]) continue;
+      seen[B[i].sec] = 1;
+      CHS.push(B[i].secName || (B[i].sec === 0 ? '开场' : ''));
+      CHT.push({ ch: B[i].sec, t: B[i].t0, i: i, name: B[i].secName || '开场' });
+    }
+
+    bindStage(tg, B);
+    return B;
+  }
+
+  /* ============ 10. 播放 ============ */
+  var ST = {
+    open: false, w: null, scenes: [], i: 0, t: 0, playing: false, rate: 1,
+    voice: true, raf: 0, last: 0, subject: '', kp: '', _utt: null, key: '', upgraded: false, tg: null
+  };
+
+  function totalDur() { var s = 0, i; for (i = 0; i < ST.scenes.length; i++) s += ST.scenes[i].dur; return s; }
+  function sceneAt(t) {
+    var acc = 0, i;
+    for (i = 0; i < ST.scenes.length; i++) {
+      if (t < acc + ST.scenes[i].dur) return { i: i, p: Math.max(0, Math.min(1, (t - acc) / ST.scenes[i].dur)) };
+      acc += ST.scenes[i].dur;
+    }
+    return { i: Math.max(0, ST.scenes.length - 1), p: 1 };
+  }
+  function chapterStarts() { return CHT; }
+
+  function stopSpeak() { try { if (W.speechSynthesis) W.speechSynthesis.cancel(); } catch (e) { } ST._utt = null; }
+  function speakScene(i) {
+    var sc = ST.scenes[i];
+    if (!sc) return;
+    /* 没有新台词的节拍不打断上一句：保证「一口气」 */
+    if (!ST.voice || !S(sc.say)) return;
+    stopSpeak();
+    var u = { text: S(sc.say), rate: ST.rate };
+    var handled = false;
+    try { handled = !!(W.__CTB276_SAY__ && W.__CTB276_SAY__(u)); } catch (e) { handled = false; }
+    if (handled) return;
+    try {
+      if (W.speechSynthesis && typeof W.SpeechSynthesisUtterance === 'function') {
+        var ut = new W.SpeechSynthesisUtterance(S(sc.say));
+        ut.lang = 'zh-CN';
+        ut.rate = Math.min(2, ST.rate);
+        W.speechSynthesis.speak(ut);
+        ST._utt = ut;
+      }
+    } catch (e) { }
+  }
+
+  function tick(ts) {
+    if (!ST.open) return;
+    var dt = ST.last ? Math.min(0.25, (ts - ST.last) / 1000) : 0;
+    ST.last = ts;
+    if (ST.playing) {
+      ST.t += dt * ST.rate;
+      if (ST.t >= totalDur()) { ST.t = totalDur(); ST.playing = false; paintBtn(); }
+      var at = sceneAt(ST.t);
+      if (at.i !== ST.i) { ST.i = at.i; speakScene(at.i); }
+      paintProgress();
+    }
+    render(ST.t);
+    ST.raf = W.requestAnimationFrame(tick);
+  }
+
+  function render(t) {
+    var ctx = CV.ctx;
+    if (!ctx) return;
+    var at = sceneAt(ST.t), sc = ST.scenes[at.i];
+    bg(ctx);
+    crumb(ctx, ST.subject, ST.kp);
+    secChip(ctx, sc);
+
+    if (sc && sc.kind === 'cover') drawCover(ctx, sc, at.p);
+    else if (sc && sc.kind === 'ans') drawAnswer(ctx, sc, at.p, sc.lines);
+    else drawBoard(ctx, sc);
+
+    drawViz(ctx, sc, t || 0);
+    drawCaption(ctx, sc);
+  }
+
+  /* ============ 11. UI ============ */
+  function paintBtn() { var b = D.getElementById('v278Play'); if (b) b.innerHTML = ST.playing ? '❚❚' : '▶'; }
+
+  function paintProgress() {
+    var total = totalDur() || 1;
+    var bar = D.getElementById('v278Fill');
+    if (bar) bar.style.width = Math.min(100, (ST.t / total) * 100) + '%';
+    var tm = D.getElementById('v278Now'); if (tm) tm.textContent = fmtTime(ST.t);
+    var tt = D.getElementById('v278All'); if (tt) tt.textContent = fmtTime(total);
+    var cur = ST.scenes[ST.i], i;
+    for (i = 0; i < CHT.length; i++) {
+      var chip = D.getElementById('v278Ch' + i);
+      if (!chip) continue;
+      var on = cur && cur.sec === CHT[i].ch;
+      chip.style.background = on ? 'rgba(34,211,238,.16)' : 'rgba(255,255,255,.04)';
+      chip.style.color = on ? '#E8F6FF' : 'rgba(159,179,200,.72)';
+      chip.style.borderColor = on ? 'rgba(34,211,238,.55)' : 'rgba(255,255,255,.09)';
+    }
+  }
+
+  function seekTo(t) {
+    ST.t = Math.max(0, Math.min(totalDur(), t));
+    var at = sceneAt(ST.t);
+    ST.i = at.i;
+    BD.off = 0;
+    speakScene(ST.i);
+    paintProgress();
+    render(ST.t);
+  }
+
+  function shell() {
+    return '<div id="v278Mask" style="position:fixed;left:0;top:0;right:0;bottom:0;z-index:10100;background:#05070D;display:flex;align-items:center;justify-content:center;">'
+      + '<div style="width:100%;max-width:1120px;height:100%;display:flex;flex-direction:column;background:#05070D;">'
+      + '<div style="flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:8px 14px;color:#9FB3C8;font-size:13px;">'
+      + '<span style="font-weight:700;color:#22D3EE;">视频解析 · 一口气讲完</span>'
+      + '<span id="v278Sub" style="opacity:.8;"></span>'
+      + '<span id="v278X" style="margin-left:auto;font-size:20px;line-height:1;cursor:pointer;padding:0 6px;">✕</span>'
+      + '</div>'
+      + '<div style="flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;background:#05070D;">'
+      + '<canvas id="v278Board" style="display:block;width:100%;height:auto;max-height:100%;background:#06080E;"></canvas>'
+      + '</div>'
+      + '<div style="flex:0 0 auto;padding:6px 14px 2px;">'
+      + '<div style="display:flex;align-items:center;gap:10px;">'
+      + '<span id="v278Play" style="flex:0 0 auto;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;color:#E8EEF7;font-size:13px;cursor:pointer;">▶</span>'
+      + '<span id="v278Now" style="flex:0 0 auto;font-size:12px;color:#9FB3C8;width:40px;">00:00</span>'
+      + '<div id="v278Track" style="flex:1 1 auto;position:relative;height:22px;display:flex;align-items:center;cursor:pointer;">'
+      + '<div style="position:absolute;left:0;right:0;height:3px;border-radius:2px;background:rgba(255,255,255,.14);"></div>'
+      + '<div id="v278Fill" style="position:absolute;left:0;height:3px;border-radius:2px;background:linear-gradient(90deg,#22D3EE,#38BDF8);width:0%;"></div>'
+      + '<div id="v278Dots" style="position:absolute;left:0;right:0;height:22px;"></div>'
+      + '</div>'
+      + '<span id="v278All" style="flex:0 0 auto;font-size:12px;color:#9FB3C8;width:40px;text-align:right;">00:00</span>'
+      + '<span id="v278Rate" style="flex:0 0 auto;font-size:12px;color:#E8EEF7;border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:3px 9px;cursor:pointer;">1×</span>'
+      + '<span id="v278Voice" style="flex:0 0 auto;font-size:14px;cursor:pointer;padding:0 4px;">🔊</span>'
+      + '</div></div>'
+      + '<div id="v278Chs" style="flex:0 0 auto;display:flex;gap:5px;padding:8px 14px 12px;"></div>'
+      + '</div></div>';
+  }
+
+  function mountChapters() {
+    var box = D.getElementById('v278Chs');
+    if (!box) return;
+    box.style.overflowX = 'auto';
+    box.style.overflowY = 'hidden';
+    var i, html = '';
+    for (i = 0; i < CHT.length; i++) {
+      html += '<div id="v278Ch' + i + '" data-i="' + i + '" data-t="' + CHT[i].t + '" '
+        + 'style="flex:0 0 auto;text-align:center;padding:7px 11px;border-radius:8px;border:1px solid rgba(255,255,255,.09);'
+        + 'background:rgba(255,255,255,.04);color:rgba(159,179,200,.72);font-size:11.5px;cursor:pointer;white-space:nowrap;overflow:hidden;">'
+        + (CHT[i].name || '') + '</div>';
+    }
+    box.innerHTML = html;
+    box.onclick = function (ev) {
+      var t = ev.target;
+      while (t && t !== box && !(t.getAttribute && t.getAttribute('data-t'))) t = t.parentNode;
+      if (t && t.getAttribute && t.getAttribute('data-t') != null) {
+        seekTo(parseFloat(t.getAttribute('data-t')) + 0.01);
+        ST.playing = true; paintBtn();
+      }
+    };
+    var dots = D.getElementById('v278Dots'), total = totalDur() || 1, dh = '';
+    for (i = 0; i < CHT.length; i++) {
+      dh += '<span style="position:absolute;left:' + ((CHT[i].t / total) * 100) + '%;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:#22D3EE;opacity:.75;"></span>';
+    }
+    if (dots) dots.innerHTML = dh;
+  }
+
+  function wire() {
+    var x = D.getElementById('v278X'); if (x) x.onclick = closePanel;
+    var pb = D.getElementById('v278Play');
+    if (pb) pb.onclick = function () {
+      if (ST.t >= totalDur() - 0.05) { ST.t = 0; BD.off = 0; }
+      ST.playing = !ST.playing;
+      if (ST.playing) speakScene(ST.i); else stopSpeak();
+      paintBtn();
+    };
+    var track = D.getElementById('v278Track');
+    if (track) track.onclick = function (ev) {
+      var r = track.getBoundingClientRect();
+      seekTo(Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)) * totalDur());
+    };
+    var rt = D.getElementById('v278Rate');
+    if (rt) rt.onclick = function () {
+      var list = [1, 1.25, 1.5, 2, 0.75];
+      ST.rate = list[(list.indexOf(ST.rate) + 1) % list.length];
+      rt.textContent = ST.rate + '×';
+      if (ST.playing) speakScene(ST.i);
+    };
+    var vo = D.getElementById('v278Voice');
+    if (vo) vo.onclick = function () {
+      ST.voice = !ST.voice;
+      vo.textContent = ST.voice ? '🔊' : '🔇';
+      if (!ST.voice) stopSpeak(); else if (ST.playing) speakScene(ST.i);
+    };
+    D.addEventListener('keydown', keyHandler);
+  }
+
+  function keyHandler(e) {
+    if (!ST.open) return;
+    if (e.key === 'Escape') closePanel();
+    else if (e.key === ' ') { e.preventDefault(); var b = D.getElementById('v278Play'); if (b) b.click(); }
+  }
+
+  var _dockCss = false;
+  function dockToggle(hide) {
+    try {
+      if (!_dockCss) {
+        _dockCss = true;
+        var st = D.createElement('style');
+        st.id = 'v278DockCss';
+        st.textContent = 'body.v278-open #vqa131Dock,body.v278-open #vqa131Fab,body.v278-open #vqa131Bar{display:none !important;}';
+        (D.head || D.documentElement).appendChild(st);
+      }
+      if (hide) { if (D.body) D.body.classList.add('v278-open'); }
+      else { if (D.body) D.body.classList.remove('v278-open'); }
+    } catch (e) { }
+  }
+
+  function closePanel() {
+    stopSpeak();
+    dockToggle(false);
+    ST.open = false; ST.playing = false;
+    if (ST.raf) { try { W.cancelAnimationFrame(ST.raf); } catch (e) { } ST.raf = 0; }
+    var m = D.getElementById('v278Mask');
+    if (m && m.parentNode) m.parentNode.removeChild(m);
+    try { D.removeEventListener('keydown', keyHandler); } catch (e) { }
+  }
+
+  /* ============ 12. 打开 ============ */
+  function applyDerive(d, keepPos) {
+    var ratio = keepPos ? (ST.t / (totalDur() || 1)) : 0;
+    ST.scenes = buildScenes(ST.w, d);
+    if (keepPos) ST.t = Math.max(0, Math.min(totalDur() - 0.1, ratio * totalDur()));
+    ST.i = sceneAt(ST.t).i;
+    BD.off = 0;
+    mountChapters();
+    paintProgress();
+    render(ST.t);
+  }
+
+  function openPanel(w) {
+    closePanel();
+    ST.w = w;
+    ST.subject = S(w.subject);
+    ST.kp = S(w.knowledge || w.topic);
+    ST.t = 0; ST.i = 0; ST.rate = 1; ST.voice = true; ST.open = true; ST.last = 0; ST.upgraded = false;
+    ST.key = hash(ST.subject + '|' + ST.kp + '|' + S(w.question).slice(0, 90) + '|' + S(w.correctAnswer).slice(0, 40));
+
+    var host = D.createElement('div');
+    host.innerHTML = shell();
+    D.body.appendChild(host.firstChild);
+    dockToggle(true);
+
+    var sub = D.getElementById('v278Sub');
+    if (sub) sub.textContent = ST.subject + (ST.kp ? ' · ' + ST.kp : '') + ' · 本地稿';
+
+    var cached = cGet(ST.key);
+    /* 预览页内置的推导稿：题面一致就直接用，不等异步回包（避免先出兜底稿再跳变） */
+    var hitCanned = false, d0 = null;
+    try {
+      var cc = W.__CANNED__;
+      if (cc && cc.steps && cc.steps.length && S(cc.__q__) === S(w.question)) { d0 = cc; hitCanned = true; }
+    } catch (e) { }
+    if (!d0) d0 = cached || localDerive(w);
+    ST.scenes = buildScenes(w, d0);
+    mountChapters();
+    wire();
+    ensureCanvas();
+    paintProgress();
+    paintBtn();
+    render(0);
+
+    if ((cached || hitCanned) && sub) sub.textContent = ST.subject + (ST.kp ? ' · ' + ST.kp : '') + ' · 精讲稿';
+
+    ST.playing = true;
+    paintBtn();
+    speakScene(0);
+    ST.last = 0;
+    if (!ST.raf) ST.raf = W.requestAnimationFrame(tick);
+
+    if (cached || hitCanned) return;
+    if (typeof W.aiRecogChat !== 'function') return;
+
+    var pr = null;
+    try { pr = W.aiRecogChat([{ role: 'user', content: buildPrompt(w) }], { temp: 0.25, maxTokens: 2600 }); } catch (e) { return; }
+    if (!pr || typeof pr.then !== 'function') return;
+
+    var settled = false;
+    var timer = setTimeout(function () { settled = true; }, 45000);
+    pr.then(function (t) {
+      if (settled) return;
+      settled = true; clearTimeout(timer);
+      var d = parseJSON(t);
+      if (!d) return;
+      if (!grounded(d, w)) {
+        try { console.log('[V280] 推导稿未咬住本题数值，已弃用'); } catch (e) { }
+        return;
+      }
+      if (!d.viz || !d.viz.type) d.viz = detectViz(w, d);
+      cSet(ST.key, d);
+      if (!ST.open || ST.upgraded) return;
+      var cur = ST.scenes[ST.i];
+      if (cur && cur.sec >= 3) { toast('本题精讲稿已生成，下次打开会更快更细', 'ok'); return; }
+      ST.upgraded = true;
+      applyDerive(d, true);
+      var sb = D.getElementById('v278Sub');
+      if (sb) sb.textContent = ST.subject + (ST.kp ? ' · ' + ST.kp : '') + ' · 精讲稿';
+      toast('已换成本题精讲推导稿', 'ok');
+    }, function () { if (!settled) { settled = true; clearTimeout(timer); } });
+  }
+
+  /* ============ 13. 对外 ============ */
+  W.CTB_V278 = {
+    open: function (w) { try { openPanel(w); return true; } catch (e) { try { console.log('[V278] ' + e.message); } catch (_) { } return false; } },
+    close: closePanel,
+    seek: function (t) { try { seekTo(t); return true; } catch (e) { return false; } },
+    chapters: function () { return chapterStarts(); },
+    scenes: function () { return ST.scenes; },
+    total: function () { return totalDur(); },
+    build: buildScenes,
+    derive: localDerive,
+    viz: function () { return ST.tg; },
+    cam: function () { return V3; },
+    grounded: grounded
+  };
+
+  var _oldVideo = W.ctbVideoExplain;
+  W.ctbVideoExplain = function (qno) {
+    var g = W.__ctbSelfGrade;
+    if (!g) { if (_oldVideo) return _oldVideo.apply(W, arguments); return; }
+    var arr = g.store === 'papers'
+      ? (W.uploadedPapers = W.uploadedPapers || [])
+      : (W.uploadedPhotos = W.uploadedPhotos || []);
+    var it = arr[g.idx];
+    if (!it) { if (_oldVideo) return _oldVideo.apply(W, arguments); return; }
+    var q = null, list = it.qs || [], i = 0;
+    for (; i < list.length; i++) { if (Number(list[i].no) === Number(qno)) { q = list[i]; break; } }
+    if (!q) { if (_oldVideo) return _oldVideo.apply(W, arguments); return; }
+
+    var w = {
+      subject: S(q.subject || it.subject), knowledge: S(q.kp || ''), topic: S(q.kp || ''),
+      question: S(q.stem || ''), stem: S(q.stem || ''),
+      options: (q.options && q.options.length) ? q.options : null,
+      correctAnswer: S(q.stdAns || q.ans || ''),
+      myAnswer: S(q.my || ''), analysis: S(q.analysis || q.comment || '')
+    };
+    var ok = false;
+    try { ok = W.CTB_V278.open(w); } catch (e) { ok = false; }
+    if (!ok && _oldVideo) return _oldVideo.apply(W, arguments);
+  };
+
+  /* 版本号：老模块的 c129Bump 每 900ms 会把构建号写回旧值，这里包一层，保持与本文件一致 */
+  try {
+    if (typeof W.c129Bump === 'function') {
+      var _bump0 = W.c129Bump;
+      W.c129Bump = function () {
+        try { _bump0.apply(W, arguments); } catch (e) { }
+        try { W.__CTB_BUILD__ = '10.281'; W.__APP_BUILD__ = '10.281'; } catch (e) { }
+      };
+    }
+  } catch (e) { }
+
+  try {
+    W.__APP_BUILD__ = '10.281';
+    W.__CTB_BUILD__ = '10.281';
+    W.__CTB_MENU_VER__ = '10.281';
+  } catch (e) { }
+  try { console.log('[CTB] 10.281 V278 已就绪：全科载体 + 一口气讲完'); } catch (e) { }
+})();
 </script>
