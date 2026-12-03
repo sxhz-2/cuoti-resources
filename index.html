@@ -511,7 +511,7 @@
      Qwen2.5-Math-7B-Instruct 已从阿里官方目录 Delisted；
      讯飞 generalv3-lite 现行 ID 为 lite，需三元组鉴权且无 CORS，暂不接入。
 -->
-<meta name="ctb-build" content="10.276-mathfree">
+<meta name="ctb-build" content="10.283-videoall">
 <meta name="ctb-modify-policy" content="modify-requires-explicit-instruction: 修改授权">
 <script id="ctbPageBus">
 /* ============================================================================
@@ -1127,7 +1127,7 @@ try {
   'use strict';
   var W = window;
   if (W.CTB_ANS) return;
-  try { W.__APP_BUILD__ = '10.276'; W.__CTB_BUILD__ = '10.276'; } catch (e) { }
+  try { W.__APP_BUILD__ = '10.283'; W.__CTB_BUILD__ = '10.283'; } catch (e) { }
   try { W.__CTB_MENU_VER__ = '10.276'; } catch (e) { }
 
   
@@ -69686,7 +69686,7 @@ html+='<div class="nf-sec"><div class="nf-h">① 题目回顾</div>';
   var MANIFEST = 'manifest.json';
   
 
-  var BUILD = '10.276-voice-net';
+  var BUILD = '10.283-videoall';
 
   
 
@@ -129506,8 +129506,8 @@ function c129FixDiag() {
  
 function c129Bump() {
   try {
-    W.__CTB_BUILD__ = '10.276';
-    W.__APP_BUILD__ = '10.276';
+    W.__CTB_BUILD__ = '10.283';
+    W.__APP_BUILD__ = '10.283';
     var tag = D.getElementById('ctbVerTag');
     if (tag && /10\.11\d|10\.12\d|10\.2[0-3]\d/.test(tag.textContent || '')) {
       tag.textContent = 'v10.241';
@@ -155151,7 +155151,7 @@ boot();
   var W = window, D = document;
   if (W.__CTB240__) return;
   W.__CTB240__ = 1;
-  var VER = "10.276";   /* 10.265：与 BUILD 对齐，之前一直停在 10.240，导致界面看不出装的是哪个版本 */
+  var VER = "10.283";   /* 10.265：与 BUILD 对齐，之前一直停在 10.240，导致界面看不出装的是哪个版本 */
 
   /* ---------- 1) 版本号：属性劫持，对抗 c129Bump 定时写回 ---------- */
   ["__APP_BUILD__", "__CTB_BUILD__", "__CTB_MENU_VER__"].forEach(function (k) {
@@ -157394,6 +157394,17 @@ boot();
     var c = null;
     try { c = entCtx(hit); } catch (err) { c = null; }
     if (!c) { ENT_STAT.miss++; ENT_STAT.skip = 'noCtx'; return; }        /* 取不到 → 原样放行 */
+    /* 10.283：先试「一口气讲完」V278（全科 3D 载体），打不开再退回统一外壳 */
+    try {
+      if (W.CTB_V278 && typeof W.CTB_V278.openRec === 'function' && W.CTB_V278.openRec(c)) {
+        e.__cuEnt = 1;
+        try { e.preventDefault(); } catch (err) {}
+        try { e.stopPropagation(); } catch (err) {}
+        try { e.stopImmediatePropagation(); } catch (err) {}
+        ENT_STAT.hit++; ENT_STAT.last = 'v278:' + hit.why;
+        return;
+      }
+    } catch (err) {}
     e.__cuEnt = 1;
     try { e.preventDefault(); } catch (err) {}
     try { e.stopPropagation(); } catch (err) {}
@@ -166397,7 +166408,7 @@ boot();
     for (i2 = 0; i2 < anaSents.length && clauses.length < 6; i2++) {
       var s1 = anaSents[i2];
       if (s1.length > 24) {
-        var sub = s1.split(/[，,]/).map(function (x) { return x.replace(/^\s+|\s+$/g, ''); })
+        var sub = splitTop(s1).map(function (x) { return x.replace(/^\s+|\s+$/g, ''); })
           .filter(function (x) { return x.length >= 4; });
         for (var j2 = 0; j2 < sub.length && clauses.length < 6; j2++) clauses.push(sub[j2]);
       } else clauses.push(s1);
@@ -166406,7 +166417,7 @@ boot();
     if (clauses.length >= 2) {
       for (i2 = 0; i2 < clauses.length; i2++) {
         var x = clauses[i2], hasM = looksMath(x);
-        var head2 = x.split(/[=＝，,：:]/)[0].replace(/[。；;]$/, '').trim();
+        var head2 = splitTop(x, '=＝，,：:')[0].replace(/[。；;]$/, '').trim();
         steps.push({
           no: '', name: clip(pretty(head2), 9) || ('第 ' + (steps.length + 1) + ' 步'),
           why: hasM ? '' : clip(x, 30),
@@ -168252,6 +168263,21 @@ boot();
     return x.slice(0, k) === y.slice(0, k) || x.indexOf(y.slice(0, k)) >= 0 || y.indexOf(x.slice(0, k)) >= 0;
   }
 
+  /* 只在括号外切逗号：C(6,3) 里的逗号不能当分隔符 */
+  function splitTop(s0, seps) {
+    var out = [], buf = '', dep = 0, i, ch, SEP = seps || '，,';
+    s0 = S(s0);
+    for (i = 0; i < s0.length; i++) {
+      ch = s0.charAt(i);
+      if (ch === '(' || ch === '（' || ch === '[' || ch === '〔') dep++;
+      else if (ch === ')' || ch === '）' || ch === ']' || ch === '〕') dep = Math.max(0, dep - 1);
+      if (dep === 0 && SEP.indexOf(ch) >= 0) { out.push(buf); buf = ''; continue; }
+      buf += ch;
+    }
+    if (buf) out.push(buf);
+    return out.length ? out : [s0];
+  }
+
   function stepsFromStepText(txt) {
     var ls = S(txt).split(/[\n]+/), out = [], i;
     for (i = 0; i < ls.length && out.length < 8; i++) {
@@ -168260,7 +168286,7 @@ boot();
       var body = m[1];
       var nt = (body.match(/[〔【]([^〕】]*)[〕】]/) || [])[1] || '';
       body = body.replace(/[〔【][^〕】]*[〕】]/g, '').replace(/[。；;]$/, '');
-      var ps = body.split(/[，,]/);
+      var ps = splitTop(body);
       var nm = S(ps[0]).replace(/[。；;]$/, '');
       var rest = ps.slice(1).join('，');
       if (!rest && /[=＝]/.test(nm)) { rest = nm; nm = '代入计算'; }
@@ -168335,6 +168361,7 @@ boot();
 
     /* 节 2..N · 每一步一节，节内再拆成 2 拍（式子 → 算给你看） */
     var added = 0;
+    var seenB = {};   /* 按节累积已出现的板书文本，跨拍去重 */
     for (i = 0; i < steps.length; i++) {
       var st = steps[i], no = NO[i] || String(i + 1);
       var nm = S(st.name) || ('第 ' + (i + 1) + ' 步');
@@ -168355,7 +168382,7 @@ boot();
       added++;
 
       if (calc.length || note) {
-        var lb = [], seenC = [];
+        var lb = [], seenC = (seenB[sec] = seenB[sec] || []);
         for (j = 0; j < calc.length; j++) {
           var c1 = S(calc[j]);
           if (looksMath(c1)) { lb.push({ k: 'm', t: c1 }); seenC.push(c1); continue; }
@@ -168368,7 +168395,7 @@ boot();
         }
         B.push({
           sec: sec, secName: clip(pretty(nm), 8), noTxt: no, kind: 'step', no: i + 1, total: steps.length,
-          lines: lb.length ? lb : [{ k: 't', t: S(st.why), max: 2 }],
+          lines: lb.length ? lb : (nearDup(st.why, nmShow) ? [] : [{ k: 't', t: S(st.why), max: 2 }]),
           cap: lb.length ? (lb[lb.length - 1].k === 'm' ? clip(lb[lb.length - 1].t, 62) : clip(lb[lb.length - 1].t.replace(/^·\s*/, ''), 40)) : '',
           say: '', dur: clamp(2.8 + calc.join('').length * 0.045, 3.2, 6.2)
         });
@@ -168749,8 +168776,169 @@ boot();
     derive: localDerive,
     viz: function () { return ST.tg; },
     cam: function () { return V3; },
-    grounded: grounded
+    grounded: grounded,
+    openRec: function (r) { try { var w0 = vPack(r); return w0 ? vTry(w0) : false; } catch (e) { return false; } }
   };
+
+  /* ============ 14. 全入口接管：函数层（次要保险，可能被后加载模块覆盖） ============ */
+  function vRecById(id) {
+    var a = W.wrongs || [];
+    for (var i = 0; i < a.length; i++) { if (String(a[i].id) === String(id)) return a[i]; }
+    return null;
+  }
+  function vPack(r) {
+    if (!r) return null;
+    var stem = S(r.stem || r.question || r.text || r.title || '');
+    if (!stem) return null;
+    var kp = S(r.kp || r.knowledge || r.topic || '');
+    return {
+      subject: S(r.subject || ''),
+      knowledge: kp, topic: kp,
+      question: stem, stem: stem,
+      options: (r.options && r.options.length) ? r.options : null,
+      correctAnswer: S(r.correctAnswer || r.std || r.ans || r.answer || ''),
+      myAnswer: S(r.myAnswer || r.my || r.myAns || ''),
+      analysis: S(r.analysis || r.comment || r.solve || '')
+    };
+  }
+  function vTry(w) { try { return W.CTB_V278.open(w) === true; } catch (e) { return false; } }
+  function vHook(obj, key) {
+    try {
+      if (!obj || typeof obj[key] !== 'function' || obj[key].__v278) return;
+      var old = obj[key];
+      var nf = function (a) {
+        try {
+          if (typeof a === 'string' || typeof a === 'number') {
+            var w = vPack(vRecById(a));
+            if (w && vTry(w)) return true;
+          }
+        } catch (e) { }
+        return old.apply(this, arguments);
+      };
+      nf.__v278 = true; nf.__v278old = old;
+      obj[key] = nf;
+    } catch (e) { }
+  }
+  function vHookAll() {
+    try { vHook(W.CTV9, 'open'); } catch (e) { }
+    try { vHook(W.aiv2, 'open'); } catch (e) { }
+    try { vHook(W, 'aiNineScenes'); } catch (e) { }
+    try { vHook(W, 'videoExplain'); } catch (e) { }
+    try { vHook(W, 'playVideo'); } catch (e) { }
+    try { vHook(W.AI_RECOG, 'aiNineScenes'); } catch (e) { }
+  }
+  vHookAll();
+  [0, 120, 400, 900, 1800, 3200].forEach(function (t) { setTimeout(vHookAll, t); });
+
+  /* ============ 15. 点击捕获：主路径，不认函数名 ============
+     函数层会被后加载模块重新赋值（实测 CTV9.open / aiNineScenes 都被盖掉），
+     所以在 document 捕获阶段拦真实点击：打不开就原样放行，绝不出现「点了没反应」。 */
+  function vCtx(btn, oc) {
+    var i, m = String(oc).match(/(?:playQ|ctbVideoExplain|aiNineScenes|playVideo|videoExplain)s*(s*['"]?(\d+)['"]?s*)/);
+    if (m) {
+      var no = Number(m[1]), it = W.AG && W.AG.it;
+      if (it && it.qs) {
+        for (i = 0; i < it.qs.length; i++) {
+          if (Number(it.qs[i].no) === no) {
+            var q = it.qs[i];
+            var w0 = vPack({
+              subject: q.subject || it.subject || '', kp: q.kp || '',
+              question: q.stem || q.text || '', options: q.options,
+              correctAnswer: q.std || q.correctAnswer || '', myAnswer: q.my || q.myAnswer || '',
+              analysis: q.analysis || q.comment || ''
+            });
+            if (w0) return w0;
+          }
+        }
+      }
+    }
+    var n = btn;
+    for (i = 0; n && n.nodeType === 1 && i < 9; i++, n = n.parentNode) {
+      var v = n.getAttribute && (n.getAttribute('data-id') || n.getAttribute('data-wid') || n.getAttribute('data-wrongid'));
+      if (v) { var r = vRecById(v); if (r) { var wr = vPack(r); if (wr) return wr; } }
+    }
+    var host = btn, txt = '';
+    for (i = 0; host && host.nodeType === 1 && i < 7; i++, host = host.parentNode) {
+      try { txt = S(host.innerText || host.textContent || ''); } catch (x) { txt = ''; }
+      if (txt.length >= 40 && txt.length <= 4000) break;
+    }
+    var flat = String(txt).replace(/\s+/g, '');
+    if (flat.length >= 12) {
+      var head = flat.slice(0, 16), ws = W.wrongs || [];
+      for (i = ws.length - 1; i >= 0; i--) {
+        var qq = S(ws[i].question || '').replace(/\s+/g, '');
+        if (!qq) continue;
+        if (qq.indexOf(head) >= 0 || (qq.length >= 12 && head.indexOf(qq.slice(0, 16)) >= 0)) {
+          var w1 = vPack(ws[i]); if (w1) return w1;
+        }
+      }
+    }
+    try {
+      var g = W.__ctbSelfGrade;
+      if (g) {
+        var arr = g.store === 'papers' ? (W.uploadedPapers || []) : (W.uploadedPhotos || []);
+        var it2 = arr[g.idx];
+        if (it2 && it2.qs && it2.qs.length) {
+          var q2 = it2.qs[0];
+          var w2b = vPack({
+            subject: q2.subject || it2.subject || '', kp: q2.kp || '',
+            question: q2.stem || '', options: q2.options,
+            correctAnswer: q2.std || '', myAnswer: q2.my || '',
+            analysis: q2.analysis || q2.comment || ''
+          });
+          if (w2b) return w2b;
+        }
+      }
+    } catch (x) { }
+    var ws2 = W.wrongs || [];
+    if (ws2.length) { var w3 = vPack(ws2[ws2.length - 1]); if (w3) return w3; }
+    return null;
+  }
+  var V_RE = /视频解析|视频讲解|原题视频|查看讲解|九项视频|板书逐步|AG\.playQ|aiNineScenes|ctbVideoExplain|playVideo|videoExplain/;
+  function vClick(e) {
+    var DB = { step: 'init', oc: '', tx: '', re: false, ctx: false, opened: false, err: '' };
+    try { W.__V278DBG = DB; } catch (x) { }
+    if (e.__v278c) { DB.step = 'dup'; return; }
+    e.__v278c = 1;
+    DB.step = 'start';
+    var t = e.target;
+    if (!t || t.nodeType !== 1) { DB.step = 'noTarget'; return; }
+    try { if (t.closest && t.closest('#v278Mask')) { DB.step = 'inMask'; return; } } catch (x) { }
+    var btn = null, n0 = t, d0 = 0;
+    while (n0 && n0.nodeType === 1 && d0 < 5) {
+      var tg = (n0.tagName || '').toUpperCase();
+      var oc0 = n0.getAttribute ? (n0.getAttribute('onclick') || '') : '';
+      var ac0 = n0.getAttribute ? (n0.getAttribute('data-act') || '') : '';
+      if (oc0 || tg === 'BUTTON' || tg === 'A' || ac0 === 'realvideo' || ac0 === 'kbvideo') { btn = n0; break; }
+      n0 = n0.parentNode; d0++;
+    }
+    if (!btn) { DB.step = 'noBtn'; return; }
+    var oc = '';
+    try { oc = (btn.getAttribute('onclick') || '') + ' ' + (btn.getAttribute('title') || '') + ' ' + (btn.getAttribute('data-act') || ''); } catch (x) { }
+    var tx = '';
+    try { tx = S(btn.innerText || btn.textContent || ''); } catch (x) { }
+    DB.oc = oc; DB.tx = tx;
+    DB.re = V_RE.test(oc + ' ' + tx);
+    if (!DB.re) { DB.step = 'noRe'; return; }
+    var w = null;
+    try { w = vCtx(btn, oc); } catch (x) { w = null; DB.err = 'ctx:' + x.message; }
+    DB.ctx = !!w;
+    if (!w) { DB.step = 'noCtx'; return; }
+    var ok = vTry(w);
+    DB.opened = !!ok;
+    if (!ok) { DB.step = 'openFail'; return; }
+    DB.step = 'BLOCKED';
+    try { e.preventDefault(); } catch (x) { }
+    try { e.stopPropagation(); } catch (x) { }
+    try { e.stopImmediatePropagation(); } catch (x) { }
+  }
+  try { W.document.addEventListener('click', vClick, true); } catch (e) { }
+  try { W.document.addEventListener('touchend', vClick, true); } catch (e) { }
+
+  /* 版本号：老模块每 900ms 写回 10.276，这里持续纠正 */
+  setInterval(function () {
+    try { W.__CTB_BUILD__ = '10.283'; W.__APP_BUILD__ = '10.283'; W.__CTB_MENU_VER__ = '10.283'; } catch (e) { }
+  }, 800);
 
   var _oldVideo = W.ctbVideoExplain;
   W.ctbVideoExplain = function (qno) {
@@ -168783,16 +168971,16 @@ boot();
       var _bump0 = W.c129Bump;
       W.c129Bump = function () {
         try { _bump0.apply(W, arguments); } catch (e) { }
-        try { W.__CTB_BUILD__ = '10.281'; W.__APP_BUILD__ = '10.281'; } catch (e) { }
+        try { W.__CTB_BUILD__ = '10.283'; W.__APP_BUILD__ = '10.283'; } catch (e) { }
       };
     }
   } catch (e) { }
 
   try {
-    W.__APP_BUILD__ = '10.281';
-    W.__CTB_BUILD__ = '10.281';
-    W.__CTB_MENU_VER__ = '10.281';
+    W.__APP_BUILD__ = '10.283';
+    W.__CTB_BUILD__ = '10.283';
+    W.__CTB_MENU_VER__ = '10.283';
   } catch (e) { }
-  try { console.log('[CTB] 10.281 V278 已就绪：全科载体 + 一口气讲完'); } catch (e) { }
+  try { console.log('[CTB] 10.283 V278 已就绪：全科载体 + 一口气讲完'); } catch (e) { }
 })();
 </script>
