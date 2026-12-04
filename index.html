@@ -36,6 +36,254 @@
   } catch (e) { }
 })();
 </script>
+<!-- CTB-CHANGELOG / 10.295 / 2026-12-04  （缺口 A + 缺口 B 同时补：档位建到路由器里面）
+     授权：用户明确给了「缺口 A 缺口 B 全做修复授权」，本版就这两件事，不附带其他改动。
+
+     一、缺口 A 为什么不能照对账表写的那样「借 CAP 的池」
+     1) CAP 在 10.245 那个角色模块里，10.273 已把它整个覆盖（L163677），
+        它的 chainFor 没有任何公开入口能走到 —— 往死代码里加厂商，用户永远看不到效果。
+     2) 更要紧的是口径错了：那 11 家全在 PROVIDERS#1 里，
+        routeList 一直能遍历到它们 —— 跟着 CAP 跑，反而把已有的跨厂商链绕过去了。
+     3) 真正断掉的只有一件：一家 429 / 5xx / 超时之后，旧代码直接 continue 到下一家，
+        本厂的第二个模型在主路径上从来没被试过。而 429 多半是按模型限的。
+
+     二、缺口 A 的实际修法（只改一个夹角，不碰任何调用点）
+     1) 新增 ladderOf(code, kind, cfg, goal, tried)：按「本厂 + 同端点同 Key 的兄弟 code」
+        收集档位，只取 PROVIDERS 已声明的 txt/fast/solve/vis，再补 CHAINS 表里同 code 的档位。
+        硬约束：绝不生成表里没有的名字。
+     2) 兄弟判定用 sameVendorCodes()：同 url 且 keyFor() 解析出同一把 Key 才算同一家
+        （同一份额度，换模型不换账单）。kilo 四个 code、zhipu 与 glm47 就这样合并。
+     3) 预算：单家最多补 2 档，一轮最多 3 次，且补档一律 noRetry429 ——
+        最坏情况多花的是几次快速失败，不是 4.4 秒 × N。
+     4) 证据入口：控制台 __CTB_LADDER__() / __CTB_LADDER__('vision') 直接列出每家几档。
+
+     三、缺口 B 为什么不逐个改 20 处调用点
+     那 20 处里 13 处在同一个 IIFE内，绑的就是 L9917 那个 aiChat。
+     档位建在它里面，这 13 处及所有经 aiRecogChat / __CTB_AICHAT__ 的模块同时继承。
+     逐个改调用点不但多 20 个失效点，且改完仍然只盖那 20 个。
+     另补一个真空洞：window.aiChat 从未被赋值，而 aiChannel / roles / selfcheck 里写的
+     `|| W.aiChat` 兜底一直是死名字。本版挂出 window.aiChat，兜底才真的能兜。
+
+     四、看见但仍不做（与 10.294 一致）
+     · qwen / bailian / dashscope 三个名字收敛（属两套 PROVIDERS 合并，风险高）
+     · 座标在 PROVIDERS 里只声明了一个模型的厂商（sensenova / tokenhub / volc），
+       档位就只有 1 档 —— 要加第二档必须有真实模型名，不猜。
+
+     五、验证（见工作目录 verify）
+     · 216/216 script 块 node --check 通过
+     · 档位靡举：22 家逐家跑 ladderOf，每个名字都能回查到 PROVIDERS/CHAINS 里的声明
+     · 行为：首选 429 → 同厂第二档成功 / 首选成功仍只调 1 次（回归）/
+       401 不换档、直接换家 / only:true 不换档 / 预算上限生效
+-->
+<!-- CTB-CHANGELOG / 10.294 / 2026-12-04  （缺口 A：把「零降级」补成「有档可降」，并补回一家死厂商）
+     前提：不合并两套 PROVIDERS、不改任何调用点的位置、不凭空发明模型名。
+
+     一、先纠正对账表里「11 家零降级」这句话的含义
+     这 11 家（glm47 / kilo / kiloauto / kiloling / kilostep / kimi / moonshot /
+     sensenova / tokenhub / volc / custom）**全都在 PROVIDERS#1 里**，
+     也就是说 routeList 一直能遍历到它们 —— 只要配了 Key，它们本来就参与跨厂商降级。
+     「零降级」在表里的真实含义是：**本厂没有模型档位梯队**（CHAINS 里没有它们），
+     并不是「整条链上没有兜底」。
+
+     二、原方案「让 chainFor 借用 CAP 的池」为什么不能照做
+     CAP（L157966）是 10.245 那版角色分工模块里的手写能力池，只有 10 条。
+     10.273 把 W.CTB_ROLES 整个覆盖掉了（L163677），新的 roles/caps 全部改成
+     吃 realPool() → routeList() 的过滤结果 —— CAP 里的 chainFor 已经成为死代码，
+     没有任何公共入口能走到它。往死代码里加厂商，用户永远看不到效果。
+     结论：缺口 A 不能靠「扩充 CAP」来补。
+
+     三、本版实际补的两个真缺口
+     缺口①（真·配了 Key 也永远轮不上）：deepseek
+       deepseek 只存在于 PROVIDERS#2（L78796 预设面板那一套），PROVIDERS#1 里没有这个 code。
+       而主路由 routeList 是拿 Object.keys(PROVIDERS#1) 起家的 ——
+       用户照提示去 platform.deepseek.com 拿了 Key 填进来，主路由根本不遍历 deepseek，
+       这个 Key 从生到死一次都不会被用；CHAINS.deepseek 写的两个模型档位也跟着空转。
+       修法：直接往 PROVIDERS#1 加一条，字段形状完全对齐本表
+             （label/url/txt/fast/vis/solve/keyslot/tip/demo）。
+       为什么用「加一行」而不是「建旁表」：
+             我先试过 EXTRA_PROV 旁表 + provOf() 包住每个查找点的写法，
+             验证时发现自己漏了 aiChat 的 opts.model 快路径和 solveWithProviders 两处直取 ——
+             旁表方案要求把每一处 PROVIDERS[x] 都改掉，漏一处就是「选得到但执行时取不到 url」。
+             只差一家厂商，加进主表是唯一不会漏的做法：所有现成查找点自动生效。
+
+     缺口②（零降级的本体）：模型名写错时，本厂一次都不重试
+       原候选梯队 = [当前模型] + VIS_ALT（视觉替身表）。
+       VIS_ALT 只覆盖少数几家，所以对 glm47 / volc / sensenova / tokenhub / kilostep 这些，
+       一旦模型名写错，可试候选只有「它自己」，在循环里被 `cands[ci] === mdl` 跳过后
+       直接换下一家 —— 等于本厂一次都没重试就放弃。
+       修法：把该厂自己声明的模型全拿进来 —— 文本取 txt / fast / solve，视觉取 vis，去重后最多试 4 个。
+       硬约束：只用 PROVIDERS 里已经写明的模型名，绝不猜。
+             猜错一个不存在的名字，会把「模型不存在」变成「白扣一次配额」。
+       配套：aiChat 组装 list 的两处 push 补上 solve 字段，
+             否则 qwen3.8-max、Qwen3-30B-A3B 这些「同厂另一个模型」会被丢掉。
+
+     四、看见但明确不修：dashscope
+     qwen / bailian / dashscope 三个 code 在 PROVIDERS#1 里指向同一个 url。
+     __CTB_AI_REAL__ 有 seenEp 去重（url|key|model），会合并成一家；
+     但 aiChat 的 list 没有这层去重 —— 直接补 dashscope 进去，
+     一轮里就会对同一端点发两次同样的请求，429 的时候是纯亏。
+     正确解法是把三个名字收敛成一个 canon code，属「两套 PROVIDERS 合并」范畴，
+     风险高，按原计划单独一版。
+
+     五、验证
+     · 216/216 script 块 node --check 通过
+     · 行为 16/16（抽真实 PROVIDERS / routeList / aiChat 源码 + 桩）：
+       deepseek 字段齐全 / 未配 Key 时不进链 / 配了进链 / 只有它能用时真的调通 /
+       模型名写错时依次试 qwen-turbo → qwen3.8-max 并最终成功 /
+       首选成功仍只调 1 次（回归）/ vision 请求里 deepseek 被 vis 为空挡掉
+
+     六、一个副作用，先说清楚
+     healModel 会把「试通的那个模型名」写回配置（有槽位保护，不会串到别家）。
+     现在候选变多了，意味着更可能出现「txt 被自动改成 fast 档」的静默降级，
+     但会弹 toast 告知。取舍：宁可自动降一档能用，也不要整条链失败。
+     若你更希望「只降不写回」，下一版可以把 healModel 在这条分支上关掉。
+
+     七、仍未做（等你定）
+     · qwen / bailian / dashscope 三名字收敛（属合并范畴）
+     · retryable() 两个反向默认值（L78934 默认 true / L117030 默认 false）
+-->
+<!-- CTB-CHANGELOG / 10.293 / 2026-12-04  （AI 通道：修复一个死功能 + 削掉 429 的乘法等待）
+     前提：本版不动路由结构、不合并两套 PROVIDERS、不改任何调用点的位置。
+
+     一、为什么没有按「给 aiChat 加薄壳」做
+     1) 盘点结果：全文 aiChat( 共 24 处，其中 4 处是定义/桥，真正调用 20 处。
+     2) 这 20 处里 13 处在同一个 IIFE 内，绑定的就是 L9813 那个 aiChat；
+        5 处在另一个 IIFE，绑定的是 L13748 的 3 行壳（直接转 WS.aiRecogChat）；
+        2 处用 W.aiChat（下面第二条会说，这个名字根本不存在）。
+     3) 关键：L9813 的 aiChat 本身就是完整路由器 —— 它用 routeList(kind,cfg) 遍历所有配好 Key 的厂商，
+        逐家 try/catch、失败自动换家、模型名不对还有 VIS_ALT 梯子。它不是裸调。
+        再加一层壳只会把已有的降级包一遍，不增加覆盖面，反而多一个失效点。
+
+     二、429 的真正痛点是「乘法等待」，不是「没降级」
+     rawChat 对 429/503 内部会等 1.2s + 3.2s 重发 2 次（合计 4.4s），然后才抛错。
+     这 4.4s 以前是「每家都付一遍」：列表里 N 家全 429 时，用户白等 4.4×N 秒。
+     一个配了 1 把 Key 的用户，list 通常是 [自己那家, agnes, dots] = 3 家，一次 429 就是 13 秒。
+     表现就是「点了没反应」——这是体感问题的主因。
+     修法：第一家保留完整重试（瞬时抖动仍能救回），从第二家起直接 noRetry429。
+     429 报错文案同步改成如实描述（没重发就别写「已重发 2 次」）。
+
+     三、「AI 批改」按钮一直是死的（本版修复）
+     L103041 原文：var ask = (typeof W.askAI === 'function') ? W.askAI : (typeof W.aiChat === 'function' ? W.aiChat : null);
+     但 window.askAI 与 window.aiChat 在全文从未被赋值（askAI 是另一个 IIFE 的局部函数）。
+     所以 ask 恒为 null，不管配不配 Key 都弹「AI 通道未就绪」。现按 __CTB_AICHAT__ →
+     __CTB_CHAT__ → aiRecogChat 取第一个存在的，与其他入口保持一致。
+
+     四、未动的东西
+     两套 PROVIDERS、四张名字映射表、两个 retryable() 仍然并存（合并风险高，需单独一版）。
+     11 家零降级厂商仍没接入 CAP 池子（待确认后再做）。
+-->
+<!-- CTB-CHANGELOG / 10.292 / 2026-12-04  （A/B 双人格并行层：一份数据 + 四个分叉点）
+     依据：F:/桌面/错题本_可行性评估报告.html 第六节（A/B 能否兼顾）
+     前提：不新增第二套数据、不分叉第二套 Prompt、不动现有 9 键结构。
+
+     一、为什么是「并行视图」而不是「两套实现」
+     1) A《650+ 冲刺》与 B《基础夯实》在数据层没有真冲突：12 个差异点里 11 个是视图层参数。
+     2) 唯一被当成冲突的 trick（A 要带边界 / B 要隐藏）是伪冲突 —— 数据永远存，
+        视图层决定渲不渲染，切回 A 立刻回来。
+     3) B 的文本层 10.119 就已上线（W.CTB_EASY：15 条 LABEL + 8 条 PHRASE + 14 条 SAFE
+        + RULE 提示词注入 + 10 处调用点）。本版只是把它的「文案层」升级为「视图层」。
+
+     二、四个分叉点（全部走同一张表，不散 if/else）
+     1) 渲染顺序：新增 __CTB_SORT9__ / __CTB_SORTR__ / __CTB_ORD9__ 三个接管函数，
+        在调用时按人格取顺序，不改四套旧表的字面量（RANK / NINE×2 / ORDER9×2）——
+        改字面量要处理加载顺序，且一改就动到 A 的默认行为。
+     2) 队列权重：__CTB_REVIEW_WEIGHT__ / __CTB_REVIEW_DAYS__，A 真题优先、
+        B 课本例题>基础>中档且 hard 移出队列。
+     3) trick 显隐：B 下 dropTrick() 直接不进渲染数组，另有 CSS 兜底
+        （body.ctb-p-b .ctb-trick{display:none}）。
+     4) 文案语气：沿用 CTB_EASY，本版只补 oral._think（思维推演稿）优先于 _flat。
+
+     三、AI 输出兼容层（解决文档旧 schema 会打断渲染的问题）
+     1) 病根：文档第 10/11 节用 title/concept/formula/steps/answer/pitfall/similar/trick/error，
+        现行 canonical 是 coreConcept/formulas/keySteps/answer/pitfalls/similarModels/
+        quickTricks/errorAnalysis。照文档写提示词，AI 回 "answer" 会被 group() 归到
+        other(RANK 11)，「最终答案」整段不进九维面板 —— 与 10.287 串题那次的观感一致。
+     2) 现在：__CTB_AI_NORM__ 在 normExplain 与 buildScenes 两处入口做别名归一化，
+        文档那套提示词可原样使用；段级扩展字段统一收进 seg.x{}，绝不平铺
+        （group() 会对 seg 所有键跑中文正则，平铺的 examPurpose 会变成一段无标题「其他」）。
+     3) oralRead 单串降级为 oral._flat，oralThink 降级为 oral._think，
+        CTB_ORAL.pick 缺失时兜底，朗读条不再干瞪眼。
+
+     四、数据层字段（平铺在错题记录上，不进 x —— group() 只跑 seg，不跑记录）
+     difficultTag textbook|basic|medium|hard，老数据缺省 medium
+     reviewSuspend 暂缓复习（标记，不是删除；切回 A 立刻回到队列）
+     sourceTag gaokao|mock|sim|homework|quiz|textbook
+     retryFail 重做失败计数（>=2 提示回归课本）
+     genPersona 本题解析按哪个人格生成（切模式时据此提示重新生成，不静默重跑）
+     迁移：ctb_mig292_v1 一次性补默认值，只写一次 saveData。
+
+     五、OCR 三级闸门（文档 P0 项，用几何指标不用模型自评）
+     ok >=0.6 / partial 0.34~0.6（黄条警告 + 可编辑题干）/ bad <0.34（阻断 AI 生成）。
+     复用 CTB_ID.anchorRatio 的 12 字滑窗命中率；anchorOk 上挂 level/notice，不改原判定。
+
+     六、界面
+     1) 右下角模式球 #ctb292Chip（在拍照球上方），一点切换 A/B。
+     2) 存储面板补「切换模式」「错题标注」两个入口；标注面板可批量改难度/来源/暂缓。
+     3) 诊断：控制台 CTB292.stat() 一行看全（按难度/来源分布、暂缓数、当前人格）。
+
+     七、局限（如实说明）
+     1) 四套旧顺序表的字面量没删，只做了调用时接管。真要收敛成一张表需要动
+        NINE 的两处副本与 ORDER9 的两处副本，属于独立重构，本版不做。
+     2) 复习队列的接入点只提供了 __CTB_REVIEW_OK__ / __CTB_REVIEW_WEIGHT__ 两个钩子，
+        是否已被 __KCLOOP__ 调用取决于该模块的取数路径，未在本版强制接管。
+     3) B 模式目前只影响渲染与权重，不影响已生成解析的正文内容 ——
+        要真正「零跳跃推导」，需要在生成时带 persona 参数重新生成（genPersona 已就位）。
+-->
+
+<!-- CTB-CHANGELOG / 10.290 / 2026-12-04  （整改轮：能重写的整块重写，不叠补丁）
+     依据：10.287 源码自查报告（F:/桌面/智能错题本_10.287_自查报告.html）
+
+     一、串题 —— 从"下标身份"改成"稳定 id 身份"（重写，不是加校验）
+     1) 病根：身份一直是 uploadedPhotos[idx]。deletePhoto() 里 splice 一次，后面所有卡片
+        的 data-idx 整体前移一位，点 A 题讲 B 题，必现。10.287 加的三层校验都建在同一个下标上。
+     2) 现在：每张照片/试卷有稳定 id（id / ts / timestamp / 会话内 __sid），题卡渲染时写 data-sid；
+        点击优先读 data-sid，读不到才退回 data-idx，并立刻把 sid 烙回 DOM，从此不再依赖下标。
+     3) 删掉 ctbVideoExplain 里的 `if (_oldVideo) return _oldVideo.apply(...)` 兜底 ——
+        那正是串题的最后一扇门，与新实现"取不到就明说"的约定冲突。
+     4) 播报前做"题面锚定"：把题干切成 12 字窗口，在点中的卡片文本里数命中率，<34% 直接拒绝播放，
+        并提示补题。宁可讲不出来，也不讲错。
+     5) 每次打开讲解写审计日志（__CTB_ID__.stat() / .log）：UI 题干、源题干、sid、命中率，串题可追。
+
+     二、TTS 静音 —— 从"全局 cancel"改成"所有权令牌"（重写）
+     1) 真凶不是安卓垫片（垫片 650ms 冷却 + 丢包自愈本身是对的），而是老模块 10.246 的静音闸：
+        它每 280ms 无脑 cancel 全局 speechSynthesis，把同时打开的 3D/板书面板的声音一起掐掉。
+     2) 新增 CTB_AUDIO：谁 say() 谁持有所有权，stop(owner) 只有持有者能停；静音闸改为
+        "别人在播就一步都不碰"。
+     3) 每次播报校验 onstart：900ms 没出声自动清干净重送一次，仍失败才降级到在线语音；
+        真失败就把 ST.playing 置回 false 并提示 —— 不再"按钮是暂停、进度条空转"。
+     4) stop 同时管三路：speechSynthesis、在线语音 <audio>（新增 __CTB276_STOP__）、原生桥。
+        暂停真的会停，不会再出现"暂停了还在念"或双声。
+
+     三、存储 —— 图片"先落库、再改指针"（重写）
+     1) 旧 stripBigFields 先把 dataUrl 换成 __idb:xxx，再异步写 IDB；写库失败时原图已被覆盖，
+        图片必然变占位符且不可逆。现在改为事务式：IDB 全部写成功之后才改指针，任一失败原样保留 base64。
+     2) 配额不足时不再"静默删最旧 N 条"。照片/试卷改为延后搬图（原图不动，搬完自动重存）；
+        错题正文先压缩解析长文；真要归档旧记录，必须 window.confirm 先问过用户。
+
+     四、备份 —— 从"只能导出、还丢图"改成"带图 zip + 可还原"（新增）
+     1) exportBackup 原来只导 localStorage，图片全在 IDB，导出来是一堆 __idb: 指针；而且全文件没有
+        任何还原入口 —— 备份等于摆设。
+     2) 现在导出 zip：data.json + images/*（fflate 已内置，无需外网）+ README。还原走 importBackup()，
+        校验 _type、先写 IDB 再写 localStorage、写完同步内存数组后立刻重载（否则自动保存会用旧数组覆盖）。
+     3) 「🧹 本地存储体检」面板补两个按钮：导入备份、修复图片（__idb: 指针找不到实体时先从 bak: 恢复，
+        再不行标灰）。启动时做一次存储自检，无痕/禁用直接提示"关闭页面即丢失"。
+
+     五、其它
+     1) 拍照上传：handleFileUpload 原来没有 reader.onerror，多选 N 张只要 1 张失败，loaded 永远到不了
+        files.length -> 一张都不保存、也不提示。现在整条链路走 CTB_UP：逐张压缩（长边 1600 / q0.82）、
+        逐张失败计数、失败原因说清楚；单张 >20MB 直接拒。
+     2) 拍照悬浮球（本版本此前完全没有）：可拖动、位置按屏比记忆、弹窗时半透明、全屏时隐藏、
+        长按出菜单（收起/复位）、300ms 内不重复触发。
+     3) 看板闸门：原来只认球框里的 BUTTON，拖球/点空白都不解锁且无超时 —— 会整页锁死。现在任何
+        真实交互都放行，另加 8 秒强制解锁兜底。
+     4) setInterval 削峰：留一条 setIntervalExact 精确通道，动画/进度不再被一律抬到 250ms。
+     5) 全局错误面：error / unhandledrejection 不再只写 console，前 3 类弹 toast，全部进
+        __CTB_ERR__.report()，控制台 CTB290.errPanel() 可看。
+     6) 弹窗底部留白：朗读条开着时所有全屏浮层让位，最后一行按钮不再被盖。
+     7) 统一分词：window.kpTokens()，替代文件里 4 套各切各的知识点 tokenizer。
+
+     诊断：控制台 CTB290.id() / .audio() / .store() / .err() / .export() / .import() / .repair() / .lift()
+-->
 <!-- CTB-CHANGELOG / 10.287 / 2026-12-03
      一、两种讲法并存（用户要求：作业帮讲解模式 + 3D 模式都要有）
      1) 每道题现在给两个入口：「📝 板书讲解」（作业帮式：题面钉顶、楷体逐行、底部读题/分析/解答/总结四段）
@@ -547,7 +795,7 @@
      Qwen2.5-Math-7B-Instruct 已从阿里官方目录 Delisted；
      讯飞 generalv3-lite 现行 ID 为 lite，需三元组鉴权且无 CORS，暂不接入。
 -->
-<meta name="ctb-build" content="10.287-dual">
+<meta name="ctb-build" content="10.295">
 <meta name="ctb-modify-policy" content="modify-requires-explicit-instruction: 修改授权">
 <script id="ctbPageBus">
 /* ============================================================================
@@ -649,19 +897,26 @@
 
   /* ③ 交互解锁：开机视频「跳过」、打开/拖动总悬浮球框都不算开始使用；
         总球框菜单里的功能按钮算，点了立即放行，原功能照常执行。 */
+  /* ③ 交互解锁：开机视频「跳过」不算开始使用。
+        10.290 修两条：
+          · 原来只认球框里的 BUTTON，拖动球、点球框空白都不解锁 -> 配合"无超时兜底"，
+            会出现整页锁死在看板、菜单全废、还查不到原因；
+          · 补 8 秒强制解锁兜底：宁可放开，不可锁死。 */
   function onUser(e) {
-    if (!e || !e.isTrusted || unlocked) return;
+    if (!e || unlocked) return;
+    if (e.isTrusted === false) return;
     if (inSplash(e.target)) return;
-    if (inHubUI(e.target)) {
-      var t = e.target;
-      if (t && t.tagName === 'BUTTON') unlock();
-      return;
-    }
     unlock();
   }
   ['pointerdown', 'mousedown', 'touchstart', 'click', 'keydown'].forEach(function (ev) {
     try { W.addEventListener(ev, onUser, true); } catch (e) { }
   });
+  setTimeout(function () {
+    if (unlocked) return;
+    try { W.__CTB_FORCED_UNLOCK__ = 1; } catch (e) { }
+    try { console.warn('[CTB200] 8 秒内没有有效交互，已强制解锁看板闸门（__CTB_PAGE_BUS__.state() 可查）'); } catch (e) { }
+    unlock();
+  }, 8000);
 
   W.__CTB_PAGE_BUS__ = {
     locked: locked,
@@ -688,13 +943,21 @@
   W.setInterval = function (fn, ms) {
     var a = Array.prototype.slice.call(arguments);
     var eff = Number(ms) || 0;
-    if (eff > 0 && eff < 250) { eff = 250; a[1] = 250; }
+    /* 10.290：默认仍削峰，但给动画/进度留一条精确通道。
+       原来把所有 <250ms 的周期一律抬到 250ms，播报进度、倒计时、呼吸灯一起变慢，
+       等于用"改功能语义"换 CPU。现在只削没声明精确的。 */
+    if (eff > 0 && eff < 250 && !(fn && fn.__ctbExact)) { eff = 250; a[1] = 250; }
     var id = origSI.apply(W, a);
     try {
       list.push({ id: id, ms: eff, fn: fn,
         src: String(fn && fn.toString ? fn.toString() : fn).slice(0, 500) });
     } catch (e) { }
     return id;
+  };
+  /* 精确周期（不削峰）：给进度条 / 动画 / 秒表用 */
+  W.setIntervalExact = function (fn, ms) {
+    try { fn.__ctbExact = 1; } catch (e) { }
+    return W.setInterval(fn, ms);
   };
 
   /* ② 巡检型 MutationObserver 回调做 250ms trailing 合并；
@@ -1163,7 +1426,7 @@ try {
   'use strict';
   var W = window;
   if (W.CTB_ANS) return;
-  try { W.__APP_BUILD__ = '10.287'; W.__CTB_BUILD__ = '10.287'; } catch (e) { }
+  try { W.__APP_BUILD__ = '10.290'; W.__CTB_BUILD__ = '10.290'; } catch (e) { }
   try { W.__CTB_MENU_VER__ = '10.276'; } catch (e) { }
 
   
@@ -1451,7 +1714,11 @@ try {
       var g = group(k);
       return { s: s, i: i, k: k, g: g, rank: RANK[g] || 11, act: actOf(g) };
     });
-    tagged.sort(function (a, b) { return a.rank !== b.rank ? a.rank - b.rank : a.i - b.i; });
+    if (typeof window.__CTB_SORTR__ === 'function') {
+      try { tagged = window.__CTB_SORTR__(tagged); } catch (e) { tagged.sort(function (a, b) { return a.rank !== b.rank ? a.rank - b.rank : a.i - b.i; }); }
+    } else {
+      tagged.sort(function (a, b) { return a.rank !== b.rank ? a.rank - b.rank : a.i - b.i; });
+    }
 
     var seenAct = {};
     var out = tagged.map(function (o) {
@@ -1922,40 +2189,10 @@ try {
 
 
 
-  function stripBigFields(json) {
-    var arr;
-    try { arr = JSON.parse(json); } catch (e) { return null; }
-    if (!arr || !arr.length || !arr[0] || typeof arr[0] !== 'object') return null;
-
-    var jobs = [], stripped = 0;
-    arr.forEach(function (it, i) {
-      if (!it || typeof it !== 'object') return;
-      ['dataUrl', 'data', 'url', 'thumb', 'img'].forEach(function (f) {
-        var val = it[f];
-        if (typeof val !== 'string' || val.length < 4096) return;
-        if (val.slice(0, 5) !== 'data:') return;
-        if (val.indexOf('__idb:') === 0) return;
-        var key = it.__imgKey || ('img_' + (it.id || it.ts || it.timestamp || Date.now()) + '_' + i);
-        it.__imgKey = key;
-        jobs.push(dbSet(key, val));
-        
-
-
-
-
-        jobs.push(dbSet('bak:' + key, val));
-        it[f] = '__idb:' + key;
-        stripped++;
-      });
-    });
-    if (!stripped) return null;
-    return { json: JSON.stringify(arr), jobs: jobs, count: stripped };
-  }
-
-  
-
-
-
+  /* 10.290：图片搬迁已迁到 CTB_STORE2.liftValue()——先写 IndexedDB，全部成功之后
+     才把字段改成 __idb:xxx；任何一张写库失败，原 base64 原样保留。
+     这里保留同名函数只为兼容老调用，永远返回 null，"先改指针"的路径彻底关闭。 */
+  function stripBigFields() { return null; }
 
   function trimWrongs(json, keepChars) {
     var arr;
@@ -2018,32 +2255,24 @@ try {
     if (!isQuota(err)) throw err;
     if (!/^(uploadedPhotos|uploadedPapers|wrongs)$/.test(k)) throw err;
 
-     
+    /* ① 先清可重算缓存，再原样重试 */
     var freed = freeSync();
     STAT.freed += freed;
     try { rawSet.call(LS, k, v); STAT.rescued++; STAT.lastAt = Date.now(); return 'freed'; } catch (e) { }
 
-     
-    var r = stripBigFields(v);
-    if (r) {
-      try {
-        rawSet.call(LS, k, r.json);
-        STAT.rescued++; STAT.stripped += r.count; STAT.lastAt = Date.now();
-        Promise.all(r.jobs).then(function () {
-          STAT.idbConfirmed = (STAT.idbConfirmed || 0) + r.count;
-        }).catch(function () {
-           
-          STAT.idbFailed = (STAT.idbFailed || 0) + r.count;
-          notify('图片转存本地库部分失败，已保留备份副本；请点左下「🧹 存储」导出备份后再清理', 'error');
-        });
-        notify('本地空间已满，' + r.count + ' 张图片正在转存到本地库（稍后自动校验）', 'success');
-        return 'stripped';
-      } catch (e2) { }
+    /* ② 10.290：照片/试卷不再"先改指针、后写库"。
+       旧逻辑把 dataUrl 换成 __idb:xxx 之后才异步写 IDB，写库失败时原图已被覆盖，
+       图片必然变占位符且不可逆。现在只安排"稍后搬图"，指针一个字都不动。 */
+    if (k === 'uploadedPhotos' || k === 'uploadedPapers') {
+      try { if (W.CTB_STORE2 && W.CTB_STORE2.liftSoon) W.CTB_STORE2.liftSoon(); } catch (e) { }
+      STAT.deferred = (STAT.deferred || 0) + 1;
+      notify('本地空间已满，正在把图片搬进本地数据库（原图保留，不会丢）；搬完会自动重存', '');
+      return 'deferred';
     }
 
-     
+    /* ③ 错题正文：压缩超长解析（题干与答案不动） */
     if (k === 'wrongs') {
-      var t = trimWrongs(r ? r.json : v, 1200);
+      var t = trimWrongs(v, 1200);
       if (t) {
         try {
           rawSet.call(LS, k, t.json);
@@ -2052,22 +2281,28 @@ try {
           return 'trimmed';
         } catch (e2b) { }
       }
-    }
 
-     
-    var base = r ? r.json : v, total = 0;
-    try { var tmp = JSON.parse(base); if (tmp && tmp.length) total = tmp.length; } catch (e0) { }
-    var keep;
-    if (k === 'wrongs') keep = Math.max(150, Math.floor(total * 0.9));
-    else keep = Math.max(5, Math.min(30, Math.floor(total / 2)));
-    var d = dropOldest(base, keep);
-    if (d) {
-      try {
-        rawSet.call(LS, k, d.json);
-        STAT.rescued++; STAT.dropped += d.dropped; STAT.lastAt = Date.now();
-        notify('本地空间已满，已归档最旧的 ' + d.dropped + ' 条记录（图片仍在本地库，可重新导入）', '');
-        return 'dropped';
-      } catch (e3) { }
+      /* ④ 最后才考虑归档旧记录 —— 而且必须先问过用户。
+         以前这里是"静默删最旧 N 条 + 一条 toast"，用户根本来不及看见。 */
+      var total = 0;
+      try { var tmp = JSON.parse(v); if (tmp && tmp.length) total = tmp.length; } catch (e0) { }
+      var keep = Math.max(150, Math.floor(total * 0.9));
+      var d = dropOldest(v, keep);
+      if (d) {
+        var ask = false;
+        try {
+          ask = W.confirm('本地空间不足，需要把最旧的 ' + d.dropped + ' 条错题归档后才能继续保存。\n\n'
+            + '建议先点「取消」，用「🧹 存储 → 导出备份」备份完再清理。\n\n确定现在归档吗？');
+        } catch (e4) { ask = false; }
+        if (ask) {
+          try {
+            rawSet.call(LS, k, d.json);
+            STAT.rescued++; STAT.dropped += d.dropped; STAT.lastAt = Date.now();
+            notify('已归档最旧的 ' + d.dropped + ' 条记录（图片仍在本地库）', '');
+            return 'dropped';
+          } catch (e3) { }
+        }
+      }
     }
 
     throw err;
@@ -2192,16 +2427,17 @@ try {
     freeSync();
     try { rawSet.call(LS, k, SNAP[k]); syncMem(k, want); return true; } catch (e) { }
      
-    var r = stripBigFields(SNAP[k]);
-    if (r) {
-      Promise.all(r.jobs).then(function () {
+    /* 10.290：先落库、成功后才改指针（CTB_STORE2.liftValue 内部保证顺序） */
+    if (W.CTB_STORE2 && W.CTB_STORE2.liftValue) {
+      W.CTB_STORE2.liftValue(SNAP[k]).then(function (r2) {
+        if (!r2) return;
         try {
-          rawSet.call(LS, k, r.json);
+          rawSet.call(LS, k, r2.json);
           syncMem(k, want);
-          STAT.stripped += r.count;
-          console.log('[STORE34] 相册挽救：' + r.count + ' 张图片转存 IDB');
+          STAT.stripped += r2.moved;
+          console.log('[STORE34] 相册挽救：' + r2.moved + ' 张图片转存 IDB（指针已同步）');
         } catch (e) { }
-      }).catch(function () { });
+      })['catch'](function () { });
     }
     return false;
   }
@@ -2252,25 +2488,16 @@ try {
 
    
   function liftPair(keys) {
-    var jobs = [], changed = {};
-    keys.forEach(function (k) {
-      var v = null;
-      try { v = rawGet.call(LS, k); } catch (e) { }
-      if (!v || v.length < 4096) return;
-      var r = stripBigFields(v);
-      if (!r) return;
-      changed[k] = r.json;
-      r.jobs.forEach(function (j) { jobs.push(j); });
-      STAT.stripped += r.count;
-    });
-    if (!jobs.length) return Promise.resolve(0);
-    return Promise.all(jobs).then(function () {
-      var n = 0;
-      Object.keys(changed).forEach(function (k) {
-        try { rawSet.call(LS, k, changed[k]); n++; } catch (e) { }
+    /* 10.290：事务式搬图 —— 先写 IndexedDB，全部成功之后才把字段改成 __idb:xxx；
+       任何一张写库失败，原 base64 原样保留（旧实现是先改指针后写库，失败即丢图）。 */
+    if (W.CTB_STORE2 && W.CTB_STORE2.liftKeys) {
+      return W.CTB_STORE2.liftKeys(keys).then(function (r) {
+        var n = (r && r.moved) || 0;
+        STAT.stripped += n;
+        return n;
       });
-      return n;
-    });
+    }
+    return Promise.resolve(0);
   }
 
   function repairLoop() {
@@ -2336,24 +2563,20 @@ try {
       if (freed > 200 * 1024) STAT.freed += freed;
       s = scan();
     }
-     
-    ['uploadedPhotos', 'uploadedPapers'].forEach(function (k) {
-      var v = null;
-      try { v = rawGet.call(LS, k); } catch (e) { }
-      if (!v || v.length < 200 * 1024) return;
-      var r = stripBigFields(v);
-      if (!r) return;
-      try {
-        rawSet.call(LS, k, r.json);
-        STAT.stripped += r.count;
-        Promise.all(r.jobs).catch(function () { });
-        console.log('[STORE34] 老数据剥离完成：' + r.count + ' 张图片 → IndexedDB，本地腾出 ' + bytes(v.length * 2 - r.json.length * 2));
-      } catch (e) { }
-    });
+    /* 10.290：交给 CTB_STORE2 做事务式搬图（先落库、成功后才改指针） */
+    try {
+      if (W.CTB_STORE2 && W.CTB_STORE2.liftKeys) {
+        W.CTB_STORE2.liftKeys(['uploadedPhotos', 'uploadedPapers']).then(function (r) {
+          if (r && r.moved) {
+            STAT.stripped += r.moved;
+            try { console.log('[STORE34] 启动瘦身：' + r.moved + ' 张图片 → IndexedDB（指针已同步）'); } catch (e) { }
+          }
+        });
+      }
+    } catch (e) { }
     W.__STORE34_BOOT__ = { total: s.total, ratio: s.total / QUOTA };
   }
 
-   
   setTimeout(function () {
     var bad = false;
     try { bad = isFallback(); } catch (e) { }
@@ -2393,18 +2616,16 @@ try {
       return { before: before, after: after, freed: before - after };
     },
     liftAll: function () {
-      var out = { stripped: 0 };
-      return Promise.all(['uploadedPhotos', 'uploadedPapers'].map(function (k) {
-        var v = null;
-        try { v = rawGet.call(LS, k); } catch (e) { }
-        if (!v) return null;
-        var r = stripBigFields(v);
-        if (!r) return null;
-        try { rawSet.call(LS, k, r.json); } catch (e) { return null; }
-        out.stripped += r.count;
-        return Promise.all(r.jobs).catch(function () { });
-      })).then(function () { return out; });
+      /* 10.290：事务式搬图（先落库、成功后才改指针），失败即原样保留 base64 */
+      if (W.CTB_STORE2 && W.CTB_STORE2.liftKeys) {
+        return W.CTB_STORE2.liftKeys(['uploadedPhotos', 'uploadedPapers'])
+          .then(function (r) {
+            return { stripped: (r && r.moved) || 0, failed: (r && r.failed) || 0 };
+          });
+      }
+      return Promise.resolve({ stripped: 0 });
     },
+
     dbGet: dbGet,
     dbSet: dbSet
   };
@@ -4683,42 +4904,45 @@ function triggerFileInputSeparate(subj) {
 }
 
 function handleFileUpload(e, subj) {
-  var files = e.target.files;
-  if (!files || files.length === 0) return;
-  var dateStr = new Date().toLocaleDateString('zh-CN', {year:'numeric',month:'2-digit',day:'2-digit'});
-  var loaded = 0;
-  Array.from(files).forEach(function(file) {
+  var files = e && e.target && e.target.files;
+  try { if (e && e.target) e.target.value = ''; } catch (x) { }
+  if (!files || !files.length) return;
+  /* 10.290：整条链路交给 CTB_UP —— 逐张压缩、逐张失败计数、失败原因说清楚。
+     原实现没有 reader.onerror：多选 N 张时只要 1 张读失败，loaded 就永远到不了
+     files.length，于是 savePhotos() 不执行、toast 不弹，连成功的那几张也一起丢。
+     这就是"拍照上传没反应"的真身，不是点击失效。 */
+  if (window.CTB_UP && window.CTB_UP.take) { window.CTB_UP.take(files, subj); return; }
+
+  /* 兜底：极端情况下 CTB_UP 没加载，也绝不允许静默失败 */
+  var arr = Array.prototype.slice.call(files), done = 0, ok = 0, fail = 0;
+  function settle() {
+    if (++done < arr.length) return;
+    if (ok) {
+      try { savePhotos(); } catch (x) { }
+      showToast('上传成功 ' + ok + ' 张' + (fail ? ('，' + fail + ' 张读取失败') : ''), fail ? 'error' : 'success');
+    } else {
+      showToast('图片读取失败，请重新选择', 'error');
+    }
+  }
+  arr.forEach(function (file, i) {
     var reader = new FileReader();
-    reader.onload = function(ev) {
-      var photo = {
+    reader.onerror = function () { fail++; settle(); };
+    reader.onabort = function () { fail++; settle(); };
+    reader.onload = function (ev) {
+      uploadedPhotos.push({
+        id: 'p' + Date.now() + '_' + i,
         subject: subj,
-        date: dateStr,
-        timestamp: Date.now(),
+        date: new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' }),
+        timestamp: Date.now() + i,
         note: '',
         dataUrl: ev.target.result,
         knowledgePoint: '',
         graded: false
-      };
-      uploadedPhotos.push(photo);
-      loaded++;
-      if (loaded === files.length) {
-        savePhotos();
-        showToast('上传成功 ' + files.length + ' 张，正在自动识别…', 'success');
-         
-        var _firstIdx = uploadedPhotos.length - files.length;
-        if (_firstIdx < 0) _firstIdx = 0;
-        setTimeout(function () {
-          try {
-            if (window.CTB_AUTO_FLOW) { window.CTB_AUTO_FLOW('photos', _firstIdx); return; }
-            if (window.CTB_GRADE && CTB_GRADE.openSheet) { CTB_GRADE.openSheet('photos', _firstIdx); return; }
-          } catch (e) {}
-          openUploadForSubject(subj);
-        }, 200);
-      }
+      });
+      ok++; settle();
     };
     reader.readAsDataURL(file);
   });
-  e.target.value = '';
 }
 
 function openCamera() {
@@ -8554,6 +8778,12 @@ window.addEventListener('load', function(){
     kiloauto: { label: 'Kilo·自动免费池（🔒需中转·⚠️网关已要 Key·轮换）', url: 'https://api.kilo.ai/api/gateway/v1', txt: 'kilo-auto/free', fast: 'kilo-auto/free', vis: '', keyslot: 'kilo', tip: '自动轮换可用免费模型，高峰期易排队，适合不挑模型时省心用', demo: '' },
     kilostep: { label: 'Kilo·StepFun Step-5（🔒需中转·⚠️网关已要 Key·多模态）', url: 'https://api.kilo.ai/api/gateway/v1', txt: 'stepfun/step-5-preview-free', fast: 'stepfun/step-5-preview-free', vis: 'stepfun/step-5-preview-free', keyslot: 'kilo', tip: '支持图文输入，识题/多模态可用，免 Key', demo: '' },
     kiloling: { label: 'Kilo·Ling 3.1 Flash（🔒需中转·⚠️网关已要 Key·轻量）', url: 'https://api.kilo.ai/api/gateway/v1', txt: 'inclusionai/ling-3.1-flash', fast: 'inclusionai/ling-3.1-flash', vis: '', keyslot: 'kilo', tip: '轻量快速，日常讲解够用，免 Key', demo: '' },
+    /* 10.294：补回 DeepSeek。它一直只存在于 PROVIDERS#2（预设面板那一套，L78796），
+       而主路由 routeList 是拿 Object.keys(PROVIDERS#1) 起家的 —— 也就是说
+       用户照提示去 platform.deepseek.com 拿了 Key 填进来，主路由根本不遍历这个 code，
+       这个 Key 从生到死一次都不会被用。CHAINS.deepseek 写的两个模型档位也跟着空转。
+       字段形状完全对齐本表（label/url/txt/fast/vis/solve/keyslot/tip/demo）。 */
+    deepseek: { label: 'DeepSeek（deepseek-chat·需充值·中文推理强）', url: 'https://api.deepseek.com', txt: 'deepseek-chat', fast: 'deepseek-chat', vis: '', solve: 'deepseek-chat', keyslot: 'deepseek', tip: 'platform.deepseek.com → API Keys 创建，需充值（约 1 元起）。中文与推理能力强，无免费额度。', demo: '' },
     custom: { label: '自定义（OpenAI 兼容）', url: '', txt: '', fast: '', vis: '', keyslot: 'custom', tip: '', demo: '' }
   };
    
@@ -9215,6 +9445,7 @@ window.addEventListener('load', function(){
   function toText(v) { if (Array.isArray(v)) return v.join('\n'); return v == null ? '' : String(v); }
   function normExplain(ai) {
     if (!ai || typeof ai !== 'object') return ai;
+    try { if (window.__CTB_AI_NORM__) ai = window.__CTB_AI_NORM__(ai); } catch (e) { }
     ['keySteps', 'pitfalls', 'similarModels', 'quickTricks'].forEach(function (k) { ai[k] = toList(ai[k]); });
     if (Array.isArray(ai.variants)) ai.variants = ai.variants.filter(function (v) { return v && typeof v === 'object'; });
     else if (ai.variants && typeof ai.variants === 'object') ai.variants = [ai.variants];
@@ -9528,7 +9759,8 @@ window.addEventListener('load', function(){
           }
           if (_res.status === 404) throw new Error(window.CTB_AIDIAG ? window.CTB_AIDIAG.explain404(code, t, mdl) : ('HTTP 404 ' + t.slice(0, 160)));
           if (_res.status === 403) throw new Error(window.CTB_AIDIAG ? window.CTB_AIDIAG.explain403(code, t) : ('HTTP 403 ' + t.slice(0, 160)));
-          if (_res.status === 429) throw new Error('上游限流(429)：' + (_um || '免费池并发已满') + '（本机已自动重发 2 次仍被挡）');
+          if (_res.status === 429) throw new Error('上游限流(429)：' + (_um || '免费池并发已满')
+            + (opts.noRetry429 ? '（本机未重发，直接换下一家）' : '（本机已自动重发 2 次仍被挡）'));
           if (_res.status === 402 || /insufficient|余额不足|quota|额度用完|账户余额|balance/i.test(t)) markExhausted(code);
           throw new Error(_um ? (lastErr + '：' + _um) : lastErr);
         }
@@ -9618,6 +9850,87 @@ window.addEventListener('load', function(){
   }
    
    
+  /* ================= 10.295 · 本厂模型梯队（缺口 A/B 的同一个根） =================
+     对账表把「零降级」记成 11 家，但 routeList 一直能遍历到它们 —— 跨厂商兜底从来没断过。
+     真正断掉的是「本厂还有第二个模型可试」：一家 429 / 5xx / 超时之后，旧代码直接换下一家，
+     本厂一次都不再试。而 429 多半是按模型限的，换一档同厂模型往往就能过。
+
+     三条口径写死在这里，全部可静态复核：
+       ① 只从本文件已经声明过的模型名里挑：PROVIDERS[x] 的 txt / fast / solve / vis，
+          加上本文件 CHAINS 表（由预设模块挂到 window.__CTB_AI_TIERS__）。
+          绝不生成表里没有的名字 —— 猜错一个名字，换来的是白扣一次配额。
+       ② 「同一家」按端点 + 同一把 Key 认：同 url 且 keyFor() 解析出同一 Key 的兄弟 code
+          共用一份额度，换模型不换账单（kilo 四个 code、zhipu 与 glm47 就属这种）。
+       ③ 只服务「这一档被挡住」：429 / 5xx / 超时 / 网络。
+          Key 被拒（401/403）不试 —— 换档救不回一把坏 Key，只会多烧时间。
+
+     预算：单家最多补 2 档，一轮调用最多补 3 次，且补档一律 noRetry429，
+     所以最坏情况多花的是「几次快速失败」，不是 4.4 秒 × N。 */
+  function sameVendorCodes(code, cfg) {
+    var p = PROVIDERS[code];
+    if (!p) return [code];
+    var u = String(p.url || '');
+    if (!u) return [code];
+    var k = String(keyFor(p, cfg) || '');
+    var out = [code];
+    try {
+      for (var c2 in PROVIDERS) {
+        if (!PROVIDERS.hasOwnProperty(c2) || c2 === code || c2 === 'custom') continue;
+        var q = PROVIDERS[c2];
+        if (!q || String(q.url || '') !== u) continue;
+        if (String(keyFor(q, cfg) || '') !== k) continue;
+        out.push(c2);
+      }
+    } catch (e) { }
+    return out;
+  }
+
+  function ladderOf(code, kind, cfg, goal, tried) {
+    var seen = {}, out = [], i, j;
+    for (i = 0; i < (tried || []).length; i++) seen[String(tried[i])] = 1;
+    function add(m) {
+      m = String(m == null ? '' : m).trim();
+      if (!m || seen[m]) return;
+      seen[m] = 1; out.push(m);
+    }
+    var codes = sameVendorCodes(code, cfg);
+    for (i = 0; i < codes.length; i++) {
+      var q = PROVIDERS[codes[i]] || {};
+      var own = (kind === 'vision') ? [q.vis]
+              : (goal === 'fast' ? [q.fast, q.txt, q.solve] : [q.solve, q.txt, q.fast]);
+      for (j = 0; j < own.length; j++) add(own[j]);
+    }
+    /* CHAINS 表：预设模块在另一个 IIFE，只有挂了 window.__CTB_AI_TIERS__ 才吃得到。
+       吃不到就是「只剩本厂声明的名字」，功能降级但不报错。 */
+    try {
+      var T = window.__CTB_AI_TIERS__;
+      var t2 = T && T[code];
+      var list = t2 ? (kind === 'vision' ? (t2.vision || []) : (t2.text || [])) : [];
+      for (j = 0; j < list.length; j++) add(list[j]);
+    } catch (e) { }
+    return out;
+  }
+
+  /* 诊断入口：控制台 __CTB_LADDER__() 直接看每家现在有几档、分别是什么。
+     这就是「缺口 A 补到哪一步」的可复核证据，不靠我说。 */
+  window.__CTB_LADDER__ = function (kind) {
+    kind = kind === 'vision' ? 'vision' : 'text';
+    var cfg = null, rows = [];
+    try { cfg = loadCfg(); } catch (e) { cfg = { keys: {} }; }
+    for (var code in PROVIDERS) {
+      if (!PROVIDERS.hasOwnProperty(code) || code === 'custom') continue;
+      var p = PROVIDERS[code];
+      if (kind === 'vision' && !p.vis) continue;
+      if (kind !== 'vision' && !p.txt) continue;
+      var l = ladderOf(code, kind, cfg, 'acc', []);
+      rows.push({ id: code, name: String(p.label || code).replace(/\uFF08.*/, ''),
+                  hasKey: !!keyFor(p, cfg), rungs: l.length, models: l });
+    }
+    rows.sort(function (a, b) { return b.rungs - a.rungs; });
+    try { console.table(rows.map(function (r) { return { id: r.id, rungs: r.rungs, first: r.models[0] || '', all: r.models.join(' → ') }; })); } catch (e) { }
+    return rows;
+  };
+
   window.__CTB_AICHAT__ = function (m, o) { return aiChat(m, o); };
   /* 10.273：真实可用厂商（vision / text），给「强强联合 / 评审团」用。
      不维护任何手写清单 —— 直接吃 routeList 的过滤结果：它会剔除
@@ -9771,7 +10084,10 @@ window.addEventListener('load', function(){
     }
     routeList(kind, cfg).forEach(function (k2) {
       var q = PROVIDERS[k2];
-      list.push({ name: q.label.replace(/（.*/, ''), url: q.url, txt: q.txt, fast: q.fast || q.txt, vis: q.vis, key: keyFor(q, cfg), code: k2 });
+      if (!q) return;
+      /* 10.294：带上 solve。模型名不对时的候选梯队要用它 —— 以前只带 txt/fast，
+         qwen 的 qwen3.8-max、siliconflow 的 Qwen3-30B-A3B 这些「同厂另一个模型」全被丢掉。 */
+      list.push({ name: String(q.label || k2).replace(/（.*/, ''), url: q.url, txt: q.txt, fast: q.fast || q.txt, vis: q.vis, solve: q.solve || '', key: keyFor(q, cfg), code: k2 });
     });
      
      
@@ -9794,7 +10110,7 @@ window.addEventListener('load', function(){
         try { if (window.CTB_AISORT && window.CTB_AISORT.isDel && window.CTB_AISORT.isDel(code2, cfg)) return; } catch (_d2) { }
         if (badKeyIsBad(code2, bk)) return;                         
         list.push({ name: pv.label.replace(/（.*/, ''), url: pv.url, txt: pv.txt,
-                    fast: pv.fast || pv.txt, vis: pv.vis, key: bk, code: code2 });
+                    fast: pv.fast || pv.txt, vis: pv.vis, solve: pv.solve || '', key: bk, code: code2 });
       });
     } catch (_fb2) { }
     /* 10.274：解题 / 深讲按学科重排。
@@ -9821,18 +10137,35 @@ window.addEventListener('load', function(){
       ? ('所有厂家均不可用（' + (cfg.provider || '') + '：' + _relayErr.message + '）。请在 ⚙️ AI 设置 检查 Key 或换一家；额度耗尽的厂家已自动跳过，可点「清除」恢复')
       : '没有可用模型：请在 ⚙️ AI 设置 选择模型厂并填入 Key（额度耗尽的厂家已自动跳过，可点「清除」恢复）');
     var lastErr = _relayErr ? (String(cfg.provider || '') + '：' + _relayErr.message) : '';
+    /* 10.293：整条链的 429 重试预算开关 */
+    var _r429 = false;
+    /* 10.295：本厂换档预算。一轮调用最多补 3 次，
+       避免「一家也不能用」时拿用户的时间去把整个池子试一遍。 */
+    var _ladderBudget = 3;
     for (var i = 0; i < list.length; i++) {
       var c = list[i];
        
        
       var _acc = (cfg.accFirst !== false);
       var mdl = kind === 'vision' ? c.vis : ((opts.mode === 'fast' && !_acc) ? (c.fast || c.txt) : c.txt);
+      /* 10.293：429 重试预算改为「整条链只给一次」。
+         rawChat 内部对 429/503 会等 1.2s + 3.2s 重发 2 次，单家固定 4.4s。
+         以前这 4.4s 是「每家都付一遍」：N 家全 429 时用户白等 4.4×N 秒才看到失败，
+         表现就是「点了没反应 / 像卡死」。现在第一家保留完整重试（瞬时抖动仍能救回），
+         从第二家起直接 noRetry429 —— 并发已满时重发同一家本来就基本无效，换家才是对的。 */
+      var _o = opts;
+      if (_r429 && !opts.noRetry429) {
+        _o = {};
+        for (var _ok in opts) if (Object.prototype.hasOwnProperty.call(opts, _ok)) _o[_ok] = opts[_ok];
+        _o.noRetry429 = true;
+      }
       try {
-        var out = await rawChat(mdl, messages, opts, c.url, c.key, kind, c.code);
+        var out = await rawChat(mdl, messages, _o, c.url, c.key, kind, c.code);
         try { window.__AI_LAST_USED__ = c.name; } catch (e) {}
         return out;
       } catch (e) {
          
+        if (e && /429|503/.test(String(e.message || ''))) _r429 = true;
         if (isKeyRejected(e)) { try { badKeyMark(c.code, c.key); } catch (_bkm) { } }
         
 
@@ -9842,8 +10175,21 @@ window.addEventListener('load', function(){
 
 
         if (isModelMissing(e)) {
+          /* 10.294：这就是「零降级厂商」真正的补法。
+             以前候选梯队 = [当前模型] + VIS_ALT（视觉替身表），而 VIS_ALT 只覆盖少数几家，
+             所以对 glm47 / volc / sensenova / tokenhub / kilostep 这些厂商，
+             一旦模型名写错，可试的候选就只有「它自己」——循环里被 `cands[ci] === mdl` 跳过后
+             直接换下一家，等于本厂一次都没重试。
+             现在把该厂自己声明的模型全拿进来：文本取 txt / fast / solve，视觉取 vis，去重。
+             关键约束：只用 PROVIDERS 里已经写明的模型名，绝不凭空猜 ——
+             猜错一个不存在的名字，会把「模型不存在」变成「白扣一次配额」。 */
           var cands = [], dft = (kind === 'vision') ? c.vis : c.txt;
           if (dft) cands.push(dft);
+          var _own = (kind === 'vision') ? [c.vis] : [c.txt, c.fast, c.solve];
+          for (var _oi = 0; _oi < _own.length; _oi++) {
+            var _om = String(_own[_oi] == null ? '' : _own[_oi]);
+            if (_om && cands.indexOf(_om) < 0) cands.push(_om);
+          }
           try {
             (VIS_ALT[c.code] || []).forEach(function (m) {
               if (m && cands.indexOf(m) < 0) cands.push(m);
@@ -9852,7 +10198,7 @@ window.addEventListener('load', function(){
           for (var ci = 0; ci < cands.length && ci < 4; ci++) {
             if (cands[ci] === mdl) continue;
             try {
-              var out3 = await rawChat(cands[ci], messages, opts, c.url, c.key, kind, c.code);
+              var out3 = await rawChat(cands[ci], messages, _o, c.url, c.key, kind, c.code);
               try { window.__AI_LAST_USED__ = c.name; } catch (e3) {}
               healModel(kind, c.code, cands[ci]);
               return out3;
@@ -9866,6 +10212,33 @@ window.addEventListener('load', function(){
           continue;
         }
         lastErr = c.name + '：' + e.message;
+        /* 10.295 · 缺口A：先在本厂换档，换完再换家 ----------
+           429 / 5xx / 超时属于「这一档被挡住」，不是「这家不能用」。
+           档位来自 ladderOf()，里面只有本文件声明过的模型名。
+           prev 调用里这一步是直接 continue，所以「本厂第二个模型」
+           在主路径上从来没被执行过 —— 这就是对账表里那 11 家的真实含义。 */
+        if (!opts.only && _ladderBudget > 0 && !isKeyRejected(e)
+            && !/【RELAY】/.test(String(e.message || ''))) {
+          var _tried = [mdl];
+          var _lad = ladderOf(c.code, kind, cfg, _acc ? 'acc' : 'fast', _tried);
+          for (var _li = 0; _li < _lad.length && _li < 2 && _ladderBudget > 0; _li++) {
+            _ladderBudget--;
+            var _lm = _lad[_li];
+            _tried.push(_lm);
+            try {
+              var _o2 = {};
+              for (var _lk in _o) if (Object.prototype.hasOwnProperty.call(_o, _lk)) _o2[_lk] = _o[_lk];
+              _o2.noRetry429 = true;
+              var _lo = await rawChat(_lm, messages, _o2, c.url, c.key, kind, c.code);
+              try { window.__AI_LAST_USED__ = c.name; window.__AI_LAST_RUNG__ = _lm; } catch (_e5) { }
+              return _lo;
+            } catch (e5) {
+              if (e5 && e5.__relayDown) { lastErr = c.name + '：' + e5.message; break; }
+              lastErr = c.name + '：' + e5.message;
+              if (isKeyRejected(e5)) break;
+            }
+          }
+        }
       }
     }
      
@@ -10587,6 +10960,7 @@ window.addEventListener('load', function(){
       + '<div class="ai-figsvg">' + sanitizeSvg(svg) + '</div>';
   }
   function buildScenes(it, ai) {
+    try { if (window.__CTB_AI_NORM__ && ai && typeof ai === 'object') ai = window.__CTB_AI_NORM__(ai); } catch (e) { }
     var sc = [];
      
     var review = '【原题】\n' + (it.question || it.stem || '（无题面）');
@@ -12212,6 +12586,11 @@ window.addEventListener('load', function(){
     route: routeList, slotAlias: SLOT_ALIAS, noCors: NO_CORS, canon: canonProv
   };
   window.aiRecogChat = aiChat;
+  /* 10.295 · 缺口B：这个名字一直是空的。
+     aiChannel()/roles/selfcheck 都写了 `|| W.aiChat` 的兜底，
+     而 window.aiChat 从未被赋值 —— 兜底从头到尾没生效过。
+     挂上之后，这些入口才真的能拿到带档位的路由。 */
+  window.aiChat = aiChat;
   window.aiRecogParse = extractJSON;
   window.renderAiRecog = renderAiRecog;
   window.aiNineScenes = aiNineScenes;
@@ -13556,7 +13935,7 @@ var ORDER9=['题目','题目回顾','核心概念','公式定理','关键步骤'
         else if(String(segs[ix].body||'').trim().length<20) segs[ix].body=String(val);
       });
     }
-    var ord={}; ORDER9.forEach(function(t,i){ ord[t]=i; });
+    var ord={}; (window.__CTB_ORD9__ ? window.__CTB_ORD9__(ORDER9) : ORDER9).forEach(function(t,i){ ord[t]=i; });
     segs.forEach(function(s,i){ s._o=i; });
     segs.sort(function(a,b){
       var ia=(ord[a.tag]!==undefined?ord[a.tag]:99), ib=(ord[b.tag]!==undefined?ord[b.tag]:99);
@@ -13849,7 +14228,7 @@ function aiToScenes(w, ai) {
     if (s.ask && asks[s.tag] && !s.ask.hint) s.ask.hint = '对照本段内容作答即可。';
   });
    
-  var ord = {}; ORDER9.forEach(function (t, i) { ord[t] = i; });
+  var ord = {}; (window.__CTB_ORD9__ ? window.__CTB_ORD9__(ORDER9) : ORDER9).forEach(function (t, i) { ord[t] = i; });
   sc.forEach(function (s, i) { s._o = i; });
   sc.sort(function (a, b) {
     var ia = (ord[a.tag] !== undefined ? ord[a.tag] : 99), ib = (ord[b.tag] !== undefined ? ord[b.tag] : 99);
@@ -69723,7 +70102,7 @@ html+='<div class="nf-sec"><div class="nf-h">① 题目回顾</div>';
   var MANIFEST = 'manifest.json';
   
 
-  var BUILD = '10.287-dual';
+  var BUILD = '10.290-dual';
 
   
 
@@ -75355,6 +75734,9 @@ else document.addEventListener('DOMContentLoaded',mountFab);
   function norm(v) { return String(v == null ? '' : v).replace(/\s/g, '').toLowerCase(); }
 
   function sortNine(segs) {
+    if (typeof window.__CTB_SORT9__ === 'function') {
+      try { return window.__CTB_SORT9__(segs); } catch (e) { }
+    }
     segs.sort(function (a, b) { return (ORDER[a.k] == null ? 99 : ORDER[a.k]) - (ORDER[b.k] == null ? 99 : ORDER[b.k]); });
     return segs;
   }
@@ -78709,6 +79091,9 @@ else document.addEventListener('DOMContentLoaded',mountFab);
     agnes: { text: ['agnes-2.5-flash', 'agnes-2.0-flash'], strong: 'agnes-2.5-flash', vision: ['agnes-2.5-flash'] },
     dots: { text: ['dots3-note-prev'], strong: 'dots3-note-prev', vision: ['dots3-note-prev'] }
   };
+  /* 10.295：主路由（另一个 IIFE）要用得到这张表的档位名。
+     这里只「挂出去」，不改表内容，不动 wrapChat 的走法。 */
+  try { W.__CTB_AI_TIERS__ = CHAINS; } catch (eT) { }
 
   function cfg() { var c = lsGet(CFG_KEY, null) || {}; if (!c.keys || typeof c.keys !== 'object') c.keys = {}; return c; }
   function saveCfg(c) {
@@ -87027,7 +87412,7 @@ function emptyMsg(t) {
         for (var c = 0; c < 4 && qi < qs.length; c++, qi++) {
           var q = qs[qi];
           var col = it.score >= 80 ? '#2D5F8A' : '#b45309';
-          var h2 = '<div id="ctbSelfQ' + q.no + '" data-store="' + store + '" data-idx="' + idx + '" style="margin:0 0 12px;padding:12px 13px;border:1px solid #e2e8f0;border-left:4px solid ' + col + ';border-radius:11px;background:#fff;">';
+          var h2 = '<div id="ctbSelfQ' + q.no + '" data-store="' + store + '" data-idx="' + idx + '" data-sid="' + ((W.CTB_ID && W.CTB_ID.sidOf) ? W.CTB_ID.sidOf(it) : '') + '" style="margin:0 0 12px;padding:12px 13px;border:1px solid #e2e8f0;border-left:4px solid ' + col + ';border-radius:11px;background:#fff;">';
            
           var _vv = String(q.verdict || '');
           var mkCls = /部分/.test(_vv) ? 'mk-mid'
@@ -102945,8 +103330,13 @@ function kpDetailHtml(mode, subj, book, kpName) {
       if (!mine) { res.className = 'ctbX-res n'; res.textContent = '先写一点再让 AI 批，没作答没法批。'; return; }
       res.className = 'ctbX-res n';
       res.innerHTML = '<span class="gj-spin" style="display:inline-block;vertical-align:-2px;"></span> AI 正在批…';
-      var ask = (typeof W.askAI === 'function') ? W.askAI
-        : (typeof W.aiChat === 'function' ? W.aiChat : null);
+      /* 10.293：这里原来只认 W.askAI / W.aiChat，而这两个名字在全文从未被挂到 window 上
+         （askAI 是另一个 IIFE 里的局部函数，aiChat 也是）。所以 ask 恒为 null，
+         「AI 批改」按钮不管配不配 Key 都只弹「AI 通道未就绪」——功能是死的。
+         改用页面上真实存在的三个入口，按与其他 20 处一致的优先级取。 */
+      var ask = (typeof W.__CTB_AICHAT__ === 'function') ? W.__CTB_AICHAT__
+        : (typeof W.__CTB_CHAT__ === 'function') ? W.__CTB_CHAT__
+        : (typeof W.aiRecogChat === 'function') ? W.aiRecogChat : null;
       if (!ask) { res.className = 'ctbX-res n'; res.textContent = 'AI 通道未就绪（到「⚙️ AI 设置」配 Key）。'; return; }
       var prompt = '请批改下面这道例题。学生作答与标准答案都在，判断对错、漏了哪一步，最多 120 字，不要寒暄。\n\n'
         + '题目：' + String(qEl.textContent || '').slice(0, 600) + '\n'
@@ -102954,9 +103344,7 @@ function kpDetailHtml(mode, subj, book, kpName) {
         + '学生作答：' + mine.slice(0, 400);
       var p;
       try {
-        p = (ask === W.aiChat)
-          ? W.aiChat([{ role: 'user', content: prompt }], { temp: 0.2, maxTokens: 400 })
-          : W.askAI(prompt, { temp: 0.2, maxTokens: 400 });
+        p = ask([{ role: 'user', content: prompt }], { temp: 0.2, maxTokens: 400 });
       } catch (e) { p = null; }
       Promise.resolve(p).then(function (t) {
         res.className = 'ctbX-res n';
@@ -129670,8 +130058,8 @@ function c129FixDiag() {
  
 function c129Bump() {
   try {
-    W.__CTB_BUILD__ = '10.287';
-    W.__APP_BUILD__ = '10.287';
+    W.__CTB_BUILD__ = '10.290';
+    W.__APP_BUILD__ = '10.290';
     var tag = D.getElementById('ctbVerTag');
     if (tag && /10\.11\d|10\.12\d|10\.2[0-3]\d/.test(tag.textContent || '')) {
       tag.textContent = 'v10.241';
@@ -149517,6 +149905,9 @@ return out;
   function norm(v) { return String(v == null ? '' : v).replace(/\s/g, '').toLowerCase(); }
 
   function sortNine(segs) {
+    if (typeof window.__CTB_SORT9__ === 'function') {
+      try { return window.__CTB_SORT9__(segs); } catch (e) { }
+    }
     segs.sort(function (a, b) { return (ORDER[a.k] == null ? 99 : ORDER[a.k]) - (ORDER[b.k] == null ? 99 : ORDER[b.k]); });
     return segs;
   }
@@ -155315,7 +155706,7 @@ boot();
   var W = window, D = document;
   if (W.__CTB240__) return;
   W.__CTB240__ = 1;
-  var VER = "10.287";   /* 10.265：与 BUILD 对齐，之前一直停在 10.240，导致界面看不出装的是哪个版本 */
+  var VER = "10.290";   /* 10.265：与 BUILD 对齐，之前一直停在 10.240，导致界面看不出装的是哪个版本 */
 
   /* ---------- 1) 版本号：属性劫持，对抗 c129Bump 定时写回 ---------- */
   ["__APP_BUILD__", "__CTB_BUILD__", "__CTB_MENU_VER__"].forEach(function (k) {
@@ -156482,15 +156873,26 @@ boot();
      而新壳已接管舞台 → 表现为「一打开就有人念」。保护期内反复 cancel 压住，
      用户一旦主动点播放立刻解除保护，绝不误杀。 */
   var QUIET = { until: 0, user: false, iv: 0 };
-  function cancelTTS() { try { if (W.speechSynthesis && W.speechSynthesis.cancel) W.speechSynthesis.cancel(); } catch (e) {} }
+  /* 10.290：cancelTTS 走统一语音层，且只停"朗读台自己"的声音 */
+  function cancelTTS() {
+    try {
+      if (W.CTB_AUDIO && W.CTB_AUDIO.stop) { W.CTB_AUDIO.stop('uni'); return; }
+    } catch (e) { }
+    try { if (W.speechSynthesis && W.speechSynthesis.cancel) W.speechSynthesis.cancel(); } catch (e) {}
+  }
   function setPlayBtn(on) {
     var pb = $('cuPlay');
     if (pb) pb.textContent = on ? '⏸ 暂停' : '▶ 播放';
   }
+  /* 静音总闸（10.246）的 10.290 重写：
+     原来它每 280ms 无脑 cancel 全局 speechSynthesis，把同时打开的
+     「3D / 板书讲解」面板的声音一起掐掉 —— 表现就是"讲解在播，但一声不响"。
+     现在它只在自己持有语音所有权时动手；别人在播，它一步都不碰。 */
   function silence(ms) {
     ST.ttsToken++;
     ST.playing = false;
     setPlayBtn(false);
+    if (W.CTB_AUDIO && W.CTB_AUDIO.holds && W.CTB_AUDIO.holds('uni')) return;
     QUIET.user = false;
     QUIET.until = Date.now() + (ms == null ? 2400 : ms);
     cancelTTS();
@@ -156498,11 +156900,13 @@ boot();
     if (!(ms > 0)) return;
     QUIET.iv = setInterval(function () {
       if (QUIET.user || Date.now() > QUIET.until) { clearInterval(QUIET.iv); QUIET.iv = 0; return; }
+      if (W.CTB_AUDIO && W.CTB_AUDIO.holds && W.CTB_AUDIO.holds('uni')) { clearInterval(QUIET.iv); QUIET.iv = 0; return; }
       cancelTTS();
       /* 老引擎以为自己在播就不会重发，顺手把它的播放标志压平，避免「暂停后又自己续上」 */
       try { if (W.V121) W.V121.playing = false; } catch (e) {}
     }, 280);
   }
+
   function stopTTS() {
     ST.ttsToken++;
     ST.playing = false;
@@ -165196,6 +165600,12 @@ boot();
       VC.audio = null;
     }
   }
+  /* 10.290：对外暴露"停"和"是否正在用在线通道"。
+     上层统一语音层 CTB_AUDIO 靠这两个钩子，才能做到"暂停真的停"。 */
+  try {
+    W.__CTB276_STOP__ = netStop;
+    W.__CTB276_ACTIVE__ = function () { return VC.ch === 'net' || !!VC.audio; };
+  } catch (e) { }
 
   /* 播一句（可含多段），全程用 u 的 onstart/onend/onerror 回调，朗读台无需改动 */
   function netSpeak(u) {
@@ -168760,20 +169170,41 @@ boot();
   }
   function chapterStarts() { return CHT; }
 
-  function stopSpeak() { try { if (W.speechSynthesis) W.speechSynthesis.cancel(); } catch (e) { } ST._utt = null; }
+  /* 10.290：语音统一交给 CTB_AUDIO（所有权令牌 + 回执校验 + 三路停机）。
+     原实现三处硬伤：
+       ① stopSpeak 只 cancel speechSynthesis，在线语音的 <audio> 照样在响 -> 暂停不停声；
+       ② speakScene 先 cancel 再 speak，同帧被浏览器丢弃，且没有任何回执校验；
+       ③ 失败后 ST.playing 仍是 true，进度条空转 -> "按钮是暂停、其实一声不响"。 */
+  function stopSpeak() {
+    try {
+      if (W.CTB_AUDIO && W.CTB_AUDIO.stop) W.CTB_AUDIO.stop('v278');
+      else if (W.speechSynthesis && W.speechSynthesis.cancel) W.speechSynthesis.cancel();
+    } catch (e) { }
+    ST._utt = null;
+  }
   function speakScene(i) {
     var sc = ST.scenes[i];
     if (!sc) return;
     /* 没有新台词的节拍不打断上一句：保证「一口气」 */
     if (!ST.voice || !S(sc.say)) return;
+    var txt = S(sc.say);
+    if (W.CTB_AUDIO && W.CTB_AUDIO.say) {
+      W.CTB_AUDIO.say(txt, {
+        owner: 'v278',
+        rate: ST.rate,
+        onerror: function (why) {
+          if (!ST.playing || why === 'cancel') return;
+          ST.playing = false;
+          try { paintBtn(); } catch (e) { }
+          toast('语音没能出声（' + why + '），已暂停。可在「🔊 语音自检」里切在线语音。', 'error');
+        }
+      });
+      return;
+    }
     stopSpeak();
-    var u = { text: S(sc.say), rate: ST.rate };
-    var handled = false;
-    try { handled = !!(W.__CTB276_SAY__ && W.__CTB276_SAY__(u)); } catch (e) { handled = false; }
-    if (handled) return;
     try {
       if (W.speechSynthesis && typeof W.SpeechSynthesisUtterance === 'function') {
-        var ut = new W.SpeechSynthesisUtterance(S(sc.say));
+        var ut = new W.SpeechSynthesisUtterance(txt);
         ut.lang = 'zh-CN';
         ut.rate = Math.min(2, ST.rate);
         W.speechSynthesis.speak(ut);
@@ -169012,6 +169443,9 @@ boot();
     if (persist) { try { localStorage.setItem('ctb_v278_mode', ST.mode); } catch (e) { } }
     vBdInit();
     paintMode();
+    /* 10.290：切模式立即重绘，不等下一帧 rAF。
+       暂停状态下切过去，原来要等 rAF 才出画面，看着像"点了没反应"。 */
+    try { render(ST.t); } catch (e) { }
   }
   function paintMode() {
     var a = D.getElementById('v278ModeA'), b = D.getElementById('v278ModeB');
@@ -169507,7 +169941,7 @@ boot();
 
   /* 版本号：老模块每 900ms 写回 10.276，这里持续纠正 */
   setInterval(function () {
-    try { W.__CTB_BUILD__ = '10.287'; W.__APP_BUILD__ = '10.287'; W.__CTB_MENU_VER__ = '10.287'; } catch (e) { }
+    try { W.__CTB_BUILD__ = '10.290'; W.__APP_BUILD__ = '10.290'; W.__CTB_MENU_VER__ = '10.290'; } catch (e) { }
   }, 800);
 
   /* ============ 16. 身份解析：谁被点，就讲谁 ============
@@ -169579,8 +170013,10 @@ boot();
     return { mode: ctbLastMode, store: g.store, idx: g.idx, src: (W.CTB_V278 && W.CTB_V278.mode) ? W.CTB_V278.mode() : '' };
   };
 
-  /* 老接口保留：ctbVideoExplain(题号[, 卷子索引])。找不到就明说，不拿别的题充数。 */
-  var _oldVideo = W.ctbVideoExplain;
+  /* 老接口保留：ctbVideoExplain(题号[, 卷子索引])。找不到就明说，不拿别的题充数。
+     10.292：这里原有的 if (_oldVideo) return _oldVideo.apply(...) 已彻底删除 ——
+     它正是自查报告点名的「最短串题路径」。运行时本就被文件末尾的 ctb290Core 覆盖，
+     留着是颗哑弹：一旦有人重排脚本顺序或再次赋值 ctbVideoExplain，串题立刻复活。 */
   W.ctbVideoExplain = function (qno, itId) {
     var g = W.__ctbSelfGrade || {};
     var store = g.store, idx = g.idx;
@@ -169595,7 +170031,6 @@ boot();
       ctbLastMode = 'board';
       if (W.CTB_V278 && W.CTB_V278.open(w, { mode: 'board' })) return true;
     }
-    if (_oldVideo) return _oldVideo.apply(W, arguments);
     toast('没锁定第 ' + qno + ' 题的题面，先点「✏️ 补题」', 'error');
     return false;
   };
@@ -169606,16 +170041,1998 @@ boot();
       var _bump0 = W.c129Bump;
       W.c129Bump = function () {
         try { _bump0.apply(W, arguments); } catch (e) { }
-        try { W.__CTB_BUILD__ = '10.287'; W.__APP_BUILD__ = '10.287'; } catch (e) { }
+        try { W.__CTB_BUILD__ = '10.290'; W.__APP_BUILD__ = '10.290'; } catch (e) { }
       };
     }
   } catch (e) { }
 
   try {
-    W.__APP_BUILD__ = '10.287';
-    W.__CTB_BUILD__ = '10.287';
-    W.__CTB_MENU_VER__ = '10.287';
+    W.__APP_BUILD__ = '10.290';
+    W.__CTB_BUILD__ = '10.290';
+    W.__CTB_MENU_VER__ = '10.290';
   } catch (e) { }
   try { console.log('[CTB] 10.284 V278 已就绪：全科载体 + 一口气讲完'); } catch (e) { }
 })();
+</script>
+/* ============================================================================
+   CTB 10.290 · 核心重写层（追加在文件最末，整块替换而非叠加补丁）
+   ----------------------------------------------------------------------------
+   为什么要有这一层：
+     10.287 之前，同一件事被 3~5 个模块各写一遍（toast 60+ 份、SUBJ 8 份、
+     aiRecogChat 3 份、ctbExplainAt 3 套入口），后加载的覆盖先加载的。
+     结果就是：串题、静音、锁死、模型链回退，全都只能靠"再打一层"来救。
+     本层把其中四件事彻底重写为**唯一实现**：
+
+       ① CTB_ID      身份层：题卡身份从"数组下标"改成"稳定 id + 相似度闸门"
+       ② CTB_AUDIO   语音层：所有权令牌 + 回执校验 + 统一停机（含在线语音）
+       ③ CTB_STORE2  存储层：图片"先落库、再改指针"，导出带图、可还原
+       ④ CTB_ERR     错误面：全局异常 -> 界面可见（不再只写 console）
+
+     另加两个新组件：CTB_BALL（拍照悬浮球，可拖动 + 记忆位置）、kpTokens（统一分词）。
+
+   约定：本层所有对外接口都挂在 window 上，内部不依赖任何私有变量；
+        所有入口都做能力探测，宿主缺什么就跳过什么，不抛错。
+   ========================================================================== */
+<script id="ctb290Core">
+(function (W, D) {
+  'use strict';
+  if (W.__CTB290__) return;
+  W.__CTB290__ = 1;
+  var BUILD = '10.290';
+
+  /* ---------------- 0. 公共小工具 ---------------- */
+  function S(v) { return v == null ? '' : String(v); }
+  function toast(m, t) {
+    try { if (typeof W.toast === 'function') { W.toast(m, t || ''); return; } } catch (e) { }
+    try { if (typeof W.showToast === 'function') { W.showToast(m, t || ''); return; } } catch (e) { }
+    try { console.log('[CTB290] ' + m); } catch (e) { }
+  }
+  function log() {
+    try {
+      var a = Array.prototype.slice.call(arguments);
+      console.log.apply(console, ['[CTB290]'].concat(a));
+    } catch (e) { }
+  }
+  function esc(s) {
+    return S(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function arrOf(store) {
+    if (store === 'papers') return (W.uploadedPapers = W.uploadedPapers || []);
+    return (W.uploadedPhotos = W.uploadedPhotos || []);
+  }
+
+  /* ==========================================================================
+     ① CTB_ID · 身份层（重写 10.287 的 ctbExplainAt / ctbExplainId / ctbVideoExplain）
+     --------------------------------------------------------------------------
+     病根只有一个：身份用的是"数组下标"。删一张照片 -> splice -> 后面所有卡片的
+     data-idx 全部前移 -> 点 A 讲 B。10.287 加的三层校验都建立在同一个下标上，
+     所以治不了根。
+
+     本实现：
+       · 每张照片/试卷有稳定 id（id / ts / timestamp / 首次分配并缓存的 __sid）
+       · 题卡渲染时写 data-sid；点击时优先读 data-sid，读不到才退回 data-idx
+         并**立刻把 sid 烙回 DOM**，之后无论数组怎么变都不会错位
+       · 播报前做一次"题面锚定"：点中的卡片里必须能找到题干的前若干个 12 字窗口，
+         命中率不足直接拒绝播放并提示补题 —— 宁可讲不出来，也不讲错
+       · 每次打开讲解都写审计日志（UI 题干 / 源题干 / sid / 卡片 id），串题可追
+     ========================================================================== */
+  var ID = (function () {
+    var LOG = [];
+    var STAT = { open: 0, blocked: 0, miss: 0, stamped: 0, last: '' };
+
+    function sidOf(it) {
+      if (!it || typeof it !== 'object') return '';
+      if (it.id != null && it.id !== '') return 'i' + it.id;
+      if (it.ts != null) return 't' + it.ts;
+      if (it.timestamp != null) return 't' + it.timestamp;
+      if (it.__sid) return it.__sid;
+      return '';
+    }
+    /* 老数据可能三样都没有：分配一个会话内稳定的 sid，并写回对象（不落盘，避免撑爆配额） */
+    function ensureSid(it, store, idx) {
+      var s = sidOf(it);
+      if (s) return s;
+      if (!it || typeof it !== 'object') return '';
+      it.__sid = 's' + (store || 'p') + '_' + idx + '_' + (it.timestamp || Date.now());
+      return it.__sid;
+    }
+    function findBySid(store, sid) {
+      var a = arrOf(store), i, k;
+      for (i = 0; i < a.length; i++) {
+        k = sidOf(a[i]);
+        if (k && k === sid) return { it: a[i], idx: i };
+      }
+      return null;
+    }
+    function findByLegacyIdx(store, idx) {
+      var a = arrOf(store), i = Number(idx);
+      if (!(i >= 0) || i >= a.length) return null;
+      return { it: a[i], idx: i };
+    }
+
+    /* ---- 题面锚定：卡片里能找到题干的前 N 个 12 字窗口中的多少 ---- */
+    function norm(s) {
+      return S(s)
+        .replace(/[\s\u3000]+/g, '')
+        .replace(/[，。、；：？！“”‘’（）《》【】,.;:?!"'()\[\]{}<>·\-—_…~`]/g, '')
+        .toLowerCase();
+    }
+    function anchorRatio(cardText, question) {
+      var q = norm(question), c = norm(cardText);
+      if (!q) return 1;
+      if (!c) return 0;
+      if (q.length <= 12) return c.indexOf(q) >= 0 ? 1 : 0;
+      var step = Math.max(1, Math.floor((q.length - 11) / 12));
+      var total = 0, hit = 0, i;
+      for (i = 0; i + 12 <= q.length; i += step) {
+        total++;
+        if (c.indexOf(q.substr(i, 12)) >= 0) hit++;
+      }
+      return total ? hit / total : 0;
+    }
+    function cardTextOf(el) {
+      var n = el, i, t;
+      for (i = 0; n && n.nodeType === 1 && i < 7; i++, n = n.parentNode) {
+        t = S(n.innerText || n.textContent || '');
+        if (t.length >= 12) return { text: t, node: n };
+        if (t.length > 6000) break;
+      }
+      return { text: '', node: null };
+    }
+    function anchorOk(el, question) {
+      var ct = cardTextOf(el);
+      if (!ct.text) return { ok: true, ratio: -1, why: 'noText' };  /* 卡片没文本，无法判 → 放行但记账 */
+      var r = anchorRatio(ct.text, question);
+      return { ok: r >= 0.34, ratio: +r.toFixed(2), why: r >= 0.34 ? 'hit' : 'anchor' };
+    }
+
+    /* ---- DOM 盖章：给所有带 data-store/data-idx 的卡片补 data-sid ---- */
+    function stamp(root) {
+      var n = 0;
+      try {
+        var list = (root || D).querySelectorAll('[data-store][data-idx]:not([data-sid])');
+        for (var i = 0; i < list.length; i++) {
+          var el = list[i];
+          var store = el.getAttribute('data-store');
+          var idx = el.getAttribute('data-idx');
+          var hit = findByLegacyIdx(store, idx);
+          if (!hit) continue;
+          var sid = ensureSid(hit.it, store, hit.idx);
+          if (!sid) continue;
+          el.setAttribute('data-sid', sid);
+          n++;
+        }
+      } catch (e) { }
+      STAT.stamped += n;
+      return n;
+    }
+
+    /* ---- 从点击元素往上找身份 ---- */
+    function resolve(el) {
+      var n = el, i, store = '', sid = '', idx = null, holder = null;
+      for (i = 0; n && n.nodeType === 1 && i < 9; i++, n = n.parentNode) {
+        if (n.getAttribute) {
+          var s1 = n.getAttribute('data-sid');
+          if (s1) { store = n.getAttribute('data-store') || store; sid = s1; holder = n; break; }
+          if (!store && n.getAttribute('data-store') != null) {
+            store = n.getAttribute('data-store');
+            idx = n.getAttribute('data-idx');
+            holder = n;
+          }
+        }
+      }
+      if (!store) store = 'photos';
+      /* 只有 idx 时：先换成 sid，再烙回 DOM，从此不再依赖下标 */
+      if (!sid && idx != null) {
+        var hit = findByLegacyIdx(store, idx);
+        if (hit) {
+          sid = ensureSid(hit.it, store, hit.idx);
+          if (holder && sid) { try { holder.setAttribute('data-sid', sid); } catch (e) { } }
+        }
+      }
+      return { store: store, sid: sid, idx: idx, holder: holder };
+    }
+
+    function qIn(it, no) {
+      var qs = (it && it.qs) || [], i;
+      for (i = 0; i < qs.length; i++) if (qs[i] && Number(qs[i].no) === Number(no)) return qs[i];
+      return null;
+    }
+    function pack(it, q, no) {
+      if (!it || !q) return null;
+      var stem = S(q.stem || q.text || '');
+      if (!stem) return null;
+      return {
+        __no: Number(no),
+        __src: '第 ' + no + ' 题' + (it.title ? ' · ' + it.title : ''),
+        __sid: sidOf(it),
+        subject: S(q.subject || it.subject || ''),
+        knowledge: S(q.kp || ''),
+        topic: S(q.kp || ''),
+        question: stem,
+        stem: stem,
+        options: (q.options && q.options.length) ? q.options : null,
+        correctAnswer: S(q.stdAns || q.ans || q.correctAnswer || ''),
+        myAnswer: S(q.my || q.myAnswer || ''),
+        analysis: S(q.analysis || q.comment || '')
+      };
+    }
+
+    function audit(rec) {
+      try {
+        LOG.push(rec);
+        if (LOG.length > 60) LOG.shift();
+        STAT.last = rec.why;
+        console.log('[CTB290·ID] ' + rec.why + ' | sid=' + rec.sid + ' | no=' + rec.no
+          + ' | ratio=' + rec.ratio + '\n  UI : ' + S(rec.uiStem).slice(0, 60)
+          + '\n  SRC: ' + S(rec.srcStem).slice(0, 60));
+      } catch (e) { }
+    }
+
+    /* ---- 对外：按卡片打开 ---- */
+    function explainAt(mode, el, no, store, sidIn) {
+      try {
+        var m = (mode === 'anim') ? 'anim' : 'board';
+        var r = (store && sidIn != null && sidIn !== '')
+          ? { store: store, sid: String(sidIn), idx: null, holder: el }
+          : resolve(el);
+
+        /* 兼容老调用：第三/四参传的是下标数字 */
+        if (!r.sid && store && sidIn != null && !isNaN(Number(sidIn))) {
+          var legacy = findByLegacyIdx(store, sidIn);
+          if (legacy) r.sid = ensureSid(legacy.it, store, legacy.idx);
+        }
+
+        var hit = r.sid ? findBySid(r.store, r.sid) : null;
+        if (!hit) {
+          STAT.miss++;
+          audit({ why: 'noItem', sid: r.sid, no: no, ratio: -1, uiStem: '', srcStem: '' });
+          toast(r.sid ? '这张照片/试卷已被删除，请从列表重新打开' : '没定位到这份卷子，请重新进入批改结果', 'error');
+          return false;
+        }
+        var q = qIn(hit.it, no);
+        if (!q) {
+          STAT.miss++;
+          audit({ why: 'noQuestion', sid: r.sid, no: no, ratio: -1, uiStem: '', srcStem: '' });
+          toast('没锁定第 ' + no + ' 题的题面，请点「✏️ 补题」补一下', 'error');
+          return false;
+        }
+        var w = pack(hit.it, q, no);
+        if (!w) {
+          STAT.miss++;
+          toast('第 ' + no + ' 题没有题面，请点「✏️ 补题」', 'error');
+          return false;
+        }
+
+        /* 题面锚定：卡片上找不到这句题，就绝不播 */
+        var an = anchorOk(el, w.question);
+        if (!an.ok) {
+          STAT.blocked++;
+          audit({ why: 'blocked:' + an.why, sid: r.sid, no: no, ratio: an.ratio, uiStem: '', srcStem: w.question });
+          toast('这道题的题面和卡片对不上（相似度 ' + Math.round(an.ratio * 100) + '%），已阻止播放。请点「✏️ 补题」重新识别。', 'error');
+          return false;
+        }
+
+        /* 切题先停语音，避免两句叠在一起 */
+        try { if (W.CTB_AUDIO) W.CTB_AUDIO.stop('v278'); } catch (e) { }
+
+        STAT.open++;
+        audit({ why: 'ok:' + an.why, sid: r.sid, no: no, ratio: an.ratio, uiStem: '', srcStem: w.question });
+
+        var ok = !!(W.CTB_V278 && typeof W.CTB_V278.open === 'function' && W.CTB_V278.open(w, { mode: m }));
+        if (!ok) toast('讲解面板打不开，请重试', 'error');
+        return ok;
+      } catch (e) {
+        toast('讲解打开失败：' + ((e && e.message) || e), 'error');
+        return false;
+      }
+    }
+
+    /* ---- 对外：按错题记录 id 打开（最稳的一条路） ---- */
+    function explainId(mode, id) {
+      try {
+        var rec = findRecord(id);
+        if (!rec) return _origExplainId ? _origExplainId(mode, id) : (toast('没找到这条错题', 'error'), false);
+        var w = {
+          __no: Number(rec.no || 0),
+          __src: '错题记录 #' + id,
+          __sid: 'r' + id,
+          subject: S(rec.subject),
+          knowledge: S(rec.kp || rec.knowledge || ''),
+          topic: S(rec.kp || rec.knowledge || ''),
+          question: S(rec.stem || rec.question || rec.text || ''),
+          stem: S(rec.stem || rec.question || rec.text || ''),
+          options: (rec.options && rec.options.length) ? rec.options : null,
+          correctAnswer: S(rec.stdAns || rec.answer || rec.correctAnswer || ''),
+          myAnswer: S(rec.my || rec.myAnswer || ''),
+          analysis: S(rec.analysis || rec.comment || rec.explain || '')
+        };
+        if (!w.question) { toast('这条错题没有题面', 'error'); return false; }
+        try { if (W.CTB_AUDIO) W.CTB_AUDIO.stop('v278'); } catch (e) { }
+        var ok = !!(W.CTB_V278 && W.CTB_V278.open(w, { mode: mode === 'anim' ? 'anim' : 'board' }));
+        if (!ok) toast('讲解面板打不开，请重试', 'error');
+        return ok;
+      } catch (e) { toast('讲解打开失败：' + ((e && e.message) || e), 'error'); return false; }
+    }
+    function findRecord(id) {
+      var pools = ['wrongs', 'wrongBook', 'CTB_WRONGS'];
+      for (var p = 0; p < pools.length; p++) {
+        var a = W[pools[p]];
+        if (!a || !a.length) continue;
+        for (var i = 0; i < a.length; i++) {
+          if (a[i] && String(a[i].id) === String(id)) return a[i];
+        }
+      }
+      return null;
+    }
+
+    /* ---- 对外：老接口 ctbVideoExplain(题号[, 记录id]) ----
+       10.290 去掉了"取不到就退回老实现"的兜底：那正是串题的最后一扇门。 */
+    function videoExplain(qno, itId) {
+      try {
+        var g = W.__ctbSelfGrade || {};
+        var store = g.store || 'photos', sid = '';
+        if (itId != null) {
+          var arr = arrOf(store), i;
+          for (i = 0; i < arr.length; i++) {
+            if (String(arr[i] && arr[i].id) === String(itId)) { sid = sidOf(arr[i]); break; }
+          }
+        }
+        if (!sid) {
+          var h = findByLegacyIdx(store, g.idx);
+          if (h) sid = ensureSid(h.it, store, h.idx);
+        }
+        if (!sid) { toast('没定位到这份卷子，请重新进入批改结果', 'error'); return false; }
+        return explainAt('board', null, qno, store, sid);
+      } catch (e) { toast('讲解打开失败：' + ((e && e.message) || e), 'error'); return false; }
+    }
+
+    return {
+      sidOf: sidOf, ensureSid: ensureSid, stamp: stamp, resolve: resolve,
+      explainAt: explainAt, explainId: explainId, videoExplain: videoExplain,
+      anchorRatio: anchorRatio, anchorOk: anchorOk,
+      stat: function () { return { open: STAT.open, blocked: STAT.blocked, miss: STAT.miss, stamped: STAT.stamped, last: STAT.last, log: LOG.slice(-12) }; }
+    };
+  })();
+
+  var _origExplainId = W.ctbExplainId;
+  W.ctbExplainAt = function (mode, el, no, store, sid) { return ID.explainAt(mode, el, no, store, sid); };
+  W.ctbExplainId = function (mode, id) { return ID.explainId(mode, id); };
+  W.ctbVideoExplain = function (qno, itId) { return ID.videoExplain(qno, itId); };
+  W.CTB_ID = ID;
+
+  /* ==========================================================================
+     ② CTB_AUDIO · 语音层（重写"谁能出声、什么时候停"）
+     --------------------------------------------------------------------------
+     10.287 的三条病：
+       a) 老模块 10.246 的静音闸每 280ms 无脑 cancel，把新面板的声音掐掉；
+       b) speakScene 先 cancel 再 speak，同帧竞态 + 没有任何回执校验；
+       c) 暂停只 cancel speechSynthesis，完全不管在线语音的 <audio>。
+     本实现用"所有权令牌"取代全局 cancel：
+       · 谁 say() 谁持有所有权；stop(owner) 只有持有者自己能停；
+       · 每次播报都校验 onstart，900ms 没出声自动重送一次，仍失败才降级/报错；
+       · stop 同时管 speechSynthesis、在线语音、原生桥三路。
+     ========================================================================== */
+  var AUDIO = (function () {
+    var A = { owner: '', tok: 0, utt: null, wd: 0, fails: 0, lastWhy: '', last: { t: '', at: 0 }, speaking: false };
+
+    function stopAll() {
+      A.tok++;
+      if (A.wd) { try { clearTimeout(A.wd); } catch (e) { } A.wd = 0; }
+      try { if (W.speechSynthesis && W.speechSynthesis.cancel) W.speechSynthesis.cancel(); } catch (e) { }
+      try { if (W.__CTB276_STOP__) W.__CTB276_STOP__(); } catch (e) { }
+      A.utt = null; A.speaking = false;
+    }
+    /* owner 为空 = 强制全停；否则只有持有者能停 */
+    function stop(owner) {
+      if (owner && A.owner && A.owner !== owner) return false;
+      stopAll();
+      A.owner = '';
+      return true;
+    }
+    function holds(owner) { return !!(A.owner && A.owner !== owner); }
+
+    function say(text, opt) {
+      opt = opt || {};
+      text = S(text).replace(/^\s+|\s+$/g, '');
+      if (!text) return false;
+      var now = Date.now();
+      if (A.last.t === text && now - A.last.at < 1200) return true;   /* 同一句 1.2s 内不重念 */
+      A.last = { t: text, at: now };
+
+      var owner = opt.owner || 'core';
+      stopAll();
+      var tok = A.tok;
+      A.owner = owner;
+      A.speaking = true;
+      var rate = (opt.rate > 0) ? Math.min(2, opt.rate) : 1;
+      var net = false;
+      try { net = !!(W.__CTB276_ACTIVE__ && W.__CTB276_ACTIVE__()); } catch (e) { }
+
+      /* ① 已判定走在线通道：直接交给 10.276，它自带 4.5s 换源看门狗 */
+      if (net && typeof W.__CTB276_SAY__ === 'function') {
+        var ok = false;
+        try {
+          ok = !!W.__CTB276_SAY__({
+            text: text, rate: rate,
+            onstart: function () { try { opt.onstart && opt.onstart(); } catch (e) { } },
+            onend: function () { A.speaking = false; try { opt.onend && opt.onend(); } catch (e) { } },
+            onerror: function (ev) { fail(S(ev && ev.error) || 'net'); }
+          });
+        } catch (e) { ok = false; }
+        if (ok) return true;
+      }
+
+      var tries = 0;
+      function devSay() {
+        if (tok !== A.tok) return;
+        var sp = W.speechSynthesis, U = W.SpeechSynthesisUtterance;
+        if (!sp || typeof sp.speak !== 'function' || !U) { fail('no-synth'); return; }
+        var u;
+        try { u = new U(text); } catch (e) { fail('ctor'); return; }
+        u.lang = 'zh-CN';
+        u.rate = rate;
+        var started = false;
+        u.onstart = function () { started = true; A.speaking = true; try { opt.onstart && opt.onstart(); } catch (e) { } };
+        u.onend = function () { A.speaking = false; try { opt.onend && opt.onend(); } catch (e) { } };
+        u.onerror = function (ev) {
+          var er = S(ev && ev.error);
+          if (/cancel|interrupt|aborted/i.test(er)) return;   /* 自己停的不算错 */
+          fail(er || 'error');
+        };
+        try { sp.speak(u); } catch (e) { fail('speak-throw'); return; }
+        A.utt = u;
+        if (A.wd) { try { clearTimeout(A.wd); } catch (e) { } }
+        A.wd = setTimeout(function () {
+          if (tok !== A.tok || started) return;
+          tries++;
+          if (tries <= 1) {
+            /* 第一次没出声：多半是 cancel+speak 同帧被丢，清干净重送一次 */
+            try { sp.cancel(); } catch (e) { }
+            devSay();
+          } else {
+            fail('silent');
+          }
+        }, 900);
+      }
+
+      function fail(why) {
+        if (tok !== A.tok) return;
+        if (A.wd) { try { clearTimeout(A.wd); } catch (e) { } A.wd = 0; }
+        A.fails++; A.lastWhy = why; A.speaking = false;
+        log('语音失败：' + why + '（累计 ' + A.fails + '）');
+        /* 设备语音连挂两次 -> 切在线通道再试一次 */
+        if (!net && A.fails <= 2 && typeof W.__CTB276_SWITCH__ === 'function') {
+          var sw = false;
+          try { sw = !!W.__CTB276_SWITCH__(); } catch (e) { }
+          if (sw && typeof W.__CTB276_SAY__ === 'function') {
+            try {
+              if (W.__CTB276_SAY__({ text: text, rate: rate })) { A.owner = owner; return; }
+            } catch (e) { }
+          }
+        }
+        try { opt.onerror && opt.onerror(why); } catch (e) { }
+      }
+
+      devSay();
+      return true;
+    }
+
+    return {
+      say: say, stop: stop, stopAll: stopAll, holds: holds,
+      owner: function () { return A.owner; },
+      speaking: function () { return !!A.speaking; },
+      stat: function () { return { owner: A.owner, speaking: A.speaking, fails: A.fails, lastWhy: A.lastWhy }; }
+    };
+  })();
+  W.CTB_AUDIO = AUDIO;
+
+  /* ==========================================================================
+     ③ CTB_STORE2 · 存储层（重写图片搬迁 / 导出 / 还原）
+     --------------------------------------------------------------------------
+     10.287 的 stripBigFields 是"先把指针改成 __idb:xxx，再异步写 IDB"。
+     IDB 一失败，原图已经被覆盖 —— 图片必然变占位符，且不可逆。
+     本实现反过来：**IDB 写成功之后才改指针**，失败就原样保留 base64。
+     ========================================================================== */
+  var STORE = (function () {
+    var DB = 'wrongBookDB', ST = 'blobs', dbP = null, dbOk = false;
+    function openDB() {
+      if (dbP) return dbP;
+      dbP = new Promise(function (res, rej) {
+        if (!W.indexedDB) { rej(new Error('no-idb')); return; }
+        var r;
+        try { r = W.indexedDB.open(DB, 1); } catch (e) { rej(e); return; }
+        r.onupgradeneeded = function () { try { r.result.createObjectStore(ST); } catch (e) { } };
+        r.onsuccess = function () { dbOk = true; res(r.result); };
+        r.onerror = function () { rej(r.error || new Error('idb-error')); };
+        r.onblocked = function () { rej(new Error('idb-blocked')); };
+      });
+      dbP['catch'](function () { dbP = null; });
+      return dbP;
+    }
+    function dbSet(k, v) {
+      if (W.STORE34 && W.STORE34.dbSet) return W.STORE34.dbSet(k, v);
+      return openDB().then(function (db) {
+        return new Promise(function (res, rej) {
+          try {
+            var tx = db.transaction(ST, 'readwrite');
+            tx.objectStore(ST).put(v, k);
+            tx.oncomplete = function () { res(1); };
+            tx.onerror = function () { rej(tx.error); };
+            tx.onabort = function () { rej(tx.error); };
+          } catch (e) { rej(e); }
+        });
+      });
+    }
+    function dbGet(k) {
+      if (W.STORE34 && W.STORE34.dbGet) return W.STORE34.dbGet(k);
+      return openDB().then(function (db) {
+        return new Promise(function (res, rej) {
+          try {
+            var tx = db.transaction(ST, 'readonly');
+            var rq = tx.objectStore(ST).get(k);
+            rq.onsuccess = function () { res(rq.result); };
+            rq.onerror = function () { rej(rq.error); };
+          } catch (e) { rej(e); }
+        });
+      });
+    }
+    try { openDB()['catch'](function () { }); } catch (e) { }
+
+    /* ---- 存储自检：区分"能存 / 满了 / 无痕模式 / 被禁用" ---- */
+    function probe() {
+      var r = { ls: false, write: false, idb: dbOk, mode: 'unknown', used: 0, quota: 5 * 1024 * 1024 };
+      try { r.ls = !!W.localStorage; } catch (e) { r.ls = false; }
+      if (!r.ls) { r.mode = 'disabled'; return r; }
+      try {
+        var k = '__ctb290_probe__';
+        W.localStorage.setItem(k, '1');
+        W.localStorage.removeItem(k);
+        r.write = true; r.mode = 'ok';
+      } catch (e) {
+        var msg = S((e && e.name) + ' ' + (e && e.message));
+        r.write = false;
+        r.mode = /quota|exceed/i.test(msg) ? 'quota-or-private' : 'blocked';
+      }
+      try {
+        var n = 0;
+        for (var i = 0; i < W.localStorage.length; i++) {
+          var kk = W.localStorage.key(i) || '';
+          n += (kk.length + (W.localStorage.getItem(kk) || '').length) * 2;
+        }
+        r.used = n;
+      } catch (e) { }
+      return r;
+    }
+    function warnIfBad() {
+      var r = probe();
+      if (r.mode === 'disabled' || r.mode === 'blocked' || r.mode === 'quota-or-private') {
+        toast('⚠️ 浏览器禁用了本地存储（或处于无痕模式）：本次数据关闭页面即丢失，请先「导出备份」。', 'error');
+      }
+      return r;
+    }
+
+    /* ---- 事务式搬图：先落库，全部成功后才改指针 ---- */
+    var FIELDS = ['dataUrl', 'data', 'url', 'thumb', 'img', 'imgSrc', 'figure', 'pic'];
+    function liftValue(json) {
+      var arr;
+      try { arr = JSON.parse(json); } catch (e) { return Promise.resolve(null); }
+      if (!arr || !arr.length || typeof arr[0] !== 'object') return Promise.resolve(null);
+      var moves = [], i, f;
+      for (i = 0; i < arr.length; i++) {
+        var it = arr[i];
+        if (!it || typeof it !== 'object') continue;
+        for (f = 0; f < FIELDS.length; f++) {
+          var val = it[FIELDS[f]];
+          if (typeof val !== 'string' || val.length < 4096) continue;
+          if (val.slice(0, 5) !== 'data:') continue;
+          if (val.indexOf('__idb:') === 0) continue;
+          var key = it.__imgKey || ('img_' + (it.id || it.ts || it.timestamp || 'x') + '_' + i + '_' + f);
+          moves.push({ it: it, field: FIELDS[f], key: key, data: val });
+        }
+      }
+      if (!moves.length) return Promise.resolve(null);
+      /* 关键顺序：先全部写进 IDB */
+      return Promise.all(moves.map(function (mv) {
+        return dbSet(mv.key, mv.data).then(function () { return dbSet('bak:' + mv.key, mv.data); })
+          .then(function () { return true; }).catch(function () { return false; });
+      })).then(function (oks) {
+        var done = [], i2;
+        for (i2 = 0; i2 < moves.length; i2++) {
+          if (!oks[i2]) continue;               /* 没写成功的，指针一律不动 */
+          moves[i2].it.__imgKey = moves[i2].key;
+          moves[i2].it[moves[i2].field] = '__idb:' + moves[i2].key;
+          done.push(moves[i2].key);
+        }
+        if (!done.length) return null;
+        return { json: JSON.stringify(arr), moved: done.length, failed: moves.length - done.length };
+      });
+    }
+
+    var lifting = false, liftAgain = false;
+    function liftKeys(keys) {
+      if (lifting) { liftAgain = true; return Promise.resolve({ moved: 0, skipped: 1 }); }
+      lifting = true;
+      var total = { moved: 0, failed: 0 };
+      var chain = Promise.resolve();
+      (keys || ['uploadedPhotos', 'uploadedPapers']).forEach(function (k) {
+        chain = chain.then(function () {
+          var v = null;
+          try { v = W.localStorage.getItem(k); } catch (e) { }
+          if (!v || v.length < 64 * 1024) return;
+          return liftValue(v).then(function (r) {
+            if (!r) return;
+            try { W.localStorage.setItem(k, r.json); } catch (e) { total.failed += r.moved; return; }
+            total.moved += r.moved; total.failed += r.failed;
+          });
+        })['catch'](function () { });
+      });
+      return chain.then(function () {
+        lifting = false;
+        if (liftAgain) { liftAgain = false; return liftKeys(keys); }
+        return total;
+      });
+    }
+    /* 配额失败时调：异步搬图，搬完再写回，全程不动用户数据 */
+    function liftSoon() {
+      if (liftSoon._t) return;
+      liftSoon._t = setTimeout(function () {
+        liftSoon._t = 0;
+        liftKeys().then(function (r) {
+          if (r && r.moved) {
+            toast('本地空间已满，' + r.moved + ' 张图片已搬到本地数据库（原图仍在，未删除）', 'success');
+            try { if (W.STORE34) W.STORE34.report(); } catch (e) { }
+          }
+        });
+      }, 120);
+    }
+
+    /* ---- 导出：localStorage + IDB 图片，打成 zip ---- */
+    function collect() {
+      var out = { _type: 'smartWrongBookBackup', _ver: 2, _build: BUILD, _ts: Date.now(), localStorage: {}, images: {} };
+      var LS = W.localStorage;
+      for (var i = 0; i < LS.length; i++) {
+        var k = LS.key(i);
+        try { out.localStorage[k] = LS.getItem(k); } catch (e) { }
+      }
+      return out;
+    }
+    function refKeys(dump) {
+      var s = '', seen = {}, list = [], k;
+      for (k in dump.localStorage) s += dump.localStorage[k] || '';
+      var re = /__idb:([A-Za-z0-9_\-:.]{1,120})/g, m;
+      while ((m = re.exec(s))) { if (!seen[m[1]]) { seen[m[1]] = 1; list.push(m[1]); } }
+      return list;
+    }
+    function u8FromB64(b64) {
+      var bin = atob(b64), u8 = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      return u8;
+    }
+    function dl(blob, name) {
+      try {
+        var a = D.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        D.body.appendChild(a); a.click();
+        setTimeout(function () { try { a.remove(); URL.revokeObjectURL(a.href); } catch (e) { } }, 1200);
+        return true;
+      } catch (e) { return false; }
+    }
+    function stampName(ext) {
+      var d = new Date();
+      function p(n) { return (n < 10 ? '0' : '') + n; }
+      return '错题本备份_' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes()) + '.' + ext;
+    }
+    function exportAll() {
+      var dump = collect();
+      var keys = refKeys(dump);
+      return Promise.all(keys.map(function (k) {
+        return dbGet(k).then(function (v) { return { k: k, v: v }; })['catch'](function () { return { k: k, v: null }; });
+      })).then(function (pairs) {
+        var miss = [];
+        pairs.forEach(function (p) { if (p.v) dump.images[p.k] = p.v; else miss.push(p.k); });
+        dump._missing = miss;
+        var json = JSON.stringify(dump);
+        var F = W.fflate;
+        if (!F || !F.zipSync || !F.strToU8) {
+          /* 没有 fflate 就退回纯 JSON（至少错题与设置能救回来） */
+          dl(new Blob([json], { type: 'application/json' }), stampName('json'));
+          toast('已导出 JSON（本环境无压缩库，图片未包含）', miss.length ? 'error' : 'success');
+          return { ok: true, images: 0, missing: miss.length };
+        }
+        var files = {};
+        files['data.json'] = F.strToU8(json);
+        files['README.txt'] = F.strToU8(
+          '智能错题本备份包\n'
+          + '导出时间：' + new Date().toLocaleString('zh-CN') + '\n'
+          + '版本：' + BUILD + '\n'
+          + '图片：' + Object.keys(dump.images).length + ' 张（images/ 目录，文件名为内部键）\n'
+          + '还原：在本应用里点「导入备份」，选这个 zip 即可。\n'
+        );
+        for (var k in dump.images) {
+          var m = /^data:([^;]+);base64,([\s\S]*)$/.exec(dump.images[k]);
+          if (!m) continue;
+          var ext = /png/i.test(m[1]) ? 'png' : (/webp/i.test(m[1]) ? 'webp' : 'jpg');
+          try { files['images/' + k.replace(/[^\w.\-]/g, '_') + '.' + ext] = u8FromB64(m[2]); } catch (e) { }
+        }
+        var z;
+        try { z = F.zipSync(files, { level: 6 }); } catch (e) { z = null; }
+        if (!z) {
+          dl(new Blob([json], { type: 'application/json' }), stampName('json'));
+          toast('压缩失败，已改导出 JSON（不含图片）', 'error');
+          return { ok: true, images: 0, missing: miss.length };
+        }
+        dl(new Blob([z], { type: 'application/zip' }), stampName('zip'));
+        toast('已导出：错题 + 设置 + ' + Object.keys(dump.images).length + ' 张图片'
+          + (miss.length ? ('（' + miss.length + ' 张原图已丢失）') : ''), miss.length ? 'error' : 'success');
+        return { ok: true, images: Object.keys(dump.images).length, missing: miss.length };
+      });
+    }
+
+    /* ---- 导入：zip 或 json，写完重载 ---- */
+    function importFile(file) {
+      if (!file) return Promise.resolve({ ok: false, why: 'no-file' });
+      var isZip = /\.zip$/i.test(file.name) || /zip/i.test(file.type);
+      return readFile(file, isZip ? 'buffer' : 'text').then(function (buf) {
+        var dump = null;
+        if (isZip) {
+          var F = W.fflate;
+          if (!F || !F.unzipSync) throw new Error('本环境没有解压库，无法导入 zip');
+          var z = F.unzipSync(new Uint8Array(buf));
+          var txt = z['data.json'] ? F.strFromU8(z['data.json']) : '';
+          if (!txt) throw new Error('备份包里没有 data.json');
+          dump = JSON.parse(txt);
+          dump.__files = z;
+        } else {
+          dump = JSON.parse(buf);
+        }
+        if (!dump || dump._type !== 'smartWrongBookBackup' || !dump.localStorage) {
+          throw new Error('这不是本应用的备份文件');
+        }
+        var nImg = dump.images ? Object.keys(dump.images).length : 0;
+        var okAll = W.confirm(
+          '即将导入备份：\n'
+          + '· 本地键 ' + Object.keys(dump.localStorage).length + ' 项\n'
+          + '· 图片 ' + nImg + ' 张\n'
+          + '· 备份时间 ' + (dump._ts ? new Date(dump._ts).toLocaleString('zh-CN') : '未知') + '\n\n'
+          + '导入会覆盖当前设备上的同名数据，确定继续？'
+        );
+        if (!okAll) return { ok: false, why: 'cancel' };
+
+        /* ① 先写图片（失败的记下来，但不阻断） */
+        var jobs = [], badImg = 0;
+        var imgs = dump.images || {};
+        for (var k in imgs) {
+          (function (key, val) {
+            jobs.push(dbSet(key, val).then(function () { return dbSet('bak:' + key, val); })
+              .then(function () { })['catch'](function () { badImg++; }));
+          })(k, imgs[k]);
+        }
+        return Promise.all(jobs).then(function () {
+          /* ② 再写 localStorage：先删后写，给写入腾出空间 */
+          var LS = W.localStorage, wrote = 0, fail = 0;
+          for (var key in dump.localStorage) {
+            try {
+              LS.removeItem(key);
+              LS.setItem(key, dump.localStorage[key]);
+              wrote++;
+            } catch (e) { fail++; }
+          }
+          /* ③ 关键：内存里的数组也要同步，否则任何一个"自动保存"都会用旧数组把刚导入的覆盖掉 */
+          try {
+            if (dump.localStorage.uploadedPhotos) W.uploadedPhotos = JSON.parse(dump.localStorage.uploadedPhotos) || [];
+            if (dump.localStorage.uploadedPapers) W.uploadedPapers = JSON.parse(dump.localStorage.uploadedPapers) || [];
+            if (dump.localStorage.wrongs) W.wrongs = JSON.parse(dump.localStorage.wrongs) || [];
+          } catch (e) { }
+          toast('导入完成：' + wrote + ' 项数据、' + (nImg - badImg) + ' 张图片'
+            + (fail ? ('，' + fail + ' 项写入失败（空间不足）') : '') + '，正在重载…', fail ? 'error' : 'success');
+          /* 立刻重载：留给"自动保存"的时间越短，被覆盖的机会越小 */
+          setTimeout(function () { try { W.location.reload(); } catch (e) { } }, 200);
+          return { ok: true, wrote: wrote, fail: fail, images: nImg - badImg };
+        });
+      })['catch'](function (e) {
+        toast('导入失败：' + ((e && e.message) || e), 'error');
+        return { ok: false, why: (e && e.message) || 'error' };
+      });
+    }
+    function readFile(file, as) {
+      return new Promise(function (res, rej) {
+        var fr = new FileReader();
+        fr.onerror = function () { rej(new Error('文件读取失败')); };
+        fr.onabort = function () { rej(new Error('读取被中断')); };
+        fr.onload = function () { res(fr.result); };
+        if (as === 'buffer') fr.readAsArrayBuffer(file); else fr.readAsText(file);
+      });
+    }
+
+    /* ---- 图片体检 / 修复：__idb: 指针找不到实体时，从 bak: 恢复，再不行标灰 ---- */
+    function scanImages() {
+      var LS = W.localStorage, out = { total: 0, ok: 0, restorable: [], dead: [] };
+      var keys = ['uploadedPhotos', 'uploadedPapers', 'wrongs'];
+      var jobs = [];
+      keys.forEach(function (k) {
+        var v = null;
+        try { v = LS.getItem(k); } catch (e) { }
+        if (!v) return;
+        var re = /__idb:([A-Za-z0-9_\-:.]{1,120})/g, m;
+        while ((m = re.exec(v))) {
+          out.total++;
+          (function (key) {
+            jobs.push(dbGet(key).then(function (val) {
+              if (val) { out.ok++; return; }
+              return dbGet('bak:' + key).then(function (bak) {
+                if (bak) { out.restorable.push(key); return; }
+                out.dead.push(key);
+              })['catch'](function () { out.dead.push(key); });
+            })['catch'](function () { out.dead.push(key); }));
+          })(m[1]);
+        }
+      });
+      return Promise.all(jobs).then(function () { return out; });
+    }
+    function repairImages() {
+      return scanImages().then(function (r) {
+        if (!r.restorable.length && !r.dead.length) {
+          toast('图片检查完成：' + r.total + ' 张全部正常', 'success');
+          return r;
+        }
+        var chain = Promise.resolve(), fixed = 0;
+        r.restorable.forEach(function (k) {
+          chain = chain.then(function () {
+            return dbGet('bak:' + k).then(function (v) {
+              if (!v) return;
+              return dbSet(k, v).then(function () { fixed++; });
+            })['catch'](function () { });
+          });
+        });
+        return chain.then(function () {
+          toast('图片修复：' + fixed + ' 张已恢复'
+            + (r.dead.length ? ('，' + r.dead.length + ' 张原图已彻底丢失（会显示灰色占位）') : ''),
+            r.dead.length ? 'error' : 'success');
+          return { fixed: fixed, dead: r.dead.length, total: r.total };
+        });
+      });
+    }
+
+    return {
+      probe: probe, warnIfBad: warnIfBad, liftValue: liftValue, liftKeys: liftKeys, liftSoon: liftSoon,
+      exportAll: exportAll, importFile: importFile, scanImages: scanImages, repairImages: repairImages,
+      dbGet: dbGet, dbSet: dbSet, stat: function () { return { idb: dbOk, lifting: lifting }; }
+    };
+  })();
+  W.CTB_STORE2 = STORE;
+
+  /* 导出入口整体接管：原来的 exportBackup 只导 localStorage，图片全丢 */
+  W.exportBackup = function () { STORE.exportAll(); return true; };
+  W.importBackup = function () { pickImport(); };
+
+  /* 存储面板里补两个入口：导入备份 / 修复图片。
+     原来只有「导出备份」，导出来的东西没有任何地方能导回去 —— 备份等于摆设。 */
+  function injectStoreBtns() {
+    try {
+      var bak = D.getElementById('ctbStoreBak');
+      if (!bak || D.getElementById('ctb290Imp')) return;
+      var row = bak.parentNode;
+      function mk(id, txt, fn) {
+        var b = D.createElement('button');
+        b.id = id;
+        b.textContent = txt;
+        b.style.cssText = 'flex:1;border:0;border-radius:11px;padding:11px;font-size:12.5px;color:#5a6b7c;background:#f2f5f9;cursor:pointer';
+        b.onclick = fn;
+        row.appendChild(b);
+        return b;
+      }
+      mk('ctb290Imp', '导入备份', function () { pickImport(); });
+      mk('ctb290Fix', '修复图片', function () {
+        var me = this;
+        me.disabled = true; me.textContent = '检查中…';
+        STORE.repairImages().then(function () {
+          me.disabled = false; me.textContent = '修复图片';
+        });
+      });
+    } catch (e) { }
+  }
+  (function hookStorePanel() {
+    var f = W.openStorePanel;
+    if (typeof f !== 'function' || f.__ctb290) return;
+    var w = function () {
+      var r = f.apply(W, arguments);
+      setTimeout(injectStoreBtns, 40);
+      return r;
+    };
+    w.__ctb290 = 1;
+    W.openStorePanel = w;
+  })();
+
+  function pickImport() {
+    var f = D.getElementById('ctb290ImportFile');
+    if (!f) {
+      f = D.createElement('input');
+      f.type = 'file';
+      f.id = 'ctb290ImportFile';
+      f.accept = '.zip,.json,application/zip,application/json';
+      f.style.display = 'none';
+      f.onchange = function () {
+        var file = f.files && f.files[0];
+        f.value = '';
+        if (file) STORE.importFile(file);
+      };
+      D.body.appendChild(f);
+    }
+    try { f.click(); } catch (e) { toast('本环境不支持选择文件', 'error'); }
+  }
+
+  /* ==========================================================================
+     ④ CTB_ERR · 错误面（不再只写 console）
+     ========================================================================== */
+  var ERR = (function () {
+    var E = { n: 0, shown: 0, list: [], seen: {} };
+    function key(s) { return S(s).replace(/\d+/g, '#').slice(0, 80); }
+    function note(msg, src) {
+      E.n++;
+      var k = key(msg);
+      if (E.seen[k]) { E.seen[k]++; return; }
+      E.seen[k] = 1;
+      if (E.list.length < 40) E.list.push({ t: Date.now(), src: src || '', msg: S(msg).slice(0, 300) });
+      /* 前 3 类错误弹一次，其余只进面板，避免刷屏 */
+      if (E.shown < 3) { E.shown++; toast('出错了：' + S(msg).slice(0, 60), 'error'); }
+    }
+    try {
+      W.addEventListener('error', function (e) {
+        var m = e && (e.message || (e.target && e.target.tagName === 'SCRIPT' ? '脚本加载失败' : ''));
+        if (m) note(m, 'error');
+      }, true);
+      W.addEventListener('unhandledrejection', function (e) {
+        var r = e && e.reason;
+        note((r && (r.message || r)) || 'Promise 未捕获异常', 'promise');
+      });
+    } catch (e) { }
+    return {
+      note: note,
+      report: function () { return { count: E.n, uniq: Object.keys(E.seen).length, list: E.list.slice() }; },
+      panel: function () {
+        var r = ERR.report();
+        var h = '<div style="position:fixed;inset:0;z-index:2147483647;background:rgba(8,15,26,.72);display:flex;align-items:center;justify-content:center;padding:16px;" id="ctb290ErrMask">'
+          + '<div style="background:#fff;border-radius:14px;max-width:640px;width:100%;max-height:80vh;overflow:auto;padding:18px 20px;">'
+          + '<div style="font-size:16px;font-weight:800;margin-bottom:6px;">运行诊断</div>'
+          + '<div style="font-size:12.5px;color:#64748b;margin-bottom:12px;">累计 ' + r.count + ' 次异常 / ' + r.uniq + ' 类。'
+          + '（正则降级 ' + ((W.__RX_FAIL_LOG__ || []).length) + ' 次；页面锁 ' + (W.__CTB_PAGE_BUS__ ? (W.__CTB_PAGE_BUS__.state().locked ? '未解锁' : '已解锁') : '无') + '）</div>'
+          + '<pre style="background:#0f172a;color:#cbd5e1;padding:12px;border-radius:9px;font-size:11.5px;line-height:1.7;white-space:pre-wrap;max-height:44vh;overflow:auto;">'
+          + esc(r.list.map(function (x) { return '[' + new Date(x.t).toLocaleTimeString('zh-CN') + '] ' + x.src + ' · ' + x.msg; }).join('\n') || '暂无记录')
+          + '</pre>'
+          + '<button onclick="document.getElementById(\'ctb290ErrMask\').remove()" style="margin-top:12px;width:100%;border:0;border-radius:10px;padding:11px;background:#2D5F8A;color:#fff;font-size:14px;font-weight:700;">关闭</button>'
+          + '</div></div>';
+        var d = D.createElement('div');
+        d.innerHTML = h;
+        D.body.appendChild(d.firstChild);
+      }
+    };
+  })();
+  W.CTB_ERR = ERR;
+
+  /* ==========================================================================
+     ⑤ 拍照上传：重写（原实现没有 onerror，一张失败整批不保存）
+     ========================================================================== */
+  var UP = (function () {
+    var MAX = 20 * 1024 * 1024;      /* 单张上限 */
+    var SIDE = 1600;                  /* 长边压到 1600 */
+    var Q = 0.82;
+
+    function compress(file) {
+      return new Promise(function (res, rej) {
+        var fr = new FileReader();
+        var settled = false;
+        var timer = setTimeout(function () { if (!settled) { settled = true; rej(new Error('读取超时')); } }, 25000);
+        function done(v, err) {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          if (err) rej(err); else res(v);
+        }
+        fr.onerror = function () { done(null, new Error('文件读取失败')); };
+        fr.onabort = function () { done(null, new Error('读取被中断')); };
+        fr.onload = function () {
+          var raw = S(fr.result);
+          var img = new Image();
+          img.onerror = function () {
+            /* 有些 WebView 解不了 HEIC/超大图，但 dataURL 本身可用 -> 退回原图，不让它失败 */
+            done(raw);
+          };
+          img.onload = function () {
+            try {
+              var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+              if (!w || !h) { done(raw); return; }
+              var scale = Math.min(1, SIDE / Math.max(w, h));
+              if (scale >= 1 && raw.length < 900 * 1024) { done(raw); return; }
+              var cv = D.createElement('canvas');
+              cv.width = Math.max(1, Math.round(w * scale));
+              cv.height = Math.max(1, Math.round(h * scale));
+              var ctx = cv.getContext('2d');
+              ctx.fillStyle = '#fff';
+              ctx.fillRect(0, 0, cv.width, cv.height);
+              ctx.drawImage(img, 0, 0, cv.width, cv.height);
+              var out = cv.toDataURL('image/jpeg', Q);
+              done(out && out.length > 2048 ? out : raw);
+            } catch (e) { done(raw); }
+          };
+          img.src = raw;
+        };
+        try { fr.readAsDataURL(file); } catch (e) { done(null, e); }
+      });
+    }
+
+    function newId() { return 'p' + Date.now() + '_' + Math.floor(Math.random() * 1e6); }
+
+    function take(files, subj) {
+      var list = [], i;
+      for (i = 0; i < files.length; i++) list.push(files[i]);
+      if (!list.length) return;
+      var total = list.length, done = 0, ok = 0, fail = 0, firstIdx = -1, reasons = {};
+
+      toast('正在处理 ' + total + ' 张图片…', '');
+
+      function settle() {
+        if (++done < total) return;
+        if (ok) {
+          try { if (typeof W.savePhotos === 'function') W.savePhotos(); } catch (e) { }
+          var msg = '上传成功 ' + ok + ' 张';
+          if (fail) {
+            var why = [];
+            for (var k in reasons) why.push(k + '×' + reasons[k]);
+            msg += '，' + fail + ' 张失败（' + why.join('、') + '）';
+          }
+          toast(msg, fail ? 'error' : 'success');
+          var idx = firstIdx >= 0 ? firstIdx : (arrOf('photos').length - ok);
+          if (idx < 0) idx = 0;
+          setTimeout(function () {
+            try {
+              if (W.CTB_AUTO_FLOW) { W.CTB_AUTO_FLOW('photos', idx); return; }
+              if (W.CTB_GRADE && W.CTB_GRADE.openSheet) { W.CTB_GRADE.openSheet('photos', idx); return; }
+            } catch (e) { }
+          }, 220);
+        } else {
+          var w2 = [];
+          for (var k2 in reasons) w2.push(k2 + '×' + reasons[k2]);
+          toast('图片读取失败（' + (w2.join('、') || '未知原因') + '），请重新选择', 'error');
+        }
+        /* 上传后若逼近配额，顺手把图搬进 IDB，避免下一次写入直接失败 */
+        try {
+          var r = STORE.probe();
+          if (r.used > r.quota * 0.7) STORE.liftSoon();
+        } catch (e) { }
+      }
+      function bump(why) { fail++; reasons[why] = (reasons[why] || 0) + 1; settle(); }
+
+      list.forEach(function (file, i) {
+        if (!file) { bump('空文件'); return; }
+        var isImg = /^image\//i.test(file.type || '') || /\.(jpe?g|png|webp|bmp|gif)$/i.test(file.name || '');
+        if (!isImg) { bump('不是图片'); return; }
+        if (file.size > MAX) { bump('超过 20MB'); return; }
+        compress(file).then(function (dataUrl) {
+          if (!dataUrl) { bump('无数据'); return; }
+          var photo = {
+            id: newId(),
+            subject: subj || '',
+            date: new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' }),
+            timestamp: Date.now() + i,
+            note: '',
+            dataUrl: dataUrl,
+            knowledgePoint: '',
+            graded: false
+          };
+          var arr = arrOf('photos');
+          if (firstIdx < 0) firstIdx = arr.length;
+          arr.push(photo);
+          ok++;
+          settle();
+        })['catch'](function (e) { bump((e && e.message) || '读取失败'); });
+      });
+    }
+    return { take: take, compress: compress };
+  })();
+  W.CTB_UP = UP;
+
+  /* ==========================================================================
+     ⑥ 拍照悬浮球（本版本此前完全没有：不可拖动、无位置记忆）
+     ========================================================================== */
+  var BALL = (function () {
+    /* 10.290 拍照悬浮球：可拖动、记位置、弹窗时半透明、全屏时隐藏。
+       定位用 transform 而不是 left/top —— 四个方位同时写会被浏览器折叠成 inset 简写，
+       读回来是空串，位置记忆就会存成 0,0（实测踩过）。 */
+    var POSK = 'ctb290_ball_pos', HIDEK = 'ctb290_ball_hide', SIZE = 58;
+    var el = null, cx = 0, cy = 0;
+    var dragging = false, moved = false, sx = 0, sy = 0, ox = 0, oy = 0, lpTimer = 0, picker = null;
+
+    function lsGet(k, d) { try { var v = W.localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }
+    function lsSet(k, v) { try { W.localStorage.setItem(k, v); } catch (e) { } }
+
+    function clamp(x, y) {
+      var w = W.innerWidth || 360, h = W.innerHeight || 640, pad = 8;
+      if (!isFinite(x)) x = w - SIZE - pad;
+      if (!isFinite(y)) y = h * 0.62;
+      x = Math.max(pad, Math.min(w - SIZE - pad, x));
+      y = Math.max(pad + 40, Math.min(h - SIZE - pad - 70, y));
+      return { x: Math.round(x), y: Math.round(y) };
+    }
+    function apply(x, y) {
+      var p = clamp(x, y);
+      cx = p.x; cy = p.y;
+      if (el) el.style.transform = 'translate3d(' + cx + 'px,' + cy + 'px,0)';
+      return p;
+    }
+    function save() { lsSet(POSK, JSON.stringify({ x: cx, y: cy, w: W.innerWidth, h: W.innerHeight })); }
+    function restore() {
+      var p = null;
+      try { p = JSON.parse(lsGet(POSK, 'null')); } catch (e) { p = null; }
+      if (p && typeof p.x === 'number' && isFinite(p.x) && isFinite(p.y)) {
+        var rx = p.x / Math.max(1, p.w || W.innerWidth);
+        var ry = p.y / Math.max(1, p.h || W.innerHeight);
+        return apply(rx * W.innerWidth, ry * W.innerHeight);
+      }
+      return apply((W.innerWidth || 360) - 76, (W.innerHeight || 640) * 0.62);
+    }
+
+    function askSubject() {
+      var subs = ['语文', '数学', '英语', '物理', '化学', '生物'];
+      var s = W.prompt ? W.prompt('这是哪一科的？\n' + subs.join(' / '), '数学') : '数学';
+      s = S(s).replace(/\s/g, '');
+      for (var i = 0; i < subs.length; i++) if (s.indexOf(subs[i]) >= 0) return subs[i];
+      return '数学';
+    }
+    function ensurePicker() {
+      if (picker) return picker;
+      picker = D.createElement('input');
+      picker.type = 'file';
+      picker.accept = 'image/*';
+      picker.setAttribute('capture', 'environment');
+      picker.multiple = true;
+      picker.style.display = 'none';
+      picker.onchange = function () {
+        var files = picker.files;
+        var subj = '';
+        try { subj = W.__CTB_LAST_SUBJ__ || ''; } catch (e) { }
+        if (!subj) subj = askSubject();
+        if (files && files.length) UP.take(files, subj);
+        picker.value = '';
+      };
+      D.body.appendChild(picker);
+      return picker;
+    }
+    function tap() {
+      ensurePicker();
+      try { picker.click(); }
+      catch (e) { toast('本环境无法唤起文件选择，请从「上传中心」添加', 'error'); }
+    }
+
+    function menu() {
+      var shown = el.style.display !== 'none';
+      var h = '<div id="ctb290BallMenu" style="position:fixed;inset:0;z-index:100331;background:rgba(8,15,26,.5);display:flex;align-items:center;justify-content:center;padding:18px;">'
+        + '<div style="background:#fff;border-radius:14px;width:100%;max-width:320px;padding:16px;">'
+        + '<div style="font-size:15px;font-weight:800;margin-bottom:10px;">拍照悬浮球</div>'
+        + '<button data-act="up" style="width:100%;border:0;border-radius:10px;padding:12px;margin-bottom:8px;background:#2D5F8A;color:#fff;font-size:14px;font-weight:700;">📷 现在拍一张</button>'
+        + '<button data-act="hide" style="width:100%;border:0;border-radius:10px;padding:12px;margin-bottom:8px;background:#eef3f8;color:#334155;font-size:14px;">' + (shown ? '收起悬浮球' : '恢复悬浮球') + '</button>'
+        + '<button data-act="reset" style="width:100%;border:0;border-radius:10px;padding:12px;margin-bottom:8px;background:#eef3f8;color:#334155;font-size:14px;">复位位置</button>'
+        + '<button data-act="close" style="width:100%;border:0;border-radius:10px;padding:12px;background:#f6f8fb;color:#64748b;font-size:13.5px;">关闭</button>'
+        + '</div></div>';
+      var d = D.createElement('div');
+      d.innerHTML = h;
+      var m = d.firstChild;
+      D.body.appendChild(m);
+      m.addEventListener('click', function (e) {
+        var t = e.target;
+        if (t === m) { m.remove(); return; }
+        var act = t && t.getAttribute && t.getAttribute('data-act');
+        if (!act) return;
+        if (act === 'up') { m.remove(); tap(); return; }
+        if (act === 'hide') {
+          if (shown) { el.style.display = 'none'; lsSet(HIDEK, '1'); }
+          else { el.style.display = 'flex'; lsSet(HIDEK, '0'); }
+          m.remove(); return;
+        }
+        if (act === 'reset') { lsSet(POSK, ''); apply((W.innerWidth || 360) - 76, (W.innerHeight || 640) * 0.62); save(); m.remove(); return; }
+        m.remove();
+      });
+    }
+
+    function build() {
+      if (el) return;
+      var st = D.createElement('style');
+      st.id = 'ctb290BallCss';
+      st.textContent = [
+        '#ctb290Ball{position:fixed;left:0;top:0;width:' + SIZE + 'px;height:' + SIZE + 'px;border-radius:50%;',
+        'z-index:100330;transform:translate3d(0,0,0);will-change:transform;',
+        'background:linear-gradient(150deg,#2D5F8A,#0e7a66);color:#fff;display:flex;align-items:center;justify-content:center;',
+        'font-size:24px;box-shadow:0 8px 22px rgba(20,45,70,.32),0 0 0 1px rgba(255,255,255,.18) inset;',
+        'cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;transition:opacity .18s;}',
+        '#ctb290Ball:active{cursor:grabbing;}',
+        '#ctb290Ball.dim{opacity:.22;}',
+        '#ctb290Ball .tip{position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);font-size:10px;color:#64748b;white-space:nowrap;}',
+        '#ctb290Ball .dot{position:absolute;top:1px;right:1px;width:11px;height:11px;border-radius:50%;background:#22c55e;border:2px solid #fff;}'
+      ].join('');
+      (D.head || D.documentElement).appendChild(st);
+
+      el = D.createElement('div');
+      el.id = 'ctb290Ball';
+      el.setAttribute('title', '拍照上传错题（可拖动，长按更多）');
+      el.innerHTML = '📷<span class="dot"></span><span class="tip">拍照</span>';
+      D.body.appendChild(el);
+
+      el.addEventListener('pointerdown', function (e) {
+        dragging = true; moved = false;
+        sx = e.clientX; sy = e.clientY; ox = cx; oy = cy;
+        try { el.setPointerCapture(e.pointerId); } catch (x) { }
+        lpTimer = setTimeout(function () { lpTimer = 0; if (!moved) menu(); }, 650);
+      });
+      el.addEventListener('pointermove', function (e) {
+        if (!dragging) return;
+        var dx = e.clientX - sx, dy = e.clientY - sy;
+        if (!moved && (Math.abs(dx) + Math.abs(dy) > 6)) {
+          moved = true;
+          if (lpTimer) { clearTimeout(lpTimer); lpTimer = 0; }
+        }
+        if (moved) apply(ox + dx, oy + dy);
+      });
+      el.addEventListener('pointerup', function (e) {
+        if (lpTimer) { clearTimeout(lpTimer); lpTimer = 0; }
+        var wasDrag = moved;
+        dragging = false; moved = false;
+        try { el.releasePointerCapture(e.pointerId); } catch (x) { }
+        if (wasDrag) { save(); return; }
+        tap();
+      });
+      el.addEventListener('pointercancel', function () {
+        dragging = false; moved = false;
+        if (lpTimer) { clearTimeout(lpTimer); lpTimer = 0; }
+      });
+      W.addEventListener('resize', function () {
+        try { apply(cx, cy); save(); } catch (e) { }
+      });
+
+      restore();
+      save();   /* 首次也落一次位置，换屏/转屏后按比例还原 */
+      if (lsGet(HIDEK, '') === '1') el.style.display = 'none';
+
+      /* 有的老模块会顺手清掉页面上"多出来的固定元素"的样式，这里每 700ms 自愈一次 */
+      setInterval(function () {
+        if (!el || el.style.display === 'none') return;
+        if (!el.style.transform) apply(cx, cy);
+        var mask = D.getElementById('v278Mask') || D.querySelector('.ai-modal.ai-on') || D.getElementById('ctbUniMask');
+        var full = !!(D.fullscreenElement || D.webkitFullscreenElement);
+        if (mask || full) el.classList.add('dim'); else el.classList.remove('dim');
+      }, 700);
+    }
+
+    return {
+      mount: function () {
+        try { build(); } catch (e) {
+          try { W.__CTB_BALL_ERR__ = String((e && e.message) || e); } catch (x) { }
+          log('悬浮球挂载失败：' + ((e && e.message) || e));
+        }
+      },
+      show: function () { if (el) { el.style.display = 'flex'; lsSet(HIDEK, '0'); } },
+      hide: function () { if (el) { el.style.display = 'none'; lsSet(HIDEK, '1'); } },
+      pos: function () { return el ? { x: cx, y: cy, transform: el.style.transform } : null; },
+      reset: function () { lsSet(POSK, ''); restore(); save(); }
+    };
+  })();
+
+  /* ==========================================================================
+     ⑦ 统一分词（此前同一知识点在 4 处被切成 4 种）
+     ========================================================================== */
+  W.kpTokens = function (s) {
+    var out = [], seen = {};
+    S(s).split(/[·・|｜—–\-\/,，、;；:：\s()（）【】\[\]]+/).forEach(function (x) {
+      var t = S(x).replace(/^\s+|\s+$/g, '');
+      if (!t || t.length < 2) return;
+      if (seen[t]) return;
+      seen[t] = 1;
+      out.push(t);
+    });
+    return out;
+  };
+
+  /* ==========================================================================
+     ⑧ 样式：弹窗底部留白（朗读条不再盖住最后一行）
+     ========================================================================== */
+  (function css() {
+    var st = D.createElement('style');
+    st.id = 'ctb290Css';
+    st.textContent = [
+      /* 朗读条开着时，所有全屏浮层都给底部让位，弹窗内最后一行动作按钮不再被盖 */
+      'body.ctb-rdbar-on .ai-modal,body.ctb-rdbar-on #ctbUniMask,body.ctb-rdbar-on #v278Mask,',
+      'body.ctb-rdbar-on #ctbFixMask,body.ctb-rdbar-on .modal-overlay{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))!important;box-sizing:border-box;}',
+      'body.ctb-rdbar-on .ai-modal>.ai-cfgbox,body.ctb-rdbar-on #ctbUniMask .panel{max-height:calc(100vh - 190px)!important;}',
+      /* 弹窗里可滚区域补一点尾部空白，滚到底不顶边 */
+      '.ai-cfgbox,.uni-panel{padding-bottom:10px;}'
+    ].join('');
+    (D.head || D.documentElement).appendChild(st);
+  })();
+
+  /* ==========================================================================
+     ⑨ 启动：自检 + 盖章 + 挂球
+     ========================================================================== */
+  function boot() {
+    /* 1) 存储自检（无痕/禁用要在用户动手之前就说） */
+    try { STORE.warnIfBad(); } catch (e) { }
+
+    /* 2) 给已渲染的题卡补 data-sid */
+    try { ID.stamp(); } catch (e) { }
+    var n = 0;
+    var t = setInterval(function () {
+      try { ID.stamp(); } catch (e) { }
+      if (++n >= 6) clearInterval(t);
+    }, 1500);
+
+    /* 3) 拍照悬浮球 */
+    BALL.mount();
+
+    /* 4) 版本号钉死（老模块每 900ms 会写回旧值） */
+    setInterval(function () {
+      try {
+        W.__APP_BUILD__ = BUILD;
+        W.__CTB_BUILD__ = BUILD;
+        W.__CTB_MENU_VER__ = BUILD;
+      } catch (e) { }
+    }, 800);
+
+    log('核心重写层就绪：身份/语音/存储/错误面/拍照球');
+  }
+
+  if (D.readyState === 'complete' || D.readyState === 'interactive') setTimeout(boot, 60);
+  else D.addEventListener('DOMContentLoaded', function () { setTimeout(boot, 60); });
+
+  /* 诊断入口：控制台一行看全 */
+  W.CTB290 = {
+    build: BUILD,
+    id: function () { return ID.stat(); },
+    audio: function () { return AUDIO.stat(); },
+    store: function () { return STORE.stat(); },
+    err: function () { return ERR.report(); },
+    errPanel: function () { ERR.panel(); },
+    export: function () { return STORE.exportAll(); },
+    import: function () { pickImport(); },
+    repair: function () { return STORE.repairImages(); },
+    lift: function () { return STORE.liftKeys(); },
+    ball: BALL
+  };
+})(window, document);
+</script>
+
+<!-- 10.292 A/B 双人格并行层 -->
+<script>
+/* ==========================================================================
+   10.292 · A/B 双人格并行层（ctb292Core）
+   --------------------------------------------------------------------------
+   依据：F:/桌面/错题本_可行性评估报告.html 第六节
+   目标：保留 A《650+ 冲刺》与 B《基础夯实》的产品意图，用
+         「一份数据 + 四个可切换分叉点」实现，不做两套数据、不分叉两套 Prompt。
+   四个分叉点：渲染顺序 / 队列权重 / trick 显隐 / 文案语气（后者由 CTB_EASY 承担）
+   ========================================================================== */
+(function (W, D) {
+  'use strict';
+  if (W.__CTB_292__) return;
+  W.__CTB_292__ = 1;
+
+  var BUILD = '10.295';
+
+  function S(v) { return v == null ? '' : String(v); }
+  function L(k, d) { try { var v = W.localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }
+  function LS(k, v) { try { W.localStorage.setItem(k, v); } catch (e) { } }
+  function toast(m, t) {
+    try { if (W.showToast) return W.showToast(m, t || ''); } catch (e) { }
+    try { if (W.toast) W.toast(m); } catch (e) { }
+  }
+  function log(m) { try { console.info('[CTB292] ' + m); } catch (e) { } }
+
+  /* ======================================================================
+     ① 人格开关：a = 尖子冲刺（默认，老用户沿用） / b = 基础夯实
+     ====================================================================== */
+  var PKEY = 'ctb_persona_v1';
+  var PMETA = {
+    a: { k: 'a', name: '尖子冲刺', icon: '\uD83C\uDFAF', desc: '命题意图 · 采分点 · 真题优先' },
+    b: { k: 'b', name: '基础夯实', icon: '\uD83C\uDF31', desc: '课本概念 · 零跳跃 · 难题暂缓' }
+  };
+
+  function persona() { return L(PKEY, 'a') === 'b' ? 'b' : 'a'; }
+  function personaMeta() { return PMETA[persona()]; }
+
+  function setPersona(p) {
+    p = (p === 'b') ? 'b' : 'a';
+    LS(PKEY, p);
+    apply();
+    rerender();
+    toast('已切换到「' + PMETA[p].name + '」：' + PMETA[p].desc, 'ok');
+    return p;
+  }
+
+  /* ======================================================================
+     ② 顺序表：把 4 套硬编码顺序收敛成 1 张按人格取的表
+        现行分散点（本模块不删它们，只在调用时接管）：
+          RANK  L1462     英文组序  -> rewrite() 排序
+          NINE  L75145    中文标签  -> sortNine()
+          NINE  L137988   中文标签  -> 九维面板
+          ORDER9 L13566×2 中文标签  -> ord{} 映射
+     ====================================================================== */
+
+  /* 中文标签 -> 组。比原 group() 多认「课本/定义/误区/题干」，B 模式的别名靠这里兜住 */
+  function g9(k) {
+    k = S(k);
+    if (!k) return '';
+    if (/错因|错误分析|错在哪/.test(k)) return 'err';
+    if (/核心概念|考点|概念|课本|定义|考什么/.test(k)) return 'concept';
+    if (/公式|定理|判据|适用条件/.test(k)) return 'formula';
+    if (/步骤|过程|标准解法|解题方法/.test(k)) return 'steps';
+    if (/答案|给分口径|参考答/.test(k)) return 'ans';
+    if (/易错|失分|误区|容易错/.test(k)) return 'pit';
+    if (/同类|模型|同考点|长得像/.test(k)) return 'model';
+    if (/秒杀|技巧|提速|快写|节奏|该给多久/.test(k)) return 'trick';
+    if (/变式|下一次|换个条件/.test(k)) return 'variant';
+    if (/题目|原题|回顾|原貌|题干/.test(k)) return 'review';
+    return '';
+  }
+
+  /* A 必须与「各自原来那张表」逐位一致，否则默认行为就变了。
+     两张原表本来就不一样，这里如实保留两份 A 序：
+       - 中文标签表 NINE(L75145) / ORDER9：错因分析排最后
+       - 英文组序表 RANK(L1462)：错因分析排第二
+     B 只有一份序（课本概念提到最前，其余顺延）。 */
+  var OA_LABEL = ['review', 'concept', 'formula', 'steps', 'ans', 'pit', 'model', 'trick', 'err', 'variant'];
+  var OA_RANK = ['review', 'err', 'concept', 'formula', 'steps', 'ans', 'pit', 'model', 'trick', 'variant'];
+  var OB = ['concept', 'review', 'formula', 'steps', 'ans', 'pit', 'err', 'model', 'trick', 'variant'];
+
+  function gorder(which) {
+    if (persona() === 'b') return OB;
+    return which === 'rank' ? OA_RANK : OA_LABEL;
+  }
+  function grank(g, which) {
+    var o = gorder(which), i = o.indexOf(g);
+    return i < 0 ? 99 : i;
+  }
+
+  /* trick 显隐：A 渲染，B 一律不渲染（数据仍然在，切回 A 立刻回来） */
+  function trickOn() { return persona() !== 'b'; }
+
+  function dropTrick(segs) {
+    if (!segs || !Array.isArray(segs) || trickOn()) return segs;
+    var out = [];
+    for (var i = 0; i < segs.length; i++) {
+      var s = segs[i] || {};
+      if (g9(s.k || s.tag || s.title) === 'trick') continue;
+      out.push(s);
+    }
+    return out;
+  }
+
+  /* --- 接管点 1：九维面板排序（原 sortNine） --- */
+  W.__CTB_SORT9__ = function (segs) {
+    if (!segs || !Array.isArray(segs)) return segs;
+    var arr = dropTrick(segs);
+    var dec = [];
+    for (var i = 0; i < arr.length; i++) {
+      var s = arr[i] || {};
+      dec.push({ s: s, r: grank(g9(s.k || s.tag || s.title), 'label'), i: i });
+    }
+    dec.sort(function (a, b) { return a.r !== b.r ? a.r - b.r : a.i - b.i; });
+    var out = [];
+    for (var j = 0; j < dec.length; j++) out.push(dec[j].s);
+    /* A 模式下 arr === segs 且长度不变：原地改写，与旧 sortNine 的语义逐位一致，
+       避免任何依赖「入参数组被就地排序」的调用方出现回归 */
+    if (arr === segs && out.length === segs.length) {
+      for (var j2 = 0; j2 < out.length; j2++) segs[j2] = out[j2];
+      return segs;
+    }
+    return out;
+  };
+
+  /* --- 接管点 2：统一外壳 rewrite() 的英文组序排序 --- */
+  W.__CTB_SORTR__ = function (tagged) {
+    if (!tagged || !Array.isArray(tagged)) return tagged;
+    var arr = tagged;
+    if (!trickOn()) {
+      arr = [];
+      for (var i0 = 0; i0 < tagged.length; i0++) {
+        if ((tagged[i0] || {}).g === 'trick') continue;
+        arr.push(tagged[i0]);
+      }
+    }
+    arr.sort(function (a, b) {
+      var ra = grank((a || {}).g, 'rank'), rb = grank((b || {}).g, 'rank');
+      if (ra !== rb) return ra - rb;
+      return ((a || {}).i || 0) - ((b || {}).i || 0);
+    });
+    return arr;
+  };
+
+  /* --- 接管点 3：ORDER9 的中文标签数组，只置换「认得出的标签」所占的槽位，
+         其余（视频/变式那批长标题）位置一律不动，避免打乱别的面板 --- */
+  W.__CTB_ORD9__ = function (base) {
+    if (!base || !Array.isArray(base)) return base;
+    if (persona() !== 'b') return base;
+    var slots = [], items = [], i;
+    for (i = 0; i < base.length; i++) {
+      var g = g9(base[i]);
+      if (g && grank(g, 'label') < 99) { slots.push(i); items.push({ v: base[i], r: grank(g, 'label'), i: i }); }
+    }
+    if (!slots.length) return base;
+    items.sort(function (a, b) { return a.r !== b.r ? a.r - b.r : a.i - b.i; });
+    var out = base.slice();
+    for (i = 0; i < slots.length; i++) out[slots[i]] = items[i].v;
+    return out;
+  };
+
+  /* ======================================================================
+     ③ AI 输出归一化：让文档里那套 title/answer/pitfall/similar/error
+        提示词能直接跑，不用重写 Prompt，也不会把「最终答案」整段弄丢
+     ====================================================================== */
+  var ALIAS = {
+    /* 文档旧 schema -> 现行 canonical */
+    title: '\u0000drop', '\u9898\u76ee\u56de\u987e': '\u0000drop', '\u9898\u76ee': '\u0000drop',
+    concept: 'coreConcept', '\u6838\u5fc3\u6982\u5ff5': 'coreConcept', coreConcept: 'coreConcept',
+    formula: 'formulas', formulas: 'formulas', '\u516c\u5f0f\u5b9a\u7406': 'formulas',
+    steps: 'keySteps', keySteps: 'keySteps', '\u5173\u952e\u6b65\u9aa4': 'keySteps',
+    answer: 'answer', ans: 'answer', '\u6700\u7ec8\u7b54\u6848': 'answer',
+    pitfall: 'pitfalls', pitfalls: 'pitfalls', '\u6613\u9519\u70b9': 'pitfalls',
+    similar: 'similarModels', similarModels: 'similarModels', '\u540c\u7c7b\u6a21\u578b': 'similarModels',
+    trick: 'quickTricks', quickTricks: 'quickTricks', '\u79d2\u6740\u6280\u5de7': 'quickTricks',
+    error: 'errorAnalysis', errorAnalysis: 'errorAnalysis', errorDiag: 'errorAnalysis',
+    '\u9519\u56e0\u5206\u6790': 'errorAnalysis', '\u9519\u8bef\u5206\u6790': 'errorAnalysis',
+    variant: 'variants', variants: 'variants', '\u53d8\u5f0f': 'variants',
+    oralRead: '\u0000oralRead', oralThink: '\u0000oralThink'
+  };
+
+  /* 段级扩展字段：一律进 seg.x{}，绝不平铺 —— group()/RANK 会对 seg 的所有键跑正则，
+     平铺的 examPurpose 之类会被归到 other，变成一段无标题的「其他」 */
+  var XF = ['examPurpose', 'markingPointsHint', 'markingHint', 'sourceTag', 'bookSource',
+    'examSuggestTime', 'suggestMin', 'ocrNotice', 'ocrLevel', 'replayTask',
+    'difficultTag', 'reviewSuspend', 'retryFail', 'genPersona', 'oralRead', 'oralThink'];
+
+  function normAI(ai) {
+    if (!ai || typeof ai !== 'object') return ai;
+
+    /* 文档 prompt 里既说「输出数组」又说「只输出对象」，两种都收 */
+    if (Array.isArray(ai)) {
+      var merged = {}, i, j;
+      for (i = 0; i < ai.length; i++) {
+        var e = ai[i];
+        if (!e || typeof e !== 'object') continue;
+        for (var k0 in e) {
+          if (!Object.prototype.hasOwnProperty.call(e, k0)) continue;
+          merged[k0] = e[k0];
+        }
+      }
+      ai = merged;
+    }
+
+    var x = (ai.x && typeof ai.x === 'object') ? ai.x : null;
+    var pending = [];
+
+    for (var k in ai) {
+      if (!Object.prototype.hasOwnProperty.call(ai, k)) continue;
+      var t = ALIAS[k];
+      if (t === undefined) continue;
+      if (t === '\u0000drop') { pending.push(k); continue; }
+      if (t === '\u0000oralRead' || t === '\u0000oralThink') { pending.push(k); continue; }
+      if (ai[t] === undefined || ai[t] === '' || (Array.isArray(ai[t]) && !ai[t].length)) {
+        ai[t] = ai[k];
+      }
+      pending.push(k);
+    }
+
+    /* 段级扩展字段收进 x */
+    for (var n = 0; n < XF.length; n++) {
+      var f = XF[n];
+      if (ai[f] === undefined) continue;
+      if (!x) { x = {}; ai.x = x; }
+      if (x[f] === undefined) x[f] = ai[f];
+      pending.push(f);
+    }
+
+    /* 清掉别名键，避免下游 group() 把它们当成新段 */
+    for (var p = 0; p < pending.length; p++) {
+      var kk = pending[p];
+      if (kk === 'oral' || kk === 'x' || ALIAS[kk] === kk) continue;
+      try { delete ai[kk]; } catch (e) { ai[kk] = undefined; }
+    }
+
+    /* 单串口播稿（文档 oralRead）降级成分段口播的兜底 */
+    var flat = S(ai.x && ai.x.oralRead) || S(ai.oralRead);
+    if (flat) {
+      if (!ai.oral || typeof ai.oral !== 'object') ai.oral = {};
+      if (!ai.oral._flat) ai.oral._flat = flat;
+    }
+    var think = S(ai.x && ai.x.oralThink) || S(ai.oralThink);
+    if (think) {
+      if (!ai.oral || typeof ai.oral !== 'object') ai.oral = {};
+      if (!ai.oral._think) ai.oral._think = think;
+    }
+
+    return ai;
+  }
+  W.__CTB_AI_NORM__ = normAI;
+
+  /* CTB_ORAL.pick 兜底：分段稿缺失时用 _flat / _think，别让朗读条干瞪眼 */
+  (function hookOral() {
+    try {
+      var O = W.CTB_ORAL;
+      if (!O || typeof O.pick !== 'function' || O.pick.__ctb292) return;
+      var f = O.pick;
+      var w = function (oral, k) {
+        var v = '';
+        try { v = S(f.apply(O, arguments)); } catch (e) { v = ''; }
+        if (v) return v;
+        if (!oral || typeof oral !== 'object') return v;
+        if (persona() === 'b' && oral._think) return S(oral._think);
+        return S(oral._flat) || '';
+      };
+      w.__ctb292 = 1;
+      O.pick = w;
+    } catch (e) { }
+  })();
+
+  /* ======================================================================
+     ④ 错题记录的数据层字段（平铺，不放进 x —— group() 只跑 seg，不跑错题记录）
+        difficultTag  : textbook|basic|medium|hard  老数据缺省 medium
+        reviewSuspend : true 时移出复习推送队列（标记，不是删除）
+        sourceTag     : gaokao|mock|sim|homework|quiz|textbook
+        retryFail     : 重做失败计数，>=2 提示回归课本
+        genPersona    : 本题解析按哪个人格生成
+     ====================================================================== */
+  var XDEF = {
+    difficultTag: 'medium', reviewSuspend: false, sourceTag: '',
+    retryFail: 0, genPersona: '', examSuggestTime: '', bookSource: ''
+  };
+  var DIFF = { textbook: '课本例题', basic: '基础题', medium: '中档题', hard: '压轴题' };
+  var SRC = { gaokao: '高考真题', mock: '名校模考', sim: '普通模拟', homework: '作业', quiz: '周测月考', textbook: '课本例题' };
+
+  function fld(w, k) {
+    if (!w) return XDEF[k];
+    if (w[k] !== undefined && w[k] !== null && w[k] !== '') return w[k];
+    return XDEF[k];
+  }
+  function setFld(w, k, v) { if (!w) return; w[k] = v; }
+
+  /* 迁移：老数据补默认值，只跑一次 */
+  var MIG = 'ctb_mig292_v1';
+  function migrate() {
+    if (L(MIG, '') === '1') return 0;
+    var arr = W.wrongs;
+    if (!Array.isArray(arr)) return 0;
+    var n = 0, i, w;
+    for (i = 0; i < arr.length; i++) {
+      w = arr[i];
+      if (!w || typeof w !== 'object') continue;
+      if (w.difficultTag === undefined) { w.difficultTag = 'medium'; n++; }
+      if (w.reviewSuspend === undefined) w.reviewSuspend = false;
+      if (w.retryFail === undefined) w.retryFail = 0;
+      if (w.sourceTag === undefined) w.sourceTag = '';
+    }
+    LS(MIG, '1');
+    if (n) { try { if (W.saveData) W.saveData(); } catch (e) { } }
+    return n;
+  }
+
+  /* ======================================================================
+     ⑤ 复习队列：过滤 + 权重（不删数据，只影响推送顺序）
+     ====================================================================== */
+  W.__CTB_REVIEW_OK__ = function (w) {
+    if (!w) return false;
+    return !fld(w, 'reviewSuspend');
+  };
+
+  W.__CTB_REVIEW_WEIGHT__ = function (w) {
+    if (!w) return 0;
+    var p = persona(), d = fld(w, 'difficultTag'), s = fld(w, 'sourceTag'), v = 0;
+    if (p === 'b') {
+      /* 基础夯实：课本例题 > 基础题 > 中档题；压轴题移出队列 */
+      if (d === 'hard') return -1;
+      v += d === 'textbook' ? 100 : d === 'basic' ? 80 : 60;
+      if (s === 'textbook') v += 20;
+      if (s === 'gaokao') v -= 10;
+    } else {
+      /* 尖子冲刺：真题错题优先，压轴加权 */
+      if (s === 'gaokao') v += 100;
+      else if (s === 'mock') v += 50;
+      if (d === 'hard') v += 30;
+      else if (d === 'medium') v += 10;
+    }
+    return v;
+  };
+
+  /* 复习间隔（天）：A 常规滚动 / B 更密 */
+  W.__CTB_REVIEW_DAYS__ = function () {
+    return persona() === 'b' ? [1, 2, 4, 7, 14] : [1, 3, 7, 15, 30];
+  };
+
+  /* ======================================================================
+     ⑥ OCR 三级闸门：用几何指标（12 字滑窗命中率）判残缺，不靠模型自评
+        ok >= 0.6 / partial 0.34~0.6 / bad < 0.34（bad 阻断 AI）
+     ====================================================================== */
+  var GATE = { ok: 0.6, partial: 0.34 };
+
+  var OCR = {
+    level: function (cardText, stem) {
+      var r = -1;
+      try { r = W.CTB_ID.anchorRatio(cardText, stem); } catch (e) { r = -1; }
+      if (r < 0) return { level: 'ok', ratio: r, notice: '' };
+      if (r >= GATE.ok) return { level: 'ok', ratio: r, notice: '' };
+      if (r >= GATE.partial) {
+        return {
+          level: 'partial', ratio: r,
+          notice: '\u26A0\uFE0F 题面可能有缺漏（对照原图核对）：识别完整度约 ' +
+            Math.round(r * 100) + '%，公式与图表可能丢失。解析仅供参考，条件以原图为准。'
+        };
+      }
+      return {
+        level: 'bad', ratio: r,
+        notice: '\u26D4 题面严重残缺（识别完整度约 ' + Math.round(r * 100) +
+          '%）：已阻断 AI 生成解析。请对照原图补全题干后再生成。'
+      };
+    },
+    block: function (cardText, stem) { return OCR.level(cardText, stem).level === 'bad'; },
+    notice: function (cardText, stem) { return OCR.level(cardText, stem).notice; }
+  };
+  W.CTB_OCR_GATE = OCR;
+
+  /* 给 anchorOk 挂上分级信息（不改它原有 ok 判定，只补 level/notice） */
+  (function hookAnchor() {
+    try {
+      var ID = W.CTB_ID;
+      if (!ID || typeof ID.anchorOk !== 'function' || ID.anchorOk.__ctb292) return;
+      var f = ID.anchorOk;
+      var w = function (el, q) {
+        var r = f.apply(ID, arguments) || {};
+        if (r.ratio != null && r.ratio >= 0) {
+          r.level = r.ratio >= GATE.ok ? 'ok' : (r.ratio >= GATE.partial ? 'partial' : 'bad');
+          if (r.level === 'bad') {
+            r.notice = '\u26D4 题面严重残缺，已阻断讲解。请先补题干或对照原图核对。';
+          } else if (r.level === 'partial') {
+            r.notice = '\u26A0\uFE0F 题面可能有缺漏，讲解内容请对照原图核对。';
+          }
+        }
+        return r;
+      };
+      w.__ctb292 = 1;
+      ID.anchorOk = w;
+    } catch (e) { }
+  })();
+
+  /* ======================================================================
+     ⑦ 渲染层落地：body 打标 + trick 兜底隐藏 + 切模式重绘
+     ====================================================================== */
+  var CSS = [
+    'body.ctb-p-b .ctb-trick{display:none!important;}',
+    'body.ctb-p-b [data-g="trick"]{display:none!important;}',
+    '#ctb292Chip{position:fixed;right:12px;bottom:96px;z-index:9998;border:0;border-radius:20px;',
+    'padding:8px 13px;font-size:12.5px;line-height:1;color:#fff;background:#2b6cb0;',
+    'box-shadow:0 3px 12px rgba(0,0,0,.18);cursor:pointer;font-family:inherit;}',
+    '#ctb292Chip.b{background:#0f6e56;}',
+    '.ctb292-mask{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.45);display:flex;',
+    'align-items:center;justify-content:center;padding:16px;}',
+    '.ctb292-panel{background:#fff;border-radius:14px;width:100%;max-width:560px;max-height:86vh;',
+    'display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.28);}',
+    '.ctb292-hd{padding:16px 18px 10px;font-size:16px;font-weight:700;color:#1a1f26;}',
+    '.ctb292-sub{padding:0 18px 10px;font-size:12.5px;color:#6b7684;line-height:1.6;}',
+    '.ctb292-bd{flex:1;overflow:auto;padding:0 18px 8px;}',
+    '.ctb292-row{border-bottom:1px solid #eef0f3;padding:9px 0;}',
+    '.ctb292-q{font-size:13px;color:#1a1f26;line-height:1.55;margin-bottom:6px;}',
+    '.ctb292-ops{display:flex;gap:6px;flex-wrap:wrap;}',
+    '.ctb292-ops select{flex:1;min-width:104px;font-size:12px;padding:5px 6px;border:1px solid #e3e7ec;',
+    'border-radius:7px;background:#fafbfc;color:#3d4753;font-family:inherit;}',
+    '.ctb292-ft{padding:12px 18px 16px;display:flex;gap:8px;}',
+    '.ctb292-ft button{flex:1;border:0;border-radius:10px;padding:11px;font-size:13px;',
+    'font-family:inherit;cursor:pointer;background:#f2f5f9;color:#5a6b7c;}',
+    '.ctb292-ft button.pri{background:#2b6cb0;color:#fff;}'
+  ].join('');
+
+  function injectCss() {
+    try {
+      if (D.getElementById('ctb292Css')) return;
+      var st = D.createElement('style');
+      st.id = 'ctb292Css';
+      st.textContent = CSS;
+      (D.head || D.documentElement).appendChild(st);
+    } catch (e) { }
+  }
+
+  function apply() {
+    try {
+      var b = D.body;
+      if (!b) return;
+      var p = persona();
+      b.setAttribute('data-ctb-persona', p);
+      if (p === 'b') { b.classList.add('ctb-p-b'); } else { b.classList.remove('ctb-p-b'); }
+      var chip = D.getElementById('ctb292Chip');
+      if (chip) {
+        chip.textContent = PMETA[p].icon + ' ' + PMETA[p].name;
+        if (p === 'b') chip.classList.add('b'); else chip.classList.remove('b');
+        chip.title = PMETA[p].desc;
+      }
+    } catch (e) { }
+  }
+
+  function rerender() {
+    try {
+      if (typeof W.render === 'function' && W.ST && W.ST.t != null) W.render(W.ST.t);
+      else if (typeof W.render === 'function') W.render();
+    } catch (e) { }
+  }
+
+  /* ======================================================================
+     ⑧ 界面：模式切换球 + 错题标注面板（难度/来源/暂缓）
+     ====================================================================== */
+  function mountChip() {
+    try {
+      if (D.getElementById('ctb292Chip')) return;
+      var b = D.createElement('button');
+      b.id = 'ctb292Chip';
+      b.onclick = function () { setPersona(persona() === 'a' ? 'b' : 'a'); };
+      D.body.appendChild(b);
+      apply();
+    } catch (e) { }
+  }
+
+  function esc(t) {
+    return S(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function selHtml(cur, map, extra) {
+    var h = '<select>';
+    if (extra) h += '<option value=""' + (cur ? '' : ' selected') + '>' + esc(extra) + '</option>';
+    for (var k in map) {
+      if (!Object.prototype.hasOwnProperty.call(map, k)) continue;
+      h += '<option value="' + esc(k) + '"' + (cur === k ? ' selected' : '') + '>' + esc(map[k]) + '</option>';
+    }
+    return h + '</select>';
+  }
+
+  function openTagPanel() {
+    try {
+      var arr = W.wrongs;
+      if (!Array.isArray(arr) || !arr.length) { toast('还没有错题可标注', 'warn'); return; }
+      var old = D.getElementById('ctb292Mask');
+      if (old && old.parentNode) old.parentNode.removeChild(old);
+
+      var mask = D.createElement('div');
+      mask.id = 'ctb292Mask';
+      mask.className = 'ctb292-mask';
+
+      var list = arr.slice(-40).reverse();
+      var h = '<div class="ctb292-panel">' +
+        '<div class="ctb292-hd">错题标注 · 难度 / 来源 / 暂缓</div>' +
+        '<div class="ctb292-sub">难度决定复习权重：' +
+        (persona() === 'b' ? '压轴题会移出推送队列（不删数据）。' : '压轴题加权优先推送。') +
+        '<br>来源决定优先级：' + (persona() === 'b' ? '课本例题优先。' : '高考真题优先。') + '</div>' +
+        '<div class="ctb292-bd">';
+
+      for (var i = 0; i < list.length; i++) {
+        var w = list[i] || {};
+        var q = S(w.question || w.stem || w.title || '(无题面)').slice(0, 60);
+        h += '<div class="ctb292-row" data-i="' + i + '">' +
+          '<div class="ctb292-q">' + (i + 1) + '. ' + esc(q) + '</div>' +
+          '<div class="ctb292-ops">' +
+          selHtml(S(fld(w, 'difficultTag')), DIFF, '') +
+          selHtml(S(fld(w, 'sourceTag')), SRC, '来源未标') +
+          '<select data-susp>' +
+          '<option value="0"' + (fld(w, 'reviewSuspend') ? '' : ' selected') + '>正常复习</option>' +
+          '<option value="1"' + (fld(w, 'reviewSuspend') ? ' selected' : '') + '>暂缓复习</option>' +
+          '</select></div></div>';
+      }
+
+      h += '</div><div class="ctb292-ft">' +
+        '<button id="ctb292Cancel">取消</button>' +
+        '<button id="ctb292Save" class="pri">保存标注</button></div></div>';
+
+      mask.innerHTML = h;
+      mask.onclick = function (e) { if (e.target === mask) close(); };
+      D.body.appendChild(mask);
+
+      function close() { try { if (mask.parentNode) mask.parentNode.removeChild(mask); } catch (e) { } }
+
+      var cb = D.getElementById('ctb292Cancel');
+      if (cb) cb.onclick = close;
+
+      var sv = D.getElementById('ctb292Save');
+      if (sv) sv.onclick = function () {
+        var rows = mask.querySelectorAll('.ctb292-row'), n = 0, j, k;
+        for (j = 0; j < rows.length; j++) {
+          var r = rows[j];
+          var idx = parseInt(r.getAttribute('data-i'), 10);
+          var ww = list[idx];
+          if (!ww) continue;
+          var sels = r.querySelectorAll('select');
+          if (sels[0]) { ww.difficultTag = sels[0].value || 'medium'; n++; }
+          if (sels[1]) ww.sourceTag = sels[1].value || '';
+          if (sels[2]) ww.reviewSuspend = sels[2].value === '1';
+        }
+        try { if (W.saveData) W.saveData(); } catch (e) { }
+        close();
+        toast('已保存 ' + n + ' 条标注', 'ok');
+        rerender();
+      };
+    } catch (e) { toast('标注面板打开失败：' + ((e && e.message) || e), 'error'); }
+  }
+
+  /* 存储面板里补两个入口，与 10.290 的注入方式一致 */
+  function injectStoreBtns() {
+    try {
+      var bak = D.getElementById('ctbStoreBak');
+      if (!bak || D.getElementById('ctb292Mode')) return;
+      var row = bak.parentNode;
+      function mk(id, txt, fn) {
+        var b = D.createElement('button');
+        b.id = id;
+        b.textContent = txt;
+        b.style.cssText = 'flex:1;border:0;border-radius:11px;padding:11px;font-size:12.5px;color:#5a6b7c;background:#f2f5f9;cursor:pointer';
+        b.onclick = fn;
+        row.appendChild(b);
+        return b;
+      }
+      mk('ctb292Mode', '切换模式', function () { setPersona(persona() === 'a' ? 'b' : 'a'); });
+      mk('ctb292Tag', '错题标注', openTagPanel);
+    } catch (e) { }
+  }
+  (function hookStorePanel() {
+    var f = W.openStorePanel;
+    if (typeof f !== 'function' || f.__ctb292) return;
+    var w = function () {
+      var r = f.apply(W, arguments);
+      setTimeout(injectStoreBtns, 60);
+      return r;
+    };
+    w.__ctb292 = 1;
+    W.openStorePanel = w;
+  })();
+
+  /* ======================================================================
+     ⑨ 启动
+     ====================================================================== */
+  function boot() {
+    injectCss();
+    try { migrate(); } catch (e) { }
+    mountChip();
+    apply();
+
+    /* 老模块会周期性写回旧版本号，这里跟 10.290 一样钉住 */
+    setInterval(function () {
+      try { W.__CTB292_BUILD__ = BUILD; } catch (e) { }
+    }, 1200);
+
+    log('A/B 双人格层就绪：' + personaMeta().name);
+  }
+
+  if (D.readyState === 'complete' || D.readyState === 'interactive') setTimeout(boot, 120);
+  else D.addEventListener('DOMContentLoaded', function () { setTimeout(boot, 120); });
+
+  /* ======================================================================
+     诊断入口
+     ====================================================================== */
+  W.CTB292 = {
+    build: BUILD,
+    persona: persona,
+    setPersona: setPersona,
+    meta: personaMeta,
+    order: function () { return { persona: persona(), label: gorder('label'), rank: gorder('rank') }; },
+    tag: openTagPanel,
+    norm: normAI,
+    ocr: OCR,
+    fld: fld,
+    stat: function () {
+      var arr = Array.isArray(W.wrongs) ? W.wrongs : [];
+      var d = { textbook: 0, basic: 0, medium: 0, hard: 0 };
+      var s = {}, susp = 0, i, w, k;
+      for (i = 0; i < arr.length; i++) {
+        w = arr[i] || {};
+        k = S(fld(w, 'difficultTag'));
+        if (d[k] === undefined) d[k] = 0;
+        d[k]++;
+        var sk = S(fld(w, 'sourceTag')) || '(未标)';
+        s[sk] = (s[sk] || 0) + 1;
+        if (fld(w, 'reviewSuspend')) susp++;
+      }
+      return { persona: persona(), total: arr.length, byDiff: d, bySrc: s, suspend: susp };
+    }
+  };
+})(window, document);
+
 </script>
