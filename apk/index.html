@@ -22,15 +22,15 @@
 <body>
   <div class="box">
     <h1>📦 智能错题本 · v10.295</h1>
-    <p>本版只补一件事：<b>429 之后不再没有退路</b>。以前某家模型一被限流，程序就直接跳到下一家厂商；现在先在本厂换第二档模型再换家（例如智谱从 glm-4-flash 换到 glm-4.7-flash、Kilo 四档互通、硅基流动最多五档）。同时补上一个从来没有生效过的入口——页面里写着 <code>|| W.aiChat</code> 的兜底一直是空名字，本版真正挂上。控制台执行 <code>__CTB_LADDER__()</code> 可看到每家在首选之后还能换几档。本包 versionCode 100295，可直接覆盖 10.287 及之后任何版本 · 12.59 MB</p>
-    <a class="btn" href="../couti10190.apk" download>下载 APK 安装包</a>
-    <div class="meta">2026-12-04 发布版 · 可覆盖安装</div>
+    <p>本版只补一件事：<b>429 之后不再没有退路</b>。以前某家模型一被限流，程序就直接跳到下一家厂商；现在先在本厂换第二档模型再换家（例如智谱从 glm-4-flash 换到 glm-4.7-flash、Kilo 四档互通、硅基流动最多五档）。同时补上一个从来没有生效过的入口——页面里写着 <code>|| W.aiChat</code> 的兜底一直是空名字，本版真正挂上。控制台执行 <code>__CTB_LADDER__()</code> 可看到每家在首选之后还能换几档。本包 versionCode 100295，可直接覆盖 10.287 及之后任何版本。<b>本包已修掉上一版「安装失败(-124)」</b>——上次打包把 <code>resources.arsc</code> 压成了 deflate，这个包 targetSdk 是 34，Android 11 起强制要求它不压缩存储，系统在安装阶段就会拒收。现在 <code>resources.arsc</code> 与所有图标都按未压缩方式原样保留，其余条目与原包逐条一致 · 12.60 MB</p>
+    <a class="btn" href="../couti10190.apk?v=10.295a" download>下载 APK 安装包</a>
+    <div class="meta">2026-12-04 修复版（-124）· 可覆盖安装</div>
     <div class="tip">手机安装时若提示“未知来源”，在弹窗里选「允许安装」即可。<br>装完可直接覆盖旧版本，数据不会丢。</div>
   </div>
   <script>
     try {
       if (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) {
-        setTimeout(function () { location.href = '../couti10190.apk'; }, 1800);
+        setTimeout(function () { location.href = '../couti10190.apk?v=10.295a'; }, 1800);
       }
     } catch (e) { }
   </script>
