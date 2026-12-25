@@ -140,7 +140,7 @@ window.__esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']
         return true;
       }).catch(function () { return false; });
     },
-    stat: function () { return { build: '10.322', maxTok: _maxTok, fillTok: _fillTok,
+    stat: function () { return { build: '10.323', maxTok: _maxTok, fillTok: _fillTok,
       curW: !!_curW, srs: 'EBBI + 错因调权', gzipBlocks: 24 }; }
   };
 })();
@@ -404,7 +404,7 @@ window.__esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']
     five: fiveCheck,
     judge: judgeL,
     zone: zone,
-    stat: function () { return { build: '10.322', nine: W.__CTB_LESSON_ORDER__.length,
+    stat: function () { return { build: '10.323', nine: W.__CTB_LESSON_ORDER__.length,
       strict: !!(W.CTB307 && W.CTB307.stat && W.CTB307.stat().strict),
       anchor: !!(W.CTB308 && W.CTB308.stat), goal: '高考期望值 650+（设计目标，非承诺）' }; }
   };
@@ -674,7 +674,7 @@ window.__esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']
     figMode: figMode,
     fig: async function (w, mode) { return W.__CTB_FIG_AI__(w, mode || (figMode() === 'auto' ? figModeFor(w) : figMode())); },
     subjOf: subjOf,
-    stat: function () { return { build: '10.322', figMode: _figMode, strict: !!(W.CTB307 && W.CTB307.stat && W.CTB307.stat().strict) }; }
+    stat: function () { return { build: '10.323', figMode: _figMode, strict: !!(W.CTB307 && W.CTB307.stat && W.CTB307.stat().strict) }; }
   };
 })();
 /* ===== /10.307 ===== */
@@ -2164,7 +2164,7 @@ solveWithProviders）只写了较弱的一句「不写通用建议」。
      Qwen2.5-Math-7B-Instruct 已从阿里官方目录 Delisted；
      讯飞 generalv3-lite 现行 ID 为 lite，需三元组鉴权且无 CORS，暂不接入。
 -->
-<meta name="ctb-build" content="10.322">
+<meta name="ctb-build" content="10.323">
 <!-- CTB-CHANGELOG / 10.302 / 2026-12-08
      用户指令：「把豆包和deepseek两个模型去掉，重新打包 APK」。
      一、移除两条：PROVIDERS.volc（豆包/火山方舟）、PROVIDERS.deepseek（deepseek-chat）。
@@ -2843,8 +2843,8 @@ try {
   'use strict';
   var W = window;
   if (W.CTB_ANS) return;
-  try { W.__APP_BUILD__ = '10.322'; W.__CTB_BUILD__ = '10.322'; } catch (e) { }
-  try { W.__CTB_MENU_VER__ = '10.322'; } catch (e) { }
+  try { W.__APP_BUILD__ = '10.323'; W.__CTB_BUILD__ = '10.323'; } catch (e) { }
+  try { W.__CTB_MENU_VER__ = '10.323'; } catch (e) { }
 
   
 
@@ -10321,6 +10321,13 @@ window.addEventListener('load', function(){
     kiloling: { label: 'Kilo·Ling 3.1 Flash（🔒需中转·⚠️网关已要 Key·轻量）', url: 'https://api.kilo.ai/api/gateway/v1', txt: 'inclusionai/ling-3.1-flash', fast: 'inclusionai/ling-3.1-flash', vis: '', keyslot: 'kilo', tip: '轻量快速，日常讲解够用，免 Key', demo: '' },
     /* [10.302] DeepSeek 已按用户要求移除；旧配置 provider=deepseek 由 VENDOR_ALIAS 归到 modelscope。
        EdgeOne Makers 的 DeepSeek V4 Pro/Flash（makers_pro / makers_flash）属于腾讯云网关，不是这一条，未动。 */
+    /* [10.323] 新增三家：面壁 ModelBest、AMD 中国站 Token Factory、书生·端砚 Intern-AI。
+       面壁与 AMD 官方接口不返回 CORS 头，统一经安全中转；书生·端砚实测放行跨域，直连。
+       速度排序以 CTB_AISORT 的 BASE 估时为准（1B → 1B/Flash → intern-s2 397B），
+       用户点「测速并刷新」后由实测 cfg.speed 覆盖估时。 */
+    modelbest: { label: '面壁 ModelBest（🔒需中转·MiniCPM-V-4.7-1B 限时免费）', url: 'https://api.modelbest.cn/v1', txt: 'MiniCPM-V-4.7-1B', fast: 'MiniCPM-V-4.7-1B', vis: 'MiniCPM-V-4.7-1B', solve: 'MiniCPM-V-4.7-1B', keyslot: 'modelbest', tip: 'platform.modelbest.cn 注册 → 控制台创建 API Key。MiniCPM-V-4.7-1B 与 MiniCPM-V-4.7-35B-A3B 官方标注限时免费（256K 文本+图像）；官方接口不返回 CORS 头，浏览器直连必被拦，需先在「安全中转」填转发地址', demo: '' },
+    amd: { label: 'AMD 中国站 Token Factory（🔒需中转·免费试用·rc- 开头 Key）', url: 'https://developer.amd.com.cn/radeon/api/v1', txt: 'MiniCPM-V-4.7-1B', fast: 'MiniCPM-V-4.7-1B', vis: 'MiniCPM-V-4.7-1B', solve: 'DeepSeek-V4.1-Flash', keyslot: 'amd', tip: 'developer.amd.com.cn/radeon/tokenfactory 登录复制 rc- 开头 API Key；免费试用、按每日 pts 计量（北京时间 0 点重置），模型池以 GET /v1/models 为准；官方接口不返回 CORS 头，需走安全中转', demo: '' },
+    internai: { label: '书生·端砚 Intern-AI（✅可直连·intern-s2 科学多模态）', url: 'https://discovery-api.intern-ai.org.cn/v1', txt: 'intern-s2', fast: 'intern-s2', vis: 'intern-s2', solve: 'intern-s2', keyslot: 'internai', tip: 'discovery.intern-ai.org.cn/token-plan/home 创建 API Key；老入口 chat.intern-ai.org.cn 将于 2027-01-26 停用，本栏已直连端砚新地址。实测放行浏览器跨域，无需中转', demo: '', direct: true },
     custom: { label: '自定义（OpenAI 兼容）', url: '', txt: '', fast: '', vis: '', keyslot: 'custom', tip: '', demo: '' }
   };
    
@@ -10330,7 +10337,10 @@ window.addEventListener('load', function(){
     { name: '腾讯 TokenHub（混元/大模型平台）', match: ['tokenhub.tencentmaas.com', 'tokenhub.tencentcloudmaas', 'tokenhub'], txt: 'hy3', fast: 'hy3', vis: 'hy-vision-2.0-instruct' },
     { name: 'Kimi / 月之暗面（Moonshot）', match: ['api.moonshot.cn', 'api.moonshot.ai', 'moonshot'], txt: 'kimi-k2.6', fast: 'kimi-k2.6', vis: 'kimi-k2.6' },
     { name: '智谱 BigModel', match: ['open.bigmodel.cn'], txt: 'glm-4-flash', fast: 'glm-4-flash', vis: 'glm-4.6v-flash' },
-    { name: '商汤 SenseNova', match: ['token.sensenova.cn', 'token.sensenova.ai'], txt: 'sensenova-6.8-flash-lite', fast: 'sensenova-6.8-flash-lite', vis: 'sensenova-6.8-flash-lite' }
+    { name: '商汤 SenseNova', match: ['token.sensenova.cn', 'token.sensenova.ai'], txt: 'sensenova-6.8-flash-lite', fast: 'sensenova-6.8-flash-lite', vis: 'sensenova-6.8-flash-lite' },
+    { name: '面壁 ModelBest', match: ['api.modelbest.cn'], txt: 'MiniCPM-V-4.7-1B', fast: 'MiniCPM-V-4.7-1B', vis: 'MiniCPM-V-4.7-1B' },
+    { name: 'AMD 中国站 Token Factory', match: ['developer.amd.com.cn'], txt: 'MiniCPM-V-4.7-1B', fast: 'MiniCPM-V-4.7-1B', vis: 'MiniCPM-V-4.7-1B' },
+    { name: '书生·端砚 Intern-AI', match: ['discovery-api.intern-ai.org.cn', 'chat.intern-ai.org.cn'], txt: 'intern-s2', fast: 'intern-s2', vis: 'intern-s2' }
   ];
   function matchCustom(url) {
     if (!url) return null;
@@ -10350,7 +10360,7 @@ window.addEventListener('load', function(){
    
   /* [10.301] 解析链（强强联合）：魔搭 Qwen3.8-Flash-Next 打头做基座 → 硅基流动 → 智谱 GLM-4.7-Flash
      → 腾讯 EdgeOne DeepSeek V4 Pro → Kimi。免费推理档（R1-0528 / R1-7B）排在付费墙前，保证断 Key 也能跑。 */
-  var PRI = ['agnes', 'polli', 'bili', 'modelscope', 'siliconflow', 'zhipu', 'glm47', 'makers_pro', 'kimi', 'moonshot', 'dots', 'sensenova', 'tokenhub', 'sfr1', 'sfr1d', 'kilo', 'kiloauto', 'kilostep', 'kiloling', 'makers_flash'];
+  var PRI = ['agnes', 'polli', 'bili', 'modelbest', 'amd', 'modelscope', 'siliconflow', 'zhipu', 'glm47', 'makers_pro', 'kimi', 'internai', 'moonshot', 'dots', 'sensenova', 'tokenhub', 'sfr1', 'sfr1d', 'kilo', 'kiloauto', 'kilostep', 'kiloling', 'makers_flash'];
   
 
 
@@ -10362,7 +10372,7 @@ window.addEventListener('load', function(){
      把题目改写成它熟悉的同类题，题面一歪，后面所有解析就整段跑偏。 */
   /* [10.301] 识图链（强强联合）：Intern-S1 原生视觉打头 → Kimi K2.6 原生视觉 → GLM-4.6V → Qwen3-VL-32B。
      B站 35B 仍留在最后只做兜底（它读印刷体行，手写/公式会改写题面）。 */
-  var VIS_PRI = ['agnes', 'bili', 'modelscope', 'kimi', 'zhipu', 'siliconflow', 'dots', 'tokenhub', 'makers_flash', 'kilostep'];
+  var VIS_PRI = ['agnes', 'bili', 'modelbest', 'amd', 'modelscope', 'kimi', 'internai', 'zhipu', 'siliconflow', 'dots', 'tokenhub', 'makers_flash', 'kilostep'];
   
 
 
@@ -10372,7 +10382,7 @@ window.addEventListener('load', function(){
 
 
 
-  var NO_CORS = ['zhipu', 'glm47', 'sensenova', 'tokenhub', 'kilo', 'kiloauto', 'kilostep', 'kiloling'];
+  var NO_CORS = ['zhipu', 'glm47', 'sensenova', 'tokenhub', 'kilo', 'kiloauto', 'kilostep', 'kiloling', 'modelbest', 'amd'];
   /* 免鉴权厂家：端点自身不接受/不需要 Authorization 头。
      keyFor 走 demo 占位值让路由可选中；rawChat 里对该厂家不发送 Authorization 头。 */
   var NO_AUTH = ['bili', 'polli'];
@@ -11309,12 +11319,12 @@ rawChat = async function () {
        一旦中转口令对不上（RELAY_TOKEN 不一致），连"完全免 Key"的 bili / pollinations 也一起废掉。
        把魔搭、Pollinations、B站 Index-Translate 强制直连，免费通道就与中转配置彻底解耦。 */
     var DIRECT_HOSTS = ['ai-gateway.edgeone.link', 'api-inference.modelscope.cn',
-      'text.pollinations.ai', 'index-translate.bilibili.com', 'apihub.agnes-ai.cn'];
+      'text.pollinations.ai', 'index-translate.bilibili.com', 'apihub.agnes-ai.cn', 'discovery-api.intern-ai.org.cn'];
     var _prov = PROVIDERS[String(code || '')] || null;
     /* [10.292] 除了按目标域名判，再按厂家 code 判一次：
        调用方有时传进来的是 cfg.url（默认配置里的 agnes 地址），只按 url 判断会漏掉
        bili / modelscope / polli 这些"必须直连"的免费厂家，结果还是被塞进中转。 */
-    var DIRECT_CODES = ['bili', 'modelscope', 'polli', 'agnes'];
+    var DIRECT_CODES = ['bili', 'modelscope', 'polli', 'agnes', 'internai'];
     var _directOnly = !!(_prov && _prov.direct)
       || DIRECT_CODES.indexOf(String(code || '')) >= 0
       || DIRECT_HOSTS.some(function (h) { return String(url || '').toLowerCase().indexOf(h) >= 0; });
@@ -13794,7 +13804,13 @@ var needFig = !!(it && !(it.img) && _pFig && _pFig.action !== 'none' && _pFig.ac
         hint: '拿 Token（约 3 分钟）：modelscope.cn 登录 → 右上头像 → 账号设置 → 访问令牌 → 新建令牌 → 复制 ms- 开头的串。'
             + '⚠️ 必须先「绑定阿里云账号」并完成实名认证，否则接口只回 401 Please bind your Alibaba Cloud account before use（不是 Key 的问题）。'
             + '免费额度：每天 2000 次、单模型每天 500 次，每日刷新；识图走 Intern-S1，解题走 Qwen3.8-Flash-Next。'
-            + '令牌页直达：modelscope.cn/my/myaccesstoken' }
+            + '令牌页直达：modelscope.cn/my/myaccesstoken' },
+      { slot: 'modelbest', label: '面壁 ModelBest（MiniCPM-V 限时免费）', proxy: true,
+        hint: 'platform.modelbest.cn 注册 → 控制台创建 API Key。MiniCPM-V-4.7-1B / 35B-A3B 官方标注限时免费；官方无 CORS 头，需走安全中转。' },
+      { slot: 'amd', label: 'AMD 中国站 Token Factory（免费试用）', proxy: true,
+        hint: 'developer.amd.com.cn/radeon/tokenfactory 登录复制 rc- 开头 Key；每日 pts 额度按北京时间 0 点重置，免费试用不宜作生产依赖；需走安全中转。' },
+      { slot: 'internai', label: '书生·端砚 Intern-AI（可直连）',
+        hint: 'discovery.intern-ai.org.cn/token-plan/home 创建 API Key；调用 intern-s2（397B·256K·科学多模态）。老入口 chat.intern-ai.org.cn 将于 2027-01-26 停用，本版已直连端砚新地址。' }
     ];
     var h = '<details style="margin:10px 0 4px;"><summary style="cursor:pointer;color:#33608f;font-size:13px;font-weight:600;">🔑 其他厂家 Key（可选 · 故障时自动切换）</summary>'
           + '<div style="margin-top:8px;padding:10px;border:1px dashed #c9d4ec;border-radius:8px;background:#fbfcfe;">'
@@ -14475,7 +14491,7 @@ var needFig = !!(it && !(it.img) && _pFig && _pFig.action !== 'none' && _pFig.ac
     zhipu: '智谱',
     sensenova: '商汤', tokenhub: '腾讯混元', moonshot: '月之暗面',
     kimi: 'Kimi', siliconflow: '硅基流动', agnes: 'Agnes AI', dots: '小红书 Dots',
-    kilo: 'Kilo', custom: '自定义'
+    kilo: 'Kilo', modelbest: '面壁 ModelBest', amd: 'AMD 中国站', internai: '书生·端砚', custom: '自定义'
   };
   var CLEAR_BAK_KEYS = ['ctb_ai_cfg_bak', 'ctb_ai_cfg_bak_v1058'];
 
@@ -14553,7 +14569,7 @@ var needFig = !!(it && !(it.img) && _pFig && _pFig.action !== 'none' && _pFig.ac
       return;
     }
     closeClearKeyBox();
-    var order = ['modelscope', 'zhipu', 'sensenova', 'tokenhub', 'moonshot', 'kimi', 'siliconflow', 'agnes', 'dots', 'kilo', 'custom'];
+    var order = ['modelscope', 'zhipu', 'sensenova', 'tokenhub', 'moonshot', 'kimi', 'siliconflow', 'agnes', 'dots', 'kilo', 'modelbest', 'amd', 'internai', 'custom'];
     slots.sort(function (a, b) { var ia = order.indexOf(a), ib = order.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
     var html = '<div id="ctbClearKeyBox" style="position:fixed;top:0;left:0;right:0;bottom:0;z-index:99999;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px;">' +
       '<div style="background:#fff;border-radius:12px;max-width:440px;width:100%;padding:20px;box-shadow:0 8px 40px rgba(0,0,0,.3);">' +
@@ -80821,7 +80837,8 @@ if (!_f) _f = W.__CTB_FIG__.bySubj(_wf.subject || '', _wf);
   var HOST2PROV = [
     ['open.bigmodel.cn', 'zhipu'], ['bigmodel.cn', 'zhipu'],
     ['kilo.ai', 'kilo'], ['siliconflow', 'siliconflow'],
-    ['dashscope', 'qwen'], ['moonshot', 'moonshot']
+    ['dashscope', 'qwen'], ['moonshot', 'moonshot'],
+    ['api.modelbest.cn', 'modelbest'], ['developer.amd.com.cn', 'amd'], ['discovery-api.intern-ai.org.cn', 'internai']
   ];
   function provOf(url) {
     var u = s(url).toLowerCase();
@@ -80839,7 +80856,7 @@ if (!_f) _f = W.__CTB_FIG__.bySubj(_wf.subject || '', _wf);
   }
   
 
-  var KEY_SLOT = { qwen: 'qwen', dashscope: 'qwen', zhipu: 'zhipu', siliconflow: 'siliconflow', kimi: 'kimi', sensenova: 'sensenova', tokenhub: 'tokenhub', custom: 'custom' };
+  var KEY_SLOT = { qwen: 'qwen', dashscope: 'qwen', zhipu: 'zhipu', siliconflow: 'siliconflow', kimi: 'kimi', sensenova: 'sensenova', tokenhub: 'tokenhub', modelbest: 'modelbest', amd: 'amd', internai: 'internai', custom: 'custom' };
   function curKey() {
     var c = cfg();
     if (!c.keys) c.keys = {};
@@ -80896,7 +80913,7 @@ if (!_f) _f = W.__CTB_FIG__.bySubj(_wf.subject || '', _wf);
              中转口令一旦对不上，连完全免 Key 的 B站 / 魔搭 / Pollinations 也一起 401。
              命中白名单就原样放行，不加 x-proxy-token，也不改 URL。 */
           var _DIRECT_BYPASS = ['api-inference.modelscope.cn', 'text.pollinations.ai',
-            'index-translate.bilibili.com', 'ai-gateway.edgeone.link'];
+            'index-translate.bilibili.com', 'ai-gateway.edgeone.link', 'discovery-api.intern-ai.org.cn'];
           var _uLow = String(u || '').toLowerCase();
           var _bypass = false;
           for (var _bi = 0; _bi < _DIRECT_BYPASS.length; _bi++) {
@@ -81155,6 +81172,27 @@ if (!_f) _f = W.__CTB_FIG__.bySubj(_wf.subject || '', _wf);
       keyUrl: 'https://dots.ai/platform',
       tip: '小红书账号扫码登录创建 API Key；限时免费，约 60 次/分钟。'
     },
+    modelbest: {
+      name: '面壁 ModelBest（MiniCPM-V 限时免费）',
+      url: 'https://api.modelbest.cn/v1/chat/completions',
+      text: 'MiniCPM-V-4.7-1B', vision: 'MiniCPM-V-4.7-1B',
+      keyUrl: 'https://platform.modelbest.cn',
+      tip: 'platform.modelbest.cn 创建 Key；官方无 CORS 头，需走安全中转。'
+    },
+    amd: {
+      name: 'AMD 中国站 Token Factory（免费试用）',
+      url: 'https://developer.amd.com.cn/radeon/api/v1/chat/completions',
+      text: 'MiniCPM-V-4.7-1B', vision: 'MiniCPM-V-4.7-1B',
+      keyUrl: 'https://developer.amd.com.cn/radeon/tokenfactory',
+      tip: '登录复制 rc- 开头 Key；官方无 CORS 头，需走安全中转。'
+    },
+    internai: {
+      name: '书生·端砚 Intern-AI（intern-s2·可直连）',
+      url: 'https://discovery-api.intern-ai.org.cn/v1/chat/completions',
+      text: 'intern-s2', vision: 'intern-s2',
+      keyUrl: 'https://discovery.intern-ai.org.cn/token-plan/home',
+      tip: '端砚控制台创建 Key；实测 CORS 放行，可直连。'
+    },
     custom: { name: '自定义（我自己填地址）', url: '', text: '', vision: '', keyUrl: '', tip: '填任何 OpenAI 兼容的 /chat/completions 地址与模型名。' }
   };
    
@@ -81165,7 +81203,10 @@ if (!_f) _f = W.__CTB_FIG__.bySubj(_wf.subject || '', _wf);
     zhipu: { text: ['glm-4-flash', 'glm-4.7-flash', 'glm-4-flash-250414'], strong: 'glm-4.7-flash', vision: ['glm-4.6v-flash', 'glm-4.1v-thinking-flash'] },
     siliconflow: { text: ['Qwen/Qwen3-8B', 'Qwen/Qwen2.5-7B-Instruct', 'Qwen/Qwen2.5-72B-Instruct'], strong: 'Qwen/Qwen2.5-72B-Instruct', vision: ['Qwen/Qwen2.5-VL-32B-Instruct'] },
     agnes: { text: ['agnes-2.5-flash', 'agnes-2.0-flash'], strong: 'agnes-2.5-flash', vision: ['agnes-2.5-flash'] },
-    dots: { text: ['dots3-note-prev'], strong: 'dots3-note-prev', vision: ['dots3-note-prev'] }
+    dots: { text: ['dots3-note-prev'], strong: 'dots3-note-prev', vision: ['dots3-note-prev'] },
+    modelbest: { text: ['MiniCPM-V-4.7-1B', 'MiniCPM-V-4.7-35B-A3B'], strong: 'MiniCPM-V-4.7-1B', vision: ['MiniCPM-V-4.7-1B', 'MiniCPM-V-4.7-35B-A3B'] },
+    amd: { text: ['MiniCPM-V-4.7-1B', 'DeepSeek-V4.1-Flash'], strong: 'DeepSeek-V4.1-Flash', vision: ['MiniCPM-V-4.7-1B', 'MiniCPM-V-4.7-35B-A3B'] },
+    internai: { text: ['intern-s2'], strong: 'intern-s2', vision: ['intern-s2'] }
   };
   /* 10.295：主路由（另一个 IIFE）要用得到这张表的档位名。
      这里只「挂出去」，不改表内容，不动 wrapChat 的走法。 */
@@ -81179,7 +81220,7 @@ if (!_f) _f = W.__CTB_FIG__.bySubj(_wf.subject || '', _wf);
   
 
 
-  var ALIAS = { zhipu: 'zhipu', siliconflow: 'siliconflow', agnes: 'agnes', dots: 'dots', custom: 'custom' };
+  var ALIAS = { zhipu: 'zhipu', siliconflow: 'siliconflow', agnes: 'agnes', dots: 'dots', modelbest: 'modelbest', amd: 'amd', internai: 'internai', custom: 'custom' };
   function provKey() {
     var c = cfg();
     var p = ALIAS[s(c.provider).toLowerCase()] || '';
@@ -84011,7 +84052,9 @@ if (W.__CTB_FIG_POLICY__ && W.__CTB_FIG_POLICY__(w, null).action === 'ai') put('
       '  kilo:        "https://api.kilo.ai/api/gateway/v1",',
       '  kiloauto:    "https://api.kilo.ai/api/gateway/v1",',
       '  kilostep:    "https://api.kilo.ai/api/gateway/v1",',
-      '  kiloling:    "https://api.kilo.ai/api/gateway/v1"',
+      '  kiloling:    "https://api.kilo.ai/api/gateway/v1",',
+      '  modelbest:   "https://api.modelbest.cn/v1",',
+      '  amd:         "https://developer.amd.com.cn/radeon/api/v1"',
       '};',
       '',
       '/* 自定义接口（provider=custom&target=…）只允许这些域名，避免变成开放代理 */',
@@ -84022,7 +84065,7 @@ if (W.__CTB_FIG_POLICY__ && W.__CTB_FIG_POLICY__(w, null).action === 'ai') put('
       '  "tokenhub.tencentmaas.com", "api.hunyuan.cloud.tencent.com",',
       '  "ark.cn-beijing.volces.com", "api.kilo.ai", "api.openai.com",',
       '  "api.anthropic.com", "generativelanguage.googleapis.com",',
-      '  "ai-gateway.edgeone.link"',
+      '  "ai-gateway.edgeone.link", "api.modelbest.cn", "developer.amd.com.cn"',
       '];',
       '',
       'function cors(req) {',
@@ -84227,7 +84270,10 @@ if (W.__CTB_FIG_POLICY__ && W.__CTB_FIG_POLICY__(w, null).action === 'ai') put('
     { code: 'sensenova', name: '商汤 SenseNova', direct: false, note: '预检 404', model: 'sensenova-6.8-flash-lite' },
     { code: 'tokenhub', name: '腾讯混元 TokenHub', direct: false, note: '无 CORS 头', model: 'hy3' },
     { code: 'kilo', name: 'Kilo 免费网关', direct: false, note: '免 Key，但需中转', model: 'nvidia/nemotron-3-ultra-550b-a55b:free' },
-    { code: 'kiloauto', name: 'Kilo 自动池', direct: false, note: '免 Key，需中转', model: 'kilo-auto/free' }
+    { code: 'kiloauto', name: 'Kilo 自动池', direct: false, note: '免 Key，需中转', model: 'kilo-auto/free' },
+    { code: 'modelbest', name: '面壁 ModelBest', direct: false, note: 'MiniCPM-V 限时免费 · 需中转', model: 'MiniCPM-V-4.7-1B' },
+    { code: 'amd', name: 'AMD 中国站', direct: false, note: 'Token Factory · 需中转', model: 'MiniCPM-V-4.7-1B' },
+    { code: 'internai', name: '书生·端砚 Intern-AI', direct: true, note: 'intern-s2 · 可直连', model: 'intern-s2' }
   ];
 
   
@@ -87002,7 +87048,10 @@ if (W.__CTB_FIG_POLICY__ && W.__CTB_FIG_POLICY__(w, null).action === 'ai') put('
     { id: 'modelscope', name: '魔搭 ModelScope', url: 'https://api-inference.modelscope.cn/v1', models: ['Shanghai_AI_Laboratory/Intern-S1', 'OpenGVLab/InternVL3_5-241B-A28B', 'Shanghai_AI_Laboratory/Intern-S1-mini', 'PaddlePaddle/ERNIE-4.5-VL-28B-A3B-PT'], slots: ['modelscope'] },
     { id: 'siliconflow', name: '硅基流动', url: 'https://api.siliconflow.cn/v1', models: ['PaddlePaddle/PaddleOCR-VL-1.5', 'DeepSeek-OCR', 'Qwen/Qwen3-VL-32B-Instruct'], slots: ['siliconflow'] },
     { id: 'dots', name: '小红书Dots', url: 'https://note3-prev-api.askdiandian.com/v1', models: ['dots3-note-prev'], slots: ['dots'] },
-    { id: 'kimi', name: 'Kimi', url: 'https://api.moonshot.cn/v1', models: ['moonshot-v1-8k-vision', 'kimi-k2.6'], slots: ['kimi', 'moonshot'] }
+    { id: 'kimi', name: 'Kimi', url: 'https://api.moonshot.cn/v1', models: ['moonshot-v1-8k-vision', 'kimi-k2.6'], slots: ['kimi', 'moonshot'] },
+    { id: 'modelbest', name: '面壁 ModelBest', url: 'https://api.modelbest.cn/v1', models: ['MiniCPM-V-4.7-1B', 'MiniCPM-V-4.7-35B-A3B'], slots: ['modelbest'] },
+    { id: 'amd', name: 'AMD 中国站', url: 'https://developer.amd.com.cn/radeon/api/v1', models: ['MiniCPM-V-4.7-1B', 'MiniCPM-V-4.7-35B-A3B'], slots: ['amd'] },
+    { id: 'internai', name: '书生·端砚', url: 'https://discovery-api.intern-ai.org.cn/v1', models: ['intern-s2'], slots: ['internai'] }
   ];
 
   function cfgOf() {
@@ -92501,6 +92550,9 @@ nflog('NF9 模块已加载');
     agnes:       { t: 2500, v: 3000 },
     bili:        { t: 6000, v: 6000 },
     polli:       { t: 5000, v: 0 },
+    modelbest:   { t: 1900, v: 2200 },
+    amd:         { t: 2100, v: 2400 },
+    internai:    { t: 9000, v: 11000 },
     modelscope:  { t: 18000, v: 25000 },
     dots:        { t: 1500, v: 4000 },
     siliconflow: { t: 1800, v: 0 },
@@ -103793,7 +103845,10 @@ function kpDetailHtml(mode, subj, book, kpName) {
     moonshot: { n: '月之暗面', u: 'https://api.moonshot.cn/v1', m: 'moonshot-v1-8k' },
     zhipu: { n: '智谱', u: 'https://open.bigmodel.cn/api/paas/v4', m: 'glm-4.6v-flash' },
     sensenova: { n: '商汤', u: 'https://token.sensenova.cn/v1', m: 'sensenova-6.8-flash-lite' },
-    tokenhub: { n: '腾讯混元', u: 'https://api.hunyuan.cloud.tencent.com/v1', m: 'hunyuan-vision' }
+    tokenhub: { n: '腾讯混元', u: 'https://api.hunyuan.cloud.tencent.com/v1', m: 'hunyuan-vision' },
+    modelbest: { n: '面壁 ModelBest', u: 'https://api.modelbest.cn/v1', m: 'MiniCPM-V-4.7-1B' },
+    amd: { n: 'AMD 中国站', u: 'https://developer.amd.com.cn/radeon/api/v1', m: 'MiniCPM-V-4.7-1B' },
+    internai: { n: '书生·端砚', u: 'https://discovery-api.intern-ai.org.cn/v1', m: 'intern-s2' }
   };
 
    
@@ -119461,7 +119516,10 @@ W.CTB_V119 = {
     { id: 'moonshot', name: '月之暗面', url: 'https://api.moonshot.cn/v1/chat/completions', def: 'moonshot-v1-8k' },
     { id: 'hunyuan', name: '腾讯混元', url: 'https://api.hunyuan.cloud.tencent.com/v1/chat/completions', def: 'hunyuan-lite' },
     { id: 'agnes', name: 'Agnes 内置', url: 'https://apihub.agnes-ai.cn/v1/chat/completions', def: 'agnes-3.0-flash' },
-    { id: 'dots', name: 'Dots 内置', url: 'https://note3-prev-api.askdiandian.com/v1/chat/completions', def: 'dots3-note-prev' }
+    { id: 'dots', name: 'Dots 内置', url: 'https://note3-prev-api.askdiandian.com/v1/chat/completions', def: 'dots3-note-prev' },
+    { id: 'modelbest', name: '面壁 ModelBest', url: 'https://api.modelbest.cn/v1/chat/completions', def: 'MiniCPM-V-4.7-1B' },
+    { id: 'amd', name: 'AMD 中国站', url: 'https://developer.amd.com.cn/radeon/api/v1/chat/completions', def: 'MiniCPM-V-4.7-1B' },
+    { id: 'internai', name: '书生·端砚', url: 'https://discovery-api.intern-ai.org.cn/v1/chat/completions', def: 'intern-s2' }
   ];
    
   function keySlotOf(id) {
@@ -121897,7 +121955,10 @@ var GV = [
   { id: 'moonshot', name: '月之暗面', url: 'https://api.moonshot.cn/v1/chat/completions', def: 'moonshot-v1-8k', slot: 'kimi' },
   { id: 'hunyuan', name: '腾讯混元', url: 'https://api.hunyuan.cloud.tencent.com/v1/chat/completions', def: 'hunyuan-lite', slot: 'hunyuan' },
   { id: 'agnes', name: 'Agnes 内置', url: 'https://apihub.agnes-ai.cn/v1/chat/completions', def: 'agnes-3.0-flash', slot: 'agnes' },
-  { id: 'dots', name: 'Dots 内置', url: 'https://note3-prev-api.askdiandian.com/v1/chat/completions', def: 'dots3-note-prev', slot: 'dots' }
+  { id: 'dots', name: 'Dots 内置', url: 'https://note3-prev-api.askdiandian.com/v1/chat/completions', def: 'dots3-note-prev', slot: 'dots' },
+  { id: 'modelbest', name: '面壁 ModelBest', url: 'https://api.modelbest.cn/v1/chat/completions', def: 'MiniCPM-V-4.7-1B', slot: 'modelbest' },
+  { id: 'amd', name: 'AMD 中国站', url: 'https://developer.amd.com.cn/radeon/api/v1/chat/completions', def: 'MiniCPM-V-4.7-1B', slot: 'amd' },
+  { id: 'internai', name: '书生·端砚', url: 'https://discovery-api.intern-ai.org.cn/v1/chat/completions', def: 'intern-s2', slot: 'internai' }
 ];
 function cfg116() {
   var c = {};
@@ -132277,8 +132338,8 @@ function c129FixDiag() {
  
 function c129Bump() {
   try {
-    W.__CTB_BUILD__ = '10.322';
-    W.__APP_BUILD__ = '10.322';
+    W.__CTB_BUILD__ = '10.323';
+    W.__APP_BUILD__ = '10.323';
     var tag = D.getElementById('ctbVerTag');
     if (tag && /10\.11\d|10\.12\d|10\.2[0-3]\d/.test(tag.textContent || '')) {
       tag.textContent = 'v10.241';
@@ -133322,7 +133383,7 @@ function c130Rebuild() {
   return true;
 }
 function c130Bump() {
-  try { W.__CTB_BUILD__ = '10.322'; } catch (e) { }   /* 10.220: 全局构建版本统一，不再被模块内部版本覆盖 */
+  try { W.__CTB_BUILD__ = '10.323'; } catch (e) { }   /* 10.220: 全局构建版本统一，不再被模块内部版本覆盖 */
   try { if (W.C128) W.C128.version = C130.ver; } catch (e) { }
   try { if (W.C127) W.C127.version = C130.ver; } catch (e) { }
   try { if (W.C121) W.C121.version = C130.ver; } catch (e) { }
@@ -168651,9 +168712,9 @@ try {
   };
 
   try {
-    W.__APP_BUILD__ = '10.322';
-    W.__CTB_BUILD__ = '10.322';
-    W.__CTB_MENU_VER__ = '10.322';
+    W.__APP_BUILD__ = '10.323';
+    W.__CTB_BUILD__ = '10.323';
+    W.__CTB_MENU_VER__ = '10.323';
   } catch (e) { }
   try { console.log('[CTB] 10.277 文字解析已独立成书面通道（与视频不重复）'); } catch (e) { }
 })();
@@ -172253,7 +172314,7 @@ return B;
 
   /* 版本号：老模块每 900ms 写回 10.276，这里持续纠正 */
   setInterval(function () {
-    try { W.__CTB_BUILD__ = '10.322'; W.__APP_BUILD__ = '10.322'; W.__CTB_MENU_VER__ = '10.322'; } catch (e) { }
+    try { W.__CTB_BUILD__ = '10.323'; W.__APP_BUILD__ = '10.323'; W.__CTB_MENU_VER__ = '10.323'; } catch (e) { }
   }, 800);
 
   /* ============ 16. 身份解析：谁被点，就讲谁 ============
@@ -172353,15 +172414,15 @@ return B;
       var _bump0 = W.c129Bump;
       W.c129Bump = function () {
         try { _bump0.apply(W, arguments); } catch (e) { }
-        try { W.__CTB_BUILD__ = '10.322'; W.__APP_BUILD__ = '10.322'; } catch (e) { }
+        try { W.__CTB_BUILD__ = '10.323'; W.__APP_BUILD__ = '10.323'; } catch (e) { }
       };
     }
   } catch (e) { }
 
   try {
-    W.__APP_BUILD__ = '10.322';
-    W.__CTB_BUILD__ = '10.322';
-    W.__CTB_MENU_VER__ = '10.322';
+    W.__APP_BUILD__ = '10.323';
+    W.__CTB_BUILD__ = '10.323';
+    W.__CTB_MENU_VER__ = '10.323';
   } catch (e) { }
   try { console.log('[CTB] 10.284 V278 已就绪：全科载体 + 一口气讲完'); } catch (e) { }
 })();
@@ -174371,7 +174432,7 @@ return B;
 <script id="ctb291Fidelity">
 (function (W) {
   'use strict';
-  var V = '10.322';
+  var V = '10.323';
   function bump() {
     try { W.__APP_BUILD__ = V; W.__CTB_BUILD__ = V; W.__CTB_MENU_VER__ = V; } catch (e) { }
     try {
@@ -174404,12 +174465,12 @@ return B;
   var _t291 = setInterval(function () {
     try {
       var t = document.getElementById('ctbVerTag');
-      if (t && !/10\.322/.test(t.textContent || '')) t.textContent = 'v10.322';
+      if (t && !/10\.322/.test(t.textContent || '')) t.textContent = 'v10.323';
     } catch (e) { }
     if (++_n291 > 60) clearInterval(_t291);
   }, 1000);
   try {
-    W.CTB291 = { build: '10.322', why: '题面逐字照抄 · 解析以原图为准 · 本题解答不混入同考点例题' };
+    W.CTB291 = { build: '10.323', why: '题面逐字照抄 · 解析以原图为准 · 本题解答不混入同考点例题' };
   } catch (e) { }
   try { console.log('[CTB] 10.291 已装载：题面逐字照抄 + 解析以原图为准 + 本题解答不再混入同考点例题'); } catch (e) { }
 })(window);
@@ -174433,7 +174494,7 @@ return B;
 <script id="ctb292FreeAI">
 (function (W) {
   'use strict';
-  var V = '10.322';
+  var V = '10.323';
   function bump() {
     try { W.__APP_BUILD__ = V; W.__CTB_BUILD__ = V; W.__CTB_MENU_VER__ = V; } catch (e) { }
     try { var m = document.querySelector('meta[name="ctb-build"]'); if (m) m.setAttribute('content', V); } catch (e) { }
@@ -174450,7 +174511,7 @@ return B;
     bump();
     try {
       var el = document.getElementById('ctbVerTag');
-      if (el && !/10\.322/.test(el.textContent || '')) el.textContent = 'v10.322';
+      if (el && !/10\.322/.test(el.textContent || '')) el.textContent = 'v10.323';
     } catch (e) { }
     if (++n > 60) clearInterval(t);
   }, 1000);
@@ -174514,10 +174575,10 @@ return B;
   'use strict';
   try {
     W.CTB292_DIRECT = {
-      build: '10.322',
+      build: '10.323',
       bypassHosts: ['api-inference.modelscope.cn', 'text.pollinations.ai',
-        'index-translate.bilibili.com', 'ai-gateway.edgeone.link'],
-      directCodes: ['bili', 'modelscope', 'polli'],
+        'index-translate.bilibili.com', 'ai-gateway.edgeone.link', 'discovery-api.intern-ai.org.cn'],
+      directCodes: ['bili', 'modelscope', 'polli', 'internai'],
       note: '免Key通道已与中转解耦：中转挂了也不影响 B站 / 魔搭 / Pollinations',
       relayDead: function () { return (W.__CTB_RELAY_DEAD_UNTIL__ || 0) > Date.now(); }
     };
