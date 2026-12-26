@@ -140,7 +140,7 @@ window.__esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']
         return true;
       }).catch(function () { return false; });
     },
-    stat: function () { return { build: '10.323', maxTok: _maxTok, fillTok: _fillTok,
+    stat: function () { return { build: '10.324', maxTok: _maxTok, fillTok: _fillTok,
       curW: !!_curW, srs: 'EBBI + 错因调权', gzipBlocks: 24 }; }
   };
 })();
@@ -404,7 +404,7 @@ window.__esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']
     five: fiveCheck,
     judge: judgeL,
     zone: zone,
-    stat: function () { return { build: '10.323', nine: W.__CTB_LESSON_ORDER__.length,
+    stat: function () { return { build: '10.324', nine: W.__CTB_LESSON_ORDER__.length,
       strict: !!(W.CTB307 && W.CTB307.stat && W.CTB307.stat().strict),
       anchor: !!(W.CTB308 && W.CTB308.stat), goal: '高考期望值 650+（设计目标，非承诺）' }; }
   };
@@ -674,7 +674,7 @@ window.__esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']
     figMode: figMode,
     fig: async function (w, mode) { return W.__CTB_FIG_AI__(w, mode || (figMode() === 'auto' ? figModeFor(w) : figMode())); },
     subjOf: subjOf,
-    stat: function () { return { build: '10.323', figMode: _figMode, strict: !!(W.CTB307 && W.CTB307.stat && W.CTB307.stat().strict) }; }
+    stat: function () { return { build: '10.324', figMode: _figMode, strict: !!(W.CTB307 && W.CTB307.stat && W.CTB307.stat().strict) }; }
   };
 })();
 /* ===== /10.307 ===== */
@@ -2164,7 +2164,7 @@ solveWithProviders）只写了较弱的一句「不写通用建议」。
      Qwen2.5-Math-7B-Instruct 已从阿里官方目录 Delisted；
      讯飞 generalv3-lite 现行 ID 为 lite，需三元组鉴权且无 CORS，暂不接入。
 -->
-<meta name="ctb-build" content="10.323">
+<meta name="ctb-build" content="10.324">
 <!-- CTB-CHANGELOG / 10.302 / 2026-12-08
      用户指令：「把豆包和deepseek两个模型去掉，重新打包 APK」。
      一、移除两条：PROVIDERS.volc（豆包/火山方舟）、PROVIDERS.deepseek（deepseek-chat）。
@@ -2843,8 +2843,8 @@ try {
   'use strict';
   var W = window;
   if (W.CTB_ANS) return;
-  try { W.__APP_BUILD__ = '10.323'; W.__CTB_BUILD__ = '10.323'; } catch (e) { }
-  try { W.__CTB_MENU_VER__ = '10.323'; } catch (e) { }
+  try { W.__APP_BUILD__ = '10.324'; W.__CTB_BUILD__ = '10.324'; } catch (e) { }
+  try { W.__CTB_MENU_VER__ = '10.324'; } catch (e) { }
 
   
 
@@ -10321,7 +10321,7 @@ window.addEventListener('load', function(){
     kiloling: { label: 'Kilo·Ling 3.1 Flash（🔒需中转·⚠️网关已要 Key·轻量）', url: 'https://api.kilo.ai/api/gateway/v1', txt: 'inclusionai/ling-3.1-flash', fast: 'inclusionai/ling-3.1-flash', vis: '', keyslot: 'kilo', tip: '轻量快速，日常讲解够用，免 Key', demo: '' },
     /* [10.302] DeepSeek 已按用户要求移除；旧配置 provider=deepseek 由 VENDOR_ALIAS 归到 modelscope。
        EdgeOne Makers 的 DeepSeek V4 Pro/Flash（makers_pro / makers_flash）属于腾讯云网关，不是这一条，未动。 */
-    /* [10.323] 新增三家：面壁 ModelBest、AMD 中国站 Token Factory、书生·端砚 Intern-AI。
+    /* [10.324] 新增三家：面壁 ModelBest、AMD 中国站 Token Factory、书生·端砚 Intern-AI。
        面壁与 AMD 官方接口不返回 CORS 头，统一经安全中转；书生·端砚实测放行跨域，直连。
        速度排序以 CTB_AISORT 的 BASE 估时为准（1B → 1B/Flash → intern-s2 397B），
        用户点「测速并刷新」后由实测 cfg.speed 覆盖估时。 */
@@ -14307,9 +14307,9 @@ var needFig = !!(it && !(it.img) && _pFig && _pFig.action !== 'none' && _pFig.ac
             + 'Cloudflare 边缘把这次请求按速率挡掉了（同一个 Worker 短时间请求过多时常见）。\n'
             + '处理：等 30~60 秒再点「测试连接」；仍 1015 就换网络（WiFi ↔ 手机流量）再试。';
       } else if (/429|限流|rate/i.test(m)) {
-        tip = '【限流，不是配置出错】' + who + ' 用的是免费共享 Key，高峰时段会瞬时 429。\n'
-            + '刚刚已自动重发 2 次（间隔 1.2 秒 / 3.2 秒）仍被挡，说明这一刻并发挤满；'
-            + '等 10~30 秒再点「测试连接」通常就通。\n'
+        tip = '【限流，不是配置出错】' + who + ' 触发了上游每分钟请求数上限（RPM 429）。\n'
+            + '刚刚已自动重发 2 次（间隔 0.5 秒 / 1.5 秒）仍被挡，说明这一刻并发挤满；'
+            + '自带 Key 请检查该 Key 的 RPM 额度，内置共享 Key 等 10~30 秒再点「测试连接」通常就通。\n'
             + '注意：Agnes 与小红书 Dots 都免填 Key，但两家共用免费池，同时也会一起挤。';
          
         try { _alt = await probeAlt(c.provider); } catch (e7) { }
@@ -84065,14 +84065,16 @@ if (W.__CTB_FIG_POLICY__ && W.__CTB_FIG_POLICY__(w, null).action === 'ai') put('
       '  "tokenhub.tencentmaas.com", "api.hunyuan.cloud.tencent.com",',
       '  "ark.cn-beijing.volces.com", "api.kilo.ai", "api.openai.com",',
       '  "api.anthropic.com", "generativelanguage.googleapis.com",',
-      '  "ai-gateway.edgeone.link", "api.modelbest.cn", "developer.amd.com.cn"',
+      '  "ai-gateway.edgeone.link", "api.modelbest.cn", "developer.amd.com.cn",',
+      '  "discovery-api.intern-ai.org.cn", "api-inference.modelscope.cn",',
+      '  "index-translate.bilibili.com", "note3-prev-api.askdiandian.com", "text.pollinations.ai"',
       '];',
       '',
       'function cors(req) {',
       '  return {',
       '    "Access-Control-Allow-Origin": "*",',
       '    "Access-Control-Allow-Methods": "POST, GET, OPTIONS",',
-      '    "Access-Control-Allow-Headers": "Content-Type, Authorization, x-proxy-token",',
+      '    "Access-Control-Allow-Headers": "Content-Type, Authorization, x-proxy-token, x-ai-key",',
       '    "Access-Control-Max-Age": "86400",',
       '    "Vary": "Origin"',
       '  };',
@@ -92412,7 +92414,13 @@ nflog('NF9 模块已加载');
 
   function explain403(code, text) {
     var u = pick(text);
-    return '【PERM】没有权限（403）：' + (u.msg || String(text || '').slice(0, 120))
+    var raw = u.msg || String(text || '').slice(0, 120);
+    if (/host_not_allowed/i.test(raw)) {
+      return '【PERM】目标域名不在中转白名单（403 host_not_allowed）：' + raw
+        + '\n→ 这不是 Key、余额或模型权限问题，而是安全中转 Worker 的 ALLOW_HOSTS 未放行该域名。'
+        + '\n→ 处理：确认安全中转地址已升级到新版白名单，或换用已放行的厂家。';
+    }
+    return '【PERM】没有权限（403）：' + raw
       + '\n→ 三种情况：Key 没有这个模型的权限 / 账号未实名或未开通该模型 / 触发了 IP 或内容限制。';
   }
 
@@ -92482,6 +92490,13 @@ nflog('NF9 模块已加载');
       b.max_completion_tokens = maxTok || 4096;
       return b;                          
     }
+    /* [10.324] 智谱 GLM-4.7 / 4.6 / 5.x 为混合思考模型：官方示例 temperature=1.0，
+       参数文档建议 max_tokens 不小于 1024；测试连接只传 16 会被上游按空体 400 拒绝。 */
+    if (/^glm-(?:4\.[567]|5)/i.test(m)) {
+      b.max_tokens = Math.max(maxTok || 2048, 1024);
+      b.temperature = 1;
+      return b;
+    }
     b.max_tokens = maxTok || 2048;
     b.temperature = /^kimi-k2/i.test(m) || /^kimi-thinking/i.test(m) ? 1 : (defTemp != null ? defTemp : 0.3);
     return b;
@@ -92518,7 +92533,12 @@ nflog('NF9 模块已加载');
       return '【PARAM】这个模型不支持图片（400）。' + (u.msg ? '\n厂家原话：' + u.msg : '')
         + '\n→ 识题/批改要带图，必须用带视觉的模型：kimi-k2.6、qwen3-vl-plus、qwen3.8-max。纯文本模型只能做讲解不能识图。';
     }
-    return head + (u.msg ? '\n厂家原话：' + u.msg : '')
+    if (!u.msg) {
+      return '【PARAM】上游返回空体 400 —— 模型拒绝了参数但未给出错误说明。'
+        + '\n→ 常见原因：温度或 max_tokens 超出该模型允许范围（智谱 GLM-4.7 系列要求 temperature=1、max_tokens≥1024）。'
+        + '\n→ 处理：本版已按官方示例为 GLM-4.7/4.6/5.x 自动修正参数；若仍失败，请改用 B站 Index-Translate / Pollinations 兜底，并把测试时间发我核对。';
+    }
+    return head + '\n厂家原话：' + u.msg
       + '\n→ 参数类 400 常见三种：温度/采样值不被接受、字段名不对、内容超长。' + tail;
   }
 
@@ -132338,8 +132358,8 @@ function c129FixDiag() {
  
 function c129Bump() {
   try {
-    W.__CTB_BUILD__ = '10.323';
-    W.__APP_BUILD__ = '10.323';
+    W.__CTB_BUILD__ = '10.324';
+    W.__APP_BUILD__ = '10.324';
     var tag = D.getElementById('ctbVerTag');
     if (tag && /10\.11\d|10\.12\d|10\.2[0-3]\d/.test(tag.textContent || '')) {
       tag.textContent = 'v10.241';
@@ -133383,7 +133403,7 @@ function c130Rebuild() {
   return true;
 }
 function c130Bump() {
-  try { W.__CTB_BUILD__ = '10.323'; } catch (e) { }   /* 10.220: 全局构建版本统一，不再被模块内部版本覆盖 */
+  try { W.__CTB_BUILD__ = '10.324'; } catch (e) { }   /* 10.220: 全局构建版本统一，不再被模块内部版本覆盖 */
   try { if (W.C128) W.C128.version = C130.ver; } catch (e) { }
   try { if (W.C127) W.C127.version = C130.ver; } catch (e) { }
   try { if (W.C121) W.C121.version = C130.ver; } catch (e) { }
@@ -168712,9 +168732,9 @@ try {
   };
 
   try {
-    W.__APP_BUILD__ = '10.323';
-    W.__CTB_BUILD__ = '10.323';
-    W.__CTB_MENU_VER__ = '10.323';
+    W.__APP_BUILD__ = '10.324';
+    W.__CTB_BUILD__ = '10.324';
+    W.__CTB_MENU_VER__ = '10.324';
   } catch (e) { }
   try { console.log('[CTB] 10.277 文字解析已独立成书面通道（与视频不重复）'); } catch (e) { }
 })();
@@ -172314,7 +172334,7 @@ return B;
 
   /* 版本号：老模块每 900ms 写回 10.276，这里持续纠正 */
   setInterval(function () {
-    try { W.__CTB_BUILD__ = '10.323'; W.__APP_BUILD__ = '10.323'; W.__CTB_MENU_VER__ = '10.323'; } catch (e) { }
+    try { W.__CTB_BUILD__ = '10.324'; W.__APP_BUILD__ = '10.324'; W.__CTB_MENU_VER__ = '10.324'; } catch (e) { }
   }, 800);
 
   /* ============ 16. 身份解析：谁被点，就讲谁 ============
@@ -172414,15 +172434,15 @@ return B;
       var _bump0 = W.c129Bump;
       W.c129Bump = function () {
         try { _bump0.apply(W, arguments); } catch (e) { }
-        try { W.__CTB_BUILD__ = '10.323'; W.__APP_BUILD__ = '10.323'; } catch (e) { }
+        try { W.__CTB_BUILD__ = '10.324'; W.__APP_BUILD__ = '10.324'; } catch (e) { }
       };
     }
   } catch (e) { }
 
   try {
-    W.__APP_BUILD__ = '10.323';
-    W.__CTB_BUILD__ = '10.323';
-    W.__CTB_MENU_VER__ = '10.323';
+    W.__APP_BUILD__ = '10.324';
+    W.__CTB_BUILD__ = '10.324';
+    W.__CTB_MENU_VER__ = '10.324';
   } catch (e) { }
   try { console.log('[CTB] 10.284 V278 已就绪：全科载体 + 一口气讲完'); } catch (e) { }
 })();
@@ -174432,7 +174452,7 @@ return B;
 <script id="ctb291Fidelity">
 (function (W) {
   'use strict';
-  var V = '10.323';
+  var V = '10.324';
   function bump() {
     try { W.__APP_BUILD__ = V; W.__CTB_BUILD__ = V; W.__CTB_MENU_VER__ = V; } catch (e) { }
     try {
@@ -174465,12 +174485,12 @@ return B;
   var _t291 = setInterval(function () {
     try {
       var t = document.getElementById('ctbVerTag');
-      if (t && !/10\.322/.test(t.textContent || '')) t.textContent = 'v10.323';
+      if (t && !/10\.322/.test(t.textContent || '')) t.textContent = 'v10.324';
     } catch (e) { }
     if (++_n291 > 60) clearInterval(_t291);
   }, 1000);
   try {
-    W.CTB291 = { build: '10.323', why: '题面逐字照抄 · 解析以原图为准 · 本题解答不混入同考点例题' };
+    W.CTB291 = { build: '10.324', why: '题面逐字照抄 · 解析以原图为准 · 本题解答不混入同考点例题' };
   } catch (e) { }
   try { console.log('[CTB] 10.291 已装载：题面逐字照抄 + 解析以原图为准 + 本题解答不再混入同考点例题'); } catch (e) { }
 })(window);
@@ -174494,7 +174514,7 @@ return B;
 <script id="ctb292FreeAI">
 (function (W) {
   'use strict';
-  var V = '10.323';
+  var V = '10.324';
   function bump() {
     try { W.__APP_BUILD__ = V; W.__CTB_BUILD__ = V; W.__CTB_MENU_VER__ = V; } catch (e) { }
     try { var m = document.querySelector('meta[name="ctb-build"]'); if (m) m.setAttribute('content', V); } catch (e) { }
@@ -174511,7 +174531,7 @@ return B;
     bump();
     try {
       var el = document.getElementById('ctbVerTag');
-      if (el && !/10\.322/.test(el.textContent || '')) el.textContent = 'v10.323';
+      if (el && !/10\.322/.test(el.textContent || '')) el.textContent = 'v10.324';
     } catch (e) { }
     if (++n > 60) clearInterval(t);
   }, 1000);
@@ -174575,7 +174595,7 @@ return B;
   'use strict';
   try {
     W.CTB292_DIRECT = {
-      build: '10.323',
+      build: '10.324',
       bypassHosts: ['api-inference.modelscope.cn', 'text.pollinations.ai',
         'index-translate.bilibili.com', 'ai-gateway.edgeone.link', 'discovery-api.intern-ai.org.cn'],
       directCodes: ['bili', 'modelscope', 'polli', 'internai'],
