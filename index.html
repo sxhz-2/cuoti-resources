@@ -140,7 +140,7 @@ window.__esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']
         return true;
       }).catch(function () { return false; });
     },
-    stat: function () { return { build: '10.325', maxTok: _maxTok, fillTok: _fillTok,
+    stat: function () { return { build: '10.326', maxTok: _maxTok, fillTok: _fillTok,
       curW: !!_curW, srs: 'EBBI + 错因调权', gzipBlocks: 24 }; }
   };
 })();
@@ -404,7 +404,7 @@ window.__esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']
     five: fiveCheck,
     judge: judgeL,
     zone: zone,
-    stat: function () { return { build: '10.325', nine: W.__CTB_LESSON_ORDER__.length,
+    stat: function () { return { build: '10.326', nine: W.__CTB_LESSON_ORDER__.length,
       strict: !!(W.CTB307 && W.CTB307.stat && W.CTB307.stat().strict),
       anchor: !!(W.CTB308 && W.CTB308.stat), goal: '高考期望值 650+（设计目标，非承诺）' }; }
   };
@@ -674,7 +674,7 @@ window.__esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']
     figMode: figMode,
     fig: async function (w, mode) { return W.__CTB_FIG_AI__(w, mode || (figMode() === 'auto' ? figModeFor(w) : figMode())); },
     subjOf: subjOf,
-    stat: function () { return { build: '10.325', figMode: _figMode, strict: !!(W.CTB307 && W.CTB307.stat && W.CTB307.stat().strict) }; }
+    stat: function () { return { build: '10.326', figMode: _figMode, strict: !!(W.CTB307 && W.CTB307.stat && W.CTB307.stat().strict) }; }
   };
 })();
 /* ===== /10.307 ===== */
@@ -2164,7 +2164,7 @@ solveWithProviders）只写了较弱的一句「不写通用建议」。
      Qwen2.5-Math-7B-Instruct 已从阿里官方目录 Delisted；
      讯飞 generalv3-lite 现行 ID 为 lite，需三元组鉴权且无 CORS，暂不接入。
 -->
-<meta name="ctb-build" content="10.325">
+<meta name="ctb-build" content="10.326">
 <!-- CTB-CHANGELOG / 10.302 / 2026-12-08
      用户指令：「把豆包和deepseek两个模型去掉，重新打包 APK」。
      一、移除两条：PROVIDERS.volc（豆包/火山方舟）、PROVIDERS.deepseek（deepseek-chat）。
@@ -2843,8 +2843,8 @@ try {
   'use strict';
   var W = window;
   if (W.CTB_ANS) return;
-  try { W.__APP_BUILD__ = '10.325'; W.__CTB_BUILD__ = '10.325'; } catch (e) { }
-  try { W.__CTB_MENU_VER__ = '10.325'; } catch (e) { }
+  try { W.__APP_BUILD__ = '10.326'; W.__CTB_BUILD__ = '10.326'; } catch (e) { }
+  try { W.__CTB_MENU_VER__ = '10.326'; } catch (e) { }
 
   
 
@@ -10321,7 +10321,7 @@ window.addEventListener('load', function(){
     kiloling: { label: 'Kilo·Ling 3.1 Flash（🔒需中转·⚠️网关已要 Key·轻量）', url: 'https://api.kilo.ai/api/gateway/v1', txt: 'inclusionai/ling-3.1-flash', fast: 'inclusionai/ling-3.1-flash', vis: '', keyslot: 'kilo', tip: '轻量快速，日常讲解够用，免 Key', demo: '' },
     /* [10.302] DeepSeek 已按用户要求移除；旧配置 provider=deepseek 由 VENDOR_ALIAS 归到 modelscope。
        EdgeOne Makers 的 DeepSeek V4 Pro/Flash（makers_pro / makers_flash）属于腾讯云网关，不是这一条，未动。 */
-    /* [10.325] 新增三家：面壁 ModelBest、AMD 中国站 Token Factory、书生·端砚 Intern-AI。
+    /* [10.326] 新增三家：面壁 ModelBest、AMD 中国站 Token Factory、书生·端砚 Intern-AI。
        面壁与 AMD 官方接口不返回 CORS 头，统一经安全中转；书生·端砚实测放行跨域，直连。
        速度排序以 CTB_AISORT 的 BASE 估时为准（1B → 1B/Flash → intern-s2 397B），
        用户点「测速并刷新」后由实测 cfg.speed 覆盖估时。 */
@@ -11241,7 +11241,8 @@ window.addEventListener('load', function(){
       try {
         _to = setTimeout(function () { try { _ac.abort(); } catch (e) {} }, 25000);
         var r = await fetch(url, { method: 'POST', headers: headers, body: bodyStr, signal: _ac.signal });
-        return { ok: r.ok, status: r.status, text: await r.text(), via: 'POST' };
+        return { ok: r.ok, status: r.status, text: await r.text(), via: 'POST',
+                 ra: (r.headers && typeof r.headers.get === 'function') ? r.headers.get('Retry-After') : null };
       } finally { if (_to) clearTimeout(_to); }
     } catch (e1) {
       if (e1 && e1.name === 'AbortError') throw e1;    
@@ -11455,14 +11456,20 @@ rawChat = async function () {
 
 
         if (!_res.ok && (_res.status === 429 || _res.status === 503) && !opts.noRetry429) {
-          var _waits = [500, 1500];  /* [10.305] 限流重发 4.4s 改 2.0s */
-          /* [10.325] 1015 是上游 Cloudflare 速率限制，快速重发会加剧限流，单独用更长退避。 */
+          var _waits = [500, 1500];  /* [10.305] 普通 503 瞬时抖动：快速重发 */
+          /* [10.326] 1015 是上游 Cloudflare 速率限制，快速重发会加剧限流。 */
           var _is1015 = /1015/.test(String(_res.text || ''));
           var _waits1015 = [3000, 6000];
+          /* [10.326] RPM 429 是账户级分钟窗口，0.5s/1.5s 重发无效且加剧限流；
+             按 SiliconFlow 官方文档改用指数退避，并优先遵从 Retry-After（若上游返回）。 */
+          var _isRpm429 = _res.status === 429 && /rpm|rate|limit|too many|限流/i.test(String(_res.text || ''));
+          var _waitsRpm = [3000, 8000];
+          var _raSec = parseInt(_res.ra, 10);
           for (var _ri = 0; _ri < _waits.length; _ri++) {
             if (_res.status !== 429 && _res.status !== 503) break;
             try { if (window.__AI_RETRY_HOOK__) window.__AI_RETRY_HOOK__(_res.status, _ri + 1, _waits.length); } catch (e) { }
-            var _gap = _is1015 ? _waits1015[_ri] : _waits[_ri];
+            var _gap = _is1015 ? _waits1015[_ri] : (_isRpm429 ? _waitsRpm[_ri] : _waits[_ri]);
+            if (_isRpm429 && _raSec > 0 && _raSec <= 60) _gap = Math.min(_raSec * 1000, 30000);
             await new Promise(function (z) { setTimeout(z, _gap); });
             _res = await _sendChat(fetchUrl, headers, body);
             try { window.__AI_LAST_VIA__ = _res.via; } catch (e) { }
@@ -14222,9 +14229,10 @@ var needFig = !!(it && !(it.img) && _pFig && _pFig.action !== 'none' && _pFig.ac
       if (!k && !relayBase(cfg)) continue;
       if (++tried > 3) break;
       try {
-        await rawChat(p.txt, [{ role: 'user', content: '只回复两个字母：OK' }],
+        var _prep = await rawChat(p.txt, [{ role: 'user', content: '只回复两个字母：OK' }],
           { maxTokens: 8, temp: 0, noRetry429: true }, p.url, k, 'text', pid);
-        return { code: pid, label: String(p.label || pid).replace(/（.*/, ''), model: p.txt };
+        return { code: pid, label: String(p.label || pid).replace(/（.*/, ''), model: p.txt,
+                 reply: String(_prep || '').slice(0, 24) };
       } catch (e) { }
     }
     return null;
@@ -14290,7 +14298,7 @@ var needFig = !!(it && !(it.img) && _pFig && _pFig.action !== 'none' && _pFig.ac
       var m = e && e.message ? e.message : String(e);
        
       var who = String((window.__AI_LAST_USED__ || '')).trim() || q.label.replace(/（.*/, '');
-      var tip, _alt = null, _altBtn = '';
+      var tip, _alt = null, _altBtn = '', _autoRelayOk = '';
       
 
       var _rb = relayBase(c);
@@ -14307,20 +14315,21 @@ var needFig = !!(it && !(it.img) && _pFig && _pFig.action !== 'none' && _pFig.ac
         tip = '【Key 无效 / 未生效】请检查：\n1) 整串复制，前后无空格、无换行\n2) 到该厂控制台看 Key 是否启用、余额/赠金是否充足\n3) 新 Key 可能需等几分钟生效，可刷新页面再点一次测试';
       } else if (/1015/.test(m)) {
         tip = '【Cloudflare 限速 1015】这是上游按速率挡掉了请求，不是 Key 或中转口令错误。\n'
-            + '10.325 已把 Agnes 移出中转劫持、改为直连（实测 apihub.agnes-ai.cn 放行跨域），'
+            + '10.326 已把 Agnes 移出中转劫持、改为直连（实测 apihub.agnes-ai.cn 放行跨域），'
             + '避开所有用户共用同一 Worker 出口 IP 触发的限流；'
             + '仍需中转的厂家（商汤等）在高峰期也可能短暂 1015。\n'
             + '处理：等 30~60 秒再点「测试连接」；仍 1015 就换网络（WiFi ↔ 手机流量）再试，'
             + '或临时改用 小红书 Dots / 智谱 glm-4-flash。';
       } else if (/429|限流|rate/i.test(m)) {
         tip = '【限流，不是配置出错】' + who + ' 触发了上游每分钟请求数上限（RPM 429）。\n'
-            + '刚刚已自动重发 2 次（间隔 0.5 秒 / 1.5 秒）仍被挡，说明这一刻并发挤满；'
-            + '自带 Key 请检查该 Key 的 RPM 额度，内置共享 Key 等 10~30 秒再点「测试连接」通常就通。\n'
-            + '注意：Agnes 与小红书 Dots 都免填 Key，但两家共用免费池，同时也会一起挤。';
+            + '10.326 已把 RPM 429 改为指数退避（3 秒 / 8 秒，或遵从上游 Retry-After），不再用 0.5/1.5 秒徒增限流。\n'
+            + '按厂商官方规则，RPM 限额属于账户级别而非单个 Key：同一账户下换 Key 不能提高上限，'
+            + '且每个模型单独限额。请等下一分钟窗口重置后再点「测试连接」，或点下方按钮切到此刻可用通道。';
          
         try { _alt = await probeAlt(c.provider); } catch (e7) { }
         if (_alt) {
-          tip += '\n\n✅ 刚探到「' + _alt.label + '」此刻可用（' + String(_alt.model || '') + '）。';
+          _autoRelayOk = String(_alt.reply || 'OK').slice(0, 24);
+          tip += '\n\n✅ 刚实测「' + _alt.label + '」此刻可用（' + String(_alt.model || '') + '），本次已自动接力通过。';
           _altBtn = '<div style="margin-top:9px;"><button class="kb-btn primary" onclick="AI_RECOG.switchTo(\''
             + esc(_alt.code) + '\')">🔁 一键换到 ' + esc(_alt.label) + ' 并重测</button></div>';
         } else {
@@ -14350,11 +14359,16 @@ var needFig = !!(it && !(it.img) && _pFig && _pFig.action !== 'none' && _pFig.ac
       var _dtkNote = !_dtk ? '（空）'
         : ('已填（' + _dtk.slice(0, 8) + '…' + (_dtk === 'rly_j5f8yty9hea646tu5wgx' ? '，与内置一致' : '，与内置不一致') + '）');
       if (diag) {
-        diag.style.display = 'block'; diag.style.background = '#fff4f4'; diag.style.color = '#b3261e'; diag.style.borderColor = '#f3c2c2';
+        diag.style.display = 'block'; diag.style.background = _autoRelayOk ? '#e9f9ef' : '#fff4f4';
+        diag.style.color = _autoRelayOk ? '#137333' : '#b3261e';
+        diag.style.borderColor = _autoRelayOk ? '#a8e0bb' : '#f3c2c2';
         if (/【RELAY】/.test(tip)) {
           _altBtn = '<div style="margin-top:9px;"><button class="kb-btn primary" onclick="window.CTB_SEED_TOKEN && window.CTB_SEED_TOKEN()">🔑 用内置口令重试</button></div>' + _altBtn;
         }
-        diag.innerHTML = '<div style="white-space:pre-wrap">' + esc('❌ 连接失败（' + who + '）\n' + tip
+        diag.innerHTML = '<div style="white-space:pre-wrap">' + esc((_autoRelayOk
+          ? '✅ 主通道限流，已自动接力到「' + (_alt ? _alt.label : '') + '」并测试通过（' + _autoRelayOk + '）\n'
+          + '当前主通道 ' + who + ' 的配置保持不变，待 RPM 窗口重置后即可恢复；也可点下方按钮永久切换。\n'
+          : '❌ 连接失败（' + who + '）\n') + tip
           + '\n\n—— 诊断信息（截图这段即可定位）——'
           + '\n厂家：' + c.provider + ' ｜ 模型：' + mdl + ' ｜ 任务：' + kind
           + '\n本次走中转：' + (window.__AI_LAST_RELAY__ ? '是' : '否（本家直连，中转配置不影响本次）')
@@ -80918,7 +80932,7 @@ if (!_f) _f = W.__CTB_FIG__.bySubj(_wf.subject || '', _wf);
              于是 rawChat 里刚判好的"直连"又被这层劫持回中转 ——
              中转口令一旦对不上，连完全免 Key 的 B站 / 魔搭 / Pollinations 也一起 401。
              命中白名单就原样放行，不加 x-proxy-token，也不改 URL。 */
-          /* [10.325] Agnes 国内站实测 OPTIONS 204 且 Access-Control-Allow-Origin: *
+          /* [10.326] Agnes 国内站实测 OPTIONS 204 且 Access-Control-Allow-Origin: *
              （Origin: null 同样放行），直连即可；此前缺这一项导致 Agnes 被劫持进共享中转出口，
              所有用户共用同一 Worker IP，触发上游 Cloudflare 1015 速率限制。 */
           var _DIRECT_BYPASS = ['api-inference.modelscope.cn', 'text.pollinations.ai',
@@ -92500,7 +92514,7 @@ nflog('NF9 模块已加载');
       b.max_completion_tokens = maxTok || 4096;
       return b;                          
     }
-    /* [10.325] 智谱 GLM-4.7 / 4.6 / 5.x 为混合思考模型：官方示例 temperature=1.0，
+    /* [10.326] 智谱 GLM-4.7 / 4.6 / 5.x 为混合思考模型：官方示例 temperature=1.0，
        参数文档建议 max_tokens 不小于 1024；测试连接只传 16 会被上游按空体 400 拒绝。 */
     if (/^glm-(?:4\.[567]|5)/i.test(m)) {
       b.max_tokens = Math.max(maxTok || 2048, 1024);
@@ -132369,8 +132383,8 @@ function c129FixDiag() {
  
 function c129Bump() {
   try {
-    W.__CTB_BUILD__ = '10.325';
-    W.__APP_BUILD__ = '10.325';
+    W.__CTB_BUILD__ = '10.326';
+    W.__APP_BUILD__ = '10.326';
     var tag = D.getElementById('ctbVerTag');
     if (tag && /10\.11\d|10\.12\d|10\.2[0-3]\d/.test(tag.textContent || '')) {
       tag.textContent = 'v10.241';
@@ -133414,7 +133428,7 @@ function c130Rebuild() {
   return true;
 }
 function c130Bump() {
-  try { W.__CTB_BUILD__ = '10.325'; } catch (e) { }   /* 10.220: 全局构建版本统一，不再被模块内部版本覆盖 */
+  try { W.__CTB_BUILD__ = '10.326'; } catch (e) { }   /* 10.220: 全局构建版本统一，不再被模块内部版本覆盖 */
   try { if (W.C128) W.C128.version = C130.ver; } catch (e) { }
   try { if (W.C127) W.C127.version = C130.ver; } catch (e) { }
   try { if (W.C121) W.C121.version = C130.ver; } catch (e) { }
@@ -168743,9 +168757,9 @@ try {
   };
 
   try {
-    W.__APP_BUILD__ = '10.325';
-    W.__CTB_BUILD__ = '10.325';
-    W.__CTB_MENU_VER__ = '10.325';
+    W.__APP_BUILD__ = '10.326';
+    W.__CTB_BUILD__ = '10.326';
+    W.__CTB_MENU_VER__ = '10.326';
   } catch (e) { }
   try { console.log('[CTB] 10.277 文字解析已独立成书面通道（与视频不重复）'); } catch (e) { }
 })();
@@ -172345,7 +172359,7 @@ return B;
 
   /* 版本号：老模块每 900ms 写回 10.276，这里持续纠正 */
   setInterval(function () {
-    try { W.__CTB_BUILD__ = '10.325'; W.__APP_BUILD__ = '10.325'; W.__CTB_MENU_VER__ = '10.325'; } catch (e) { }
+    try { W.__CTB_BUILD__ = '10.326'; W.__APP_BUILD__ = '10.326'; W.__CTB_MENU_VER__ = '10.326'; } catch (e) { }
   }, 800);
 
   /* ============ 16. 身份解析：谁被点，就讲谁 ============
@@ -172445,15 +172459,15 @@ return B;
       var _bump0 = W.c129Bump;
       W.c129Bump = function () {
         try { _bump0.apply(W, arguments); } catch (e) { }
-        try { W.__CTB_BUILD__ = '10.325'; W.__APP_BUILD__ = '10.325'; } catch (e) { }
+        try { W.__CTB_BUILD__ = '10.326'; W.__APP_BUILD__ = '10.326'; } catch (e) { }
       };
     }
   } catch (e) { }
 
   try {
-    W.__APP_BUILD__ = '10.325';
-    W.__CTB_BUILD__ = '10.325';
-    W.__CTB_MENU_VER__ = '10.325';
+    W.__APP_BUILD__ = '10.326';
+    W.__CTB_BUILD__ = '10.326';
+    W.__CTB_MENU_VER__ = '10.326';
   } catch (e) { }
   try { console.log('[CTB] 10.284 V278 已就绪：全科载体 + 一口气讲完'); } catch (e) { }
 })();
@@ -174463,7 +174477,7 @@ return B;
 <script id="ctb291Fidelity">
 (function (W) {
   'use strict';
-  var V = '10.325';
+  var V = '10.326';
   function bump() {
     try { W.__APP_BUILD__ = V; W.__CTB_BUILD__ = V; W.__CTB_MENU_VER__ = V; } catch (e) { }
     try {
@@ -174496,12 +174510,12 @@ return B;
   var _t291 = setInterval(function () {
     try {
       var t = document.getElementById('ctbVerTag');
-      if (t && !/10\.322/.test(t.textContent || '')) t.textContent = 'v10.325';
+      if (t && !/10\.322/.test(t.textContent || '')) t.textContent = 'v10.326';
     } catch (e) { }
     if (++_n291 > 60) clearInterval(_t291);
   }, 1000);
   try {
-    W.CTB291 = { build: '10.325', why: '题面逐字照抄 · 解析以原图为准 · 本题解答不混入同考点例题' };
+    W.CTB291 = { build: '10.326', why: '题面逐字照抄 · 解析以原图为准 · 本题解答不混入同考点例题' };
   } catch (e) { }
   try { console.log('[CTB] 10.291 已装载：题面逐字照抄 + 解析以原图为准 + 本题解答不再混入同考点例题'); } catch (e) { }
 })(window);
@@ -174525,7 +174539,7 @@ return B;
 <script id="ctb292FreeAI">
 (function (W) {
   'use strict';
-  var V = '10.325';
+  var V = '10.326';
   function bump() {
     try { W.__APP_BUILD__ = V; W.__CTB_BUILD__ = V; W.__CTB_MENU_VER__ = V; } catch (e) { }
     try { var m = document.querySelector('meta[name="ctb-build"]'); if (m) m.setAttribute('content', V); } catch (e) { }
@@ -174542,7 +174556,7 @@ return B;
     bump();
     try {
       var el = document.getElementById('ctbVerTag');
-      if (el && !/10\.322/.test(el.textContent || '')) el.textContent = 'v10.325';
+      if (el && !/10\.322/.test(el.textContent || '')) el.textContent = 'v10.326';
     } catch (e) { }
     if (++n > 60) clearInterval(t);
   }, 1000);
@@ -174606,7 +174620,7 @@ return B;
   'use strict';
   try {
     W.CTB292_DIRECT = {
-      build: '10.325',
+      build: '10.326',
       bypassHosts: ['api-inference.modelscope.cn', 'text.pollinations.ai',
         'index-translate.bilibili.com', 'ai-gateway.edgeone.link', 'discovery-api.intern-ai.org.cn'],
       directCodes: ['bili', 'modelscope', 'polli', 'internai'],
