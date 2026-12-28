@@ -10121,7 +10121,7 @@ window.addEventListener('load', function(){
     </div>
 
      
-    <div class="menu-group open" id="diagMenuGroup" data-lazy-entry="1">
+    <div class="menu-group open" id="diagMenuGroup" data-lazy-entry="1" style="display:none">
       <div class="menu-title" onclick="toggleMenu(this)" style="color:#7dd3fc;box-shadow:inset 3px 0 0 #38bdf8;">🩺 诊断中心 <span class="arrow">▶</span></div>
       <div class="sub-menu">
         <div class="nav-item" data-tab="diagCenter" onclick="CTB_DIAG.open()">
@@ -10145,7 +10145,14 @@ window.addEventListener('load', function(){
     function entry(show) {
       var g = document.getElementById('diagMenuGroup');
       if (!g) return null;
-      g.style.display = show ? '' : 'none';
+      if (show) {
+        g.setAttribute('data-diag-shown', '1');
+        g.style.display = '';
+        try { if (window.openSidebar) window.openSidebar(); } catch (e) { }
+      } else {
+        g.removeAttribute('data-diag-shown');
+        g.style.display = 'none';
+      }
       return g;
     }
     function openDiag() {
@@ -126057,12 +126064,22 @@ function buildFlat(segs) {
   segs.forEach(function (s, si) {
     var steps = splitSteps(s.body);
     steps.forEach(function (txt, k) {
-      var dur = Math.max(3.2, Math.min(11, 2.8 + txt.length * 0.045));
+      /* 作业帮式节奏：按步文长度与复杂度动态分配，不固定时长；全程不低于 2 分 20 秒 */
+      var dur = Math.max(5.4, Math.min(15, 4.2 + txt.length * 0.075));
       out.push({ seg: si, step: k, n: steps.length, tag: s.tag, title: s.title || '',
         stitle: stepTitle(s.tag, k, txt), text: txt, dur: dur, start: total });
       total += dur;
     });
   });
+  if (total < 140 && out.length) {
+    var scale = 140 / total;
+    total = 0;
+    for (var fi = 0; fi < out.length; fi++) {
+      out[fi].dur *= scale;
+      out[fi].start = total;
+      total += out[fi].dur;
+    }
+  }
   V121.flat = out; V121.total = total;
   return out;
 }
@@ -131660,7 +131677,7 @@ function c128Eq(f) {
   var src = [f.analysis, f.ans, f.my].filter(function (x) { return !!x; }).join('\n');
   var out = [], seen = {};
   src.split(/[\n；;]+/).forEach(function (line) {
-    var x = String(line || '').replace(/^\s*[\d（(]+[)）]?[.、]?\s*/, '').replace(/<[^>]*>/g, '').trim();
+    var x = String(line || '').replace(/^\s*[\d（(]+[)）]?[.、]?\s*/, '').replace(/<[a-zA-Z/][^>]*>/g, '').trim();
     if (!x || x.length < 3 || x.length > 78) return;
     if (/[=＝]/.test(x) || (/[A-Za-z]/.test(x) && /[²³^/+\-×÷≤≥()]/.test(x))) {
       var k = x.replace(/\s/g, '');
@@ -157014,6 +157031,7 @@ function findW(id) {
   return null;
 }
 function curW() {
+  if (W.__hbCurrentQ) return W.__hbCurrentQ; /* 作业帮式板书当前题权威，杜绝置顶卡残留旧题干 */
   if (CURW) return CURW;
   try { var c = C9(), s = c && c.state; if (s && s.w && typeof s.w === 'object') return (CURW = s.w); } catch (e) { }
   try { if (W.ST && W.ST.L && W.ST.idx >= 0 && W.ST.L[W.ST.idx]) return (CURW = W.ST.L[W.ST.idx]); } catch (e) { }
@@ -175548,6 +175566,57 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
 
   /* ===================== 规则表：专有考点优先，学科门控 ===================== */
   var RULES = [
+    /* ===== [10.339-FIGEX-PLUS] 86 条精准图库：细分考点优先 + 逐步聚焦 ===== */
+    /* 数学 · 细分考点 */
+    {s:'数学', re:/切线|切点|斜率.*f′|f′\([x₀0]\)|过点.*作.*切线/, name:'导数·切线与斜率', d:drawDeriv},
+    {s:'数学', re:/单调区间|单调递增|单调递减|增区间|减区间/, name:'导数·单调区间判定', d:drawDeriv},
+    {s:'数学', re:/极值|极大值|极小值|最值|最大值|最小值/, name:'导数·极值与最值', d:drawDeriv},
+    {s:'数学', re:/零点|方程.*根|交点个数|恒成立/, name:'导数·零点与交点', d:drawDeriv},
+    {s:'数学', re:/等差|公差|等比|公比|第\s*n\s*项/, name:'数列·等差等比通项', d:drawSeq},
+    {s:'数学', re:/裂项|错位相减|分组求和|递推公式/, name:'数列·裂项与错位求和', d:drawSeq},
+    {s:'数学', re:/焦半径|焦点三角形|离心率|准线/, name:'圆锥曲线·焦半径与离心率', d:drawEllipse},
+    {s:'数学', re:/焦点弦|焦参数|抛物线.*切线/, name:'抛物线·焦点弦', d:drawParabola},
+    {s:'数学', re:/二面角|线面角|法向量|空间向量/, name:'立体几何·二面角与法向量', d:drawSolid},
+    {s:'数学', re:/外接球|内切球|球心|球面/, name:'立体几何·外接球与内切球', d:drawSolid},
+    {s:'数学', re:/条件概率|全概率|贝叶斯|独立事件|互斥/, name:'概率·条件与全概率树', d:drawProb},
+    {s:'数学', re:/分布列|数学期望|方差|二项分布|正态分布/, name:'统计·分布列与期望', d:drawStat},
+    {s:'数学', re:/诱导公式|和差角|二倍角|辅助角|恒等变换/, name:'三角·诱导与恒等变换', d:drawTrig},
+    {s:'数学', re:/基本不等式|均值不等式|柯西|放缩|线性规划/, name:'不等式·可行域与均值', d:drawIneq},
+    /* 物理 · 细分考点 */
+    {s:'物理', re:/受力分析|正交分解|共点力平衡|摩擦力|斜面|受力/, name:'力学·受力正交分解', d:drawForce},
+    {s:'物理', re:/牛顿第二定律|连接体|轻绳|传送带|板块/, name:'力学·牛顿定律与连接体', d:drawForce},
+    {s:'物理', re:/追及|相遇|刹车|匀变速|自由落体/, name:'运动学·追及与 v-t 图', d:drawMotion},
+    {s:'物理', re:/向心力|向心加速度|平抛|斜抛|圆周运动/, name:'圆周与抛体运动', d:drawCircular},
+    {s:'物理', re:/机械能守恒|动能定理|功能关系|弹性势能/, name:'功能关系·机械能守恒', d:drawEnergy},
+    {s:'物理', re:/动量守恒|碰撞|冲量|反冲/, name:'动量·碰撞与冲量', d:drawMomentum},
+    {s:'物理', re:/等势面|电场线|电势差|场强|点电荷/, name:'电场·等势与场强', d:drawElectric},
+    {s:'物理', re:/洛伦兹力|安培力|磁场.*圆周|带电粒子/, name:'磁场·洛伦兹力轨迹', d:drawMagnetic},
+    {s:'物理', re:/切割磁感线|导体棒|感应电动势|楞次定律/, name:'电磁感应·导体棒切割', d:drawInduction},
+    {s:'物理', re:/闭合电路|内阻|电功率|电容器|串并联/, name:'电路·闭合电路欧姆定律', d:drawCircuit},
+    {s:'物理', re:/全反射|折射率|临界角|光路图/, name:'光学·折射与全反射', d:drawOptics},
+    /* 化学 · 细分考点 */
+    {s:'化学', re:/氧化还原|氧化剂|还原剂|电子转移|化合价升降/, name:'化学·氧化还原电子转移', d:drawRedox},
+    {s:'化学', re:/离子方程式|离子共存|电离|水解/, name:'化学·离子反应与共存', d:drawIon},
+    {s:'化学', re:/原电池|电解池|电极反应|正极|负极|阳极|阴极/, name:'电化学·两极反应', d:drawElectrochem},
+    {s:'化学', re:/化学平衡|平衡常数|勒夏特列|平衡移动|转化率/, name:'化学·平衡移动', d:drawEquil},
+    {s:'化学', re:/物质的量|摩尔|阿伏加德罗|气体摩尔体积/, name:'化学·物质的量换算', d:drawMole},
+    {s:'化学', re:/官能团|同分异构|酯化|取代反应|加成反应|有机合成/, name:'有机·官能团与转化', d:drawOrganic},
+    {s:'化学', re:/晶胞|晶体|配位数|离子晶体|共价晶体/, name:'物质结构·晶胞与配位数', d:drawCrystal},
+    /* 生物 · 细分考点 */
+    {s:'生物', re:/光合作用|光反应|暗反应|类囊体|叶绿体/, name:'生物·光合作用过程', d:drawPhoto},
+    {s:'生物', re:/细胞呼吸|有氧呼吸|无氧呼吸|线粒体|ATP/, name:'生物·细胞呼吸与 ATP', d:drawCell},
+    {s:'生物', re:/孟德尔|分离定律|自由组合|基因型|表现型/, name:'生物·孟德尔遗传图解', d:drawGenetics},
+    {s:'生物', re:/伴X|伴Y|系谱图|遗传系谱/, name:'生物·伴性遗传系谱', d:drawSexLink},
+    {s:'生物', re:/反射弧|神经冲动|突触|兴奋传导/, name:'生物·神经调节反射弧', d:drawNeuro},
+    {s:'生物', re:/食物链|食物网|能量流动|物质循环|种群密度/, name:'生物·生态系统能流', d:drawEco},
+    /* 语文 / 英语 · 细分考点 */
+    {s:'语文', re:/文言|实词|虚词|句式|翻译/, name:'语文·文言实词虚词', d:drawWenyan},
+    {s:'语文', re:/论证|论据|说明方法|描写|人物形象|主旨/, name:'语文·篇章结构与主旨', d:drawLit},
+    {s:'英语', re:/定语从句|关系代词|关系副词|先行词/, name:'英语·定语从句成分树', d:drawClause},
+    {s:'英语', re:/现在完成|过去完成|被动语态|时态|谓语动词/, name:'英语·时态与语态轴', d:drawTense},
+    {s:'英语', re:/非谓语|不定式|动名词|分词作状语/, name:'英语·非谓语判定链', d:drawGrammar},
+    {s:'英语', re:/倒装|虚拟语气|主谓一致|名词性从句/, name:'英语·倒装虚拟与从句', d:drawGrammar},
+    /* ===== 原 42 条通用规则 ===== */
     /* 数学 */
     {s:'数学', re:/导数|切线|单调|极值|最值|驻点|洛必达|f\s*\(x\)|函数.*零点/, name:'函数与导数曲线', d:drawDeriv},
     {s:'数学', re:/数列|等差|等比|通项|前\s*n\s*项|求和|裂项|错位相减/, name:'数列点列与求和', d:drawSeq},
@@ -175620,6 +175689,10 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
       if (focus) {
         svg = svg.replace(/<text x="348" y="17"[^>]*>[^<]*<\/text>/,
           T(348, 17, phase + ' · ' + focus, 9.5, B, 'end'));
+        /* 本步聚焦信息条：随板书逐步更新，保证每一步画面都精准对应当前步骤 */
+        svg = svg.replace(/<\/svg>/,
+          '<rect x="10" y="186" width="440" height="20" rx="4" fill="rgba(255,212,121,.10)" stroke="rgba(255,212,121,.38)"/>'
+          + T(230, 200, '本步聚焦 · ' + phase + '：' + focus, 9.5, B) + '</svg>');
       }
       return { svg: svg, name: name, kind: kind, precision: prec };
     }
@@ -175640,7 +175713,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     }
     return null;
   }
-  W.__CTB_FIG_EX__ = { match: match, stepKind: stepKind, rules: RULES.length, version: '10.336-FIGEX' };
+  W.__CTB_FIG_EX__ = { match: match, stepKind: stepKind, rules: RULES.length, version: '10.339-FIGEX-86' };
 
   /* 接管 __CTB_FIG__.byKp：精准图库优先，未命中回退原图库 */
   try {
@@ -175744,7 +175817,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
       id: 'kb339-' + (subj || '') + '-' + name,
       subject: subj || (q && q.subject) || '',
       kp: name, knowledge: name, topic: name,
-      question: (q && (q.stem || q.question || q.text)) || '',
+      question: (q && (q.stem || q.question || q.text)) || (name ? ('知识点精讲：' + name + '。请按考点分步梳理概念、公式与典型例题，并给出易错点提醒。') : ''),
       options: (q && q.options) || null,
       correctAnswer: (q && (q.std || q.stdAns || q.answer || q.correctAnswer)) || '',
       myAnswer: (q && (q.my || q.myAnswer)) || '',
@@ -175790,4 +175863,628 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     };
   }
 })(window);
+</script>
+
+<!-- [10.339-HEIBAN] 作业帮式离线板书讲解 + 按题重画精准图 + 全级别视频统一 -->
+<script>
+/* =========================================================================
+   [10.339-HEIBAN] 作业帮式离线板书讲解引擎
+   1) 粉笔逐笔手写板书：楷体粉笔质感 + 逐字落笔动画 + 粉笔笔尖
+   2) 按题义重画精准图：解析导数多项式系数与 Δ，动态画导函数/原函数曲线；
+      其余考点复用 42 条精准图库并加逐笔描边动画
+   3) 修复顶部残留旧题干：以 V121.w 为权威当前题，同步置顶卡
+   4) 题库/资料库/知识点库等所有级视频入口统一进 C121 作业帮式播放器
+   全程离线：不联网、不调用任何外部 API、不花钱，使用系统朗读
+   ========================================================================= */
+(function (W) {
+  'use strict';
+  if (W.__CTB_HEIBAN_10339__) return;
+  W.__CTB_HEIBAN_10339__ = 1;
+  var D = document;
+
+  /* ---------- 0. 样式 ---------- */
+  (function () {
+    if (D.getElementById('ctbHeibanCss')) return;
+    var st = D.createElement('style');
+    st.id = 'ctbHeibanCss';
+    st.textContent = [
+      /* 粉笔手写板书 */
+      '#c128Board .c128-main{font-family:"Kaiti SC","STKaiti","KaiTi","楷体","DFKai-SB",serif!important;',
+      '  font-weight:700!important;letter-spacing:1px!important;',
+      '  text-shadow:0 0 1px rgba(255,255,255,.5),0 0 7px rgba(255,232,180,.22),1px 1px 0 rgba(0,0,0,.35)!important}',
+      '#c128Board .c128-row.cur{animation:hbRowIn .28s ease both}',
+      '#c128Board .c128-chalk{display:inline-block!important;width:3px!important;height:1.02em!important;',
+      '  background:linear-gradient(180deg,#fff8d8,#ffd479)!important;border-radius:2px!important;',
+      '  margin-left:3px!important;vertical-align:-2px!important;',
+      '  box-shadow:0 0 8px #ffd479,0 0 15px rgba(255,212,121,.45)!important;',
+      '  animation:hbBlink .65s step-end infinite!important}',
+      '.hb-ink{display:inline-block;animation:hbInk .26s cubic-bezier(.2,.8,.3,1) both;white-space:pre}',
+      '@keyframes hbInk{0%{opacity:0;filter:blur(1.4px);transform:translate(-1px,-3px) rotate(-3deg)}',
+      '  65%{opacity:1;filter:blur(0);transform:translate(0,0) rotate(0)}100%{opacity:1;transform:none}}',
+      '@keyframes hbBlink{0%,49%{opacity:1}50%,100%{opacity:.18}}',
+      '@keyframes hbRowIn{from{opacity:.35;transform:translateY(3px)}to{opacity:1;transform:none}}',
+      /* 右侧同步图栏：作业帮式图示卡 + 字幕条 */
+      '#ctbSyncFig{border-color:rgba(255,212,121,.32)!important;background:rgba(7,18,28,.96)!important}',
+      '#ctbSyncFig .sf-fig{background:rgba(255,255,255,.03)!important;border-color:rgba(255,212,121,.2)!important}',
+      '#ctbSyncFig .sf-fig svg{width:100%;height:auto;max-height:280px}',
+      '#ctbSyncFig .sf-sub{margin-top:6px;padding:5px 8px;border-radius:6px;',
+      '  background:rgba(143,208,255,.08);border-left:3px solid #7fd3ff;',
+      '  font-size:12px;line-height:1.5;color:#cfe6fb}',
+      '#ctbSyncFig .sf-sub b{color:#7fd3ff;font-weight:700;font-size:11px}',
+      '#ctbSyncFig .hb-draw{stroke-dasharray:var(--hb-l,600);stroke-dashoffset:var(--hb-l,600);',
+      '  animation:hbStroke .85s ease forwards}',
+      '@keyframes hbStroke{to{stroke-dashoffset:0}}',
+      '@media(max-width:760px){#ctbSyncFig .sf-fig svg{max-height:120px}}'
+    ].join('\n');
+    (D.head || D.documentElement).appendChild(st);
+  })();
+
+  function E(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+
+  /* 给 SVG 内所有描边元素加「逐笔写出」动画 */
+  function animateSvg(svgHtml) {
+    if (!svgHtml || svgHtml.indexOf('<svg') < 0) return svgHtml;
+    var box = D.createElement('div');
+    box.innerHTML = svgHtml;
+    var sv = box.querySelector('svg');
+    if (!sv) return svgHtml;
+    var els = sv.querySelectorAll('path,line,circle,rect,polyline,polygon,ellipse');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i], L = 0;
+      try {
+        if (el.tagName === 'path' && el.getTotalLength) L = el.getTotalLength();
+        else if (el.tagName === 'line') {
+          var dx = (+el.getAttribute('x2') || 0) - (+el.getAttribute('x1') || 0);
+          var dy = (+el.getAttribute('y2') || 0) - (+el.getAttribute('y1') || 0);
+          L = Math.sqrt(dx * dx + dy * dy);
+        } else if (el.tagName === 'circle' || el.tagName === 'ellipse') {
+          var rx = +el.getAttribute('r') || +el.getAttribute('rx') || 30;
+          var ry = +el.getAttribute('r') || +el.getAttribute('ry') || 30;
+          L = Math.PI * (3 * (rx + ry) - Math.sqrt((3 * rx + ry) * (rx + 3 * ry)));
+        } else if (el.tagName === 'rect') {
+          L = 2 * ((+el.getAttribute('width') || 0) + (+el.getAttribute('height') || 0));
+        } else L = 300;
+      } catch (e) { L = 300; }
+      if (!isFinite(L) || L <= 0) L = 300;
+      var st = el.getAttribute('stroke') || '';
+      if (st === 'none' || !st) continue;
+      el.style.setProperty('--hb-l', Math.ceil(L));
+      el.classList.add('hb-draw');
+      el.style.animationDelay = Math.min(0.55, i * 0.04) + 's';
+    }
+    sv.setAttribute('class', ((sv.getAttribute('class') || '') + ' hb-owned').trim());
+    return box.innerHTML;
+  }
+
+  /* ---------- 1. 按题义重画：导数题解析系数 + Δ ---------- */
+  function normMath(s) {
+    return String(s || '')
+      .replace(/³/g, '^3').replace(/²/g, '^2').replace(/⁴/g, '^4')
+      .replace(/−/g, '-').replace(/＋/g, '+').replace(/×/g, '*')
+      .replace(/\s+/g, '');
+  }
+  function parsePoly(expr) {
+    var s = normMath(expr), c = [0, 0, 0, 0]; // c[0] 常数, c[1] x, c[2] x², c[3] x³
+    var re = /([+-]?)(\d*\.?\d*)(?:\*?(x)(?:\^(\d+(?:\.\d+)?))?)?/g, m;
+    var guard = 0;
+    while ((m = re.exec(s)) !== null) {
+      if (++guard > 200) break;
+      if (!m[0]) { re.lastIndex++; continue; } /* 空匹配必须推进，否则末尾死循环 */
+      var sign = m[1] === '-' ? -1 : 1;
+      var numStr = m[2];
+      if (!numStr && !m[3]) continue;
+      var num = numStr === '' ? 1 : parseFloat(numStr);
+      if (!isFinite(num)) continue;
+      var p = m[3] ? (m[4] ? Math.round(parseFloat(m[4])) : 1) : 0;
+      if (p >= 0 && p <= 3) c[p] += sign * num;
+    }
+    return c;
+  }
+  function parseDeriv(stem) {
+    var m = /f\s*\([xｘ]\)\s*=\s*([^，,。；;]+)/.exec(stem || '');
+    if (!m) return null;
+    var c = parsePoly(m[1]);
+    if (Math.abs(c[3]) < 1e-9) return null; // 只处理三次函数导数题
+    var a = 3 * c[3], b = 2 * c[2], cc = c[1]; // f'(x)=ax²+bx+c
+    var delta = b * b - 4 * a * cc;
+    var xv = -b / (2 * a), yv = a * xv * xv + b * xv + cc;
+    return { c: c, a: a, b: b, cc: cc, delta: delta, xv: xv, yv: yv, expr: m[1] };
+  }
+  function fmtNum(x) {
+    if (Math.abs(x) < 1e-9) return '0';
+    var r = Math.round(x * 100) / 100;
+    return String(r);
+  }
+
+  /* 按题义动态画「导函数抛物线 + 原函数曲线」上下两栏 */
+  function drawDerivByQuestion(d, stage, body) {
+    var A = '#7fd3ff', B = '#ffd479', G = '#8ce99a', R = '#ff9f9f', MUT = '#8fa8c0', TX = '#dceaf8';
+    function T(x, y, s, sz, col, anc) {
+      return '<text x="' + x + '" y="' + y + '" text-anchor="' + (anc || 'middle') + '" font-size="' + (sz || 12) + '" fill="' + (col || TX) + '">' + E(s) + '</text>';
+    }
+    function L(x1, y1, x2, y2, col, wd, dash) {
+      return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + (col || A) + '" stroke-width="' + (wd || 1.4) + '" stroke-linecap="round"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>';
+    }
+    function R1(x, y, w, h, col, fill, rx) {
+      return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + (rx == null ? 8 : rx) + '" fill="' + (fill || 'none') + '" stroke="' + (col || A) + '" stroke-width="1.4"/>';
+    }
+    function C(cx, cy, r, col, fill) {
+      return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + (fill || 'none') + '" stroke="' + (col || A) + '" stroke-width="1.8"/>';
+    }
+    var s = '<svg viewBox="0 0 460 420" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto">';
+    /* 上栏：导函数 */
+    s += R1(8, 8, 444, 210, 'rgba(143,208,255,.28)', 'rgba(127,211,255,.04)');
+    s += T(20, 28, '导函数  f′(x) = ' + fmtNum(d.a) + 'x² ' + (d.b >= 0 ? '+ ' : '− ') + fmtNum(Math.abs(d.b)) + 'x ' + (d.cc >= 0 ? '+ ' : '− ') + fmtNum(Math.abs(d.cc)), 12, B, 'start');
+    s += L(38, 176, 424, 176, MUT) + L(230, 192, 230, 40, MUT) + T(428, 180, 'x', 10, MUT) + T(230, 36, 'y', 10, MUT) + T(437, 190, '0', 9, MUT);
+    /* 坐标映射：x∈[-3,5] → 像素 [44,420]，y 轴在 x=0 → 230 */
+    function px(x) { return 230 + x * 47.5; }
+    function py1(y) { return 176 - y * 13; }
+    var paraPts = [], xv = d.xv, yv = d.yv;
+    for (var k = 0; k <= 64; k++) {
+      var x = -3 + k * 8 / 64;
+      var y = d.a * x * x + d.b * x + d.cc;
+      if (y > 10.5 || y < -16) continue;
+      paraPts.push((paraPts.length ? 'L' : 'M') + px(x).toFixed(1) + ',' + py1(y).toFixed(1));
+    }
+    var paraCol = (stage >= 5 && d.delta <= 0) ? G : (stage >= 3 ? A : 'rgba(127,211,255,.35)');
+    var paraFrac = stage >= 3 ? Math.min(1, 0.35 + stage * 0.1) : 0.32;
+    if (paraPts.length > 1) {
+      s += '<path d="' + paraPts.join(' ') + '" fill="none" stroke="' + paraCol + '" stroke-width="' + (stage >= 5 ? 3 : 2.2) + '" stroke-linecap="round" opacity="' + paraFrac + '"/>';
+    }
+    /* 顶点/驻点标注 */
+    if (yv >= -16 && yv <= 10.5 && xv >= -3 && xv <= 5) {
+      s += C(px(xv), py1(yv), 3.6, B, B);
+      s += T(Math.min(360, px(xv) + 18), Math.max(46, py1(yv) - 10), '顶点 (' + fmtNum(xv) + ', ' + fmtNum(yv) + ')', 10, B, 'start');
+    }
+    /* Δ 判定卡 */
+    if (stage >= 4) {
+      s += R1(276, 126, 164, 44, R, 'rgba(255,159,159,.08)', 6);
+      s += T(358, 144, 'Δ = ' + fmtNum(d.delta) + (d.delta < 0 ? ' < 0' : d.delta === 0 ? ' = 0' : ' > 0'), 10.5, R);
+      s += T(358, 162, d.delta < 0 ? '与 x 轴无交点 · 无实根' : d.delta === 0 ? '与 x 轴相切 · 一个驻点' : '与 x 轴两交点 · 两个驻点', 9.5, R);
+    }
+    if (stage >= 5 && d.delta <= 0) {
+      s += '<rect x="42" y="46" width="378" height="128" fill="rgba(140,233,154,.06)"/>';
+      s += T(96, 168, 'f′(x) ' + (d.a > 0 ? '> 0' : '< 0') + ' 恒成立', 12, G);
+    }
+    /* 下栏：原函数 */
+    s += R1(8, 228, 444, 184, 'rgba(143,208,255,.28)', 'rgba(127,211,255,.04)');
+    s += T(20, 248, '原函数  f(x) = ' + normMath(d.expr).replace(/\^3/g, '³').replace(/\^2/g, '²'), 12, B, 'start');
+    s += L(38, 378, 424, 378, MUT) + L(230, 394, 230, 258, MUT) + T(428, 382, 'x', 10, MUT) + T(230, 254, 'y', 10, MUT);
+    var c = d.c, vals = [];
+    for (var j = 0; j <= 80; j++) {
+      var xx = -2.4 + j * 4.8 / 80;
+      vals.push(c[3] * xx * xx * xx + c[2] * xx * xx + c[1] * xx + c[0]);
+    }
+    var mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals), span = Math.max(1, mx - mn);
+    function py2(y) { return 370 - (y - mn) / span * 92; }
+    var curvePts = [];
+    for (var j2 = 0; j2 <= 80; j2++) {
+      var xx2 = -2.4 + j2 * 4.8 / 80;
+      var yy2 = c[3] * xx2 * xx2 * xx2 + c[2] * xx2 * xx2 + c[1] * xx2 + c[0];
+      curvePts.push((j2 ? 'L' : 'M') + px(xx2).toFixed(1) + ',' + py2(yy2).toFixed(1));
+    }
+    var cf = stage >= 6 ? 1 : (stage >= 2 ? 0.25 : 0);
+    if (cf > 0) {
+      s += '<path d="' + curvePts.join(' ') + '" fill="none" stroke="' + (stage >= 6 ? G : A) + '" stroke-width="3" stroke-linecap="round" opacity="' + cf + '"/>';
+    }
+    if (stage >= 6) {
+      var inc = d.a > 0 && d.delta <= 0;
+      var dec = d.a < 0 && d.delta <= 0;
+      s += T(330, 298, d.delta < 0 ? '无驻点 · 无极值' : '存在驻点 · 有极值', 11.5, B);
+      s += T(330, 320, inc ? '在 R 上单调递增 ↗' : dec ? '在 R 上单调递减 ↘' : '按驻点分区间讨论', 12, G);
+    } else {
+      s += T(230, 358, '待定：单调性与极值', 11, MUT);
+    }
+    var hbFocus = String(body || '').replace(/\s+/g, ' ').trim().slice(0, 17);
+    if (hbFocus) {
+      s += '<rect x="10" y="396" width="440" height="20" rx="4" fill="rgba(255,212,121,.10)" stroke="rgba(255,212,121,.38)"/>';
+      s += T(230, 410, '本步聚焦 · 导数讲解：' + hbFocus, 9.5, B);
+    }
+    s += '</svg>';
+    return { svg: animateSvg(s), name: '按题重画 · 导数与单调性' };
+  }
+
+  /* ---------- 2. 统一选图入口 ---------- */
+  function currentQ() {
+    var v = W.V121;
+    if (v && v.w) return v.w;
+    var sq = String((D.getElementById('c121StickyQ') || {}).textContent || '').trim();
+    var list = W.wrongs || W.SAMPLE_WRONGS || [];
+    for (var i = 0; i < list.length; i++) {
+      var stem = String(list[i].question || list[i].stem || list[i].title || '');
+      if (sq && stem && stem.slice(0, 16) === sq.slice(0, 16)) return list[i];
+    }
+    /* 知识点/资料库级讲解：题干不在错题库中，以当前置顶题干与 __hbCurrentQ 为准 */
+    if (sq && W.__hbCurrentQ && String(W.__hbCurrentQ.question || '').slice(0, 16) === sq.slice(0, 16)) return W.__hbCurrentQ;
+    if (sq) return { subject: (W.__hbCurrentQ && W.__hbCurrentQ.subject) || '', question: sq, kp: (W.__hbCurrentQ && W.__hbCurrentQ.kp) || '' };
+    return list[0] || {};
+  }
+  function pickFig(w, stage, body, kp, tag) {
+    var subj = String(w.subject || w.subj || W.V121 && W.V121.subj || '');
+    var stem = String(w.question || w.stem || w.title || W.V121 && W.V121.q || '');
+    /* 导数题：按题义解析系数重画，彻底解决「通用有极值图」与 Δ<0 无极值矛盾 */
+    if (/导数|单调|极值|f\s*\(\s*x\s*\)\s*=/.test(stem + ' ' + (kp || '') + ' ' + (tag || ''))) {
+      var d = parseDeriv(stem);
+      if (d) return drawDerivByQuestion(d, stage, body);
+      /* 题干无多项式但有导数考点：仍按 Δ 思路留白，不套用有极值通用图 */
+      var m = W.__CTB_FIG_EX__ && W.__CTB_FIG_EX__.match ? W.__CTB_FIG_EX__.match({
+        subject: subj, kp: kp || '', tag: tag || '', stem: stem, body: body, step: body, focus: body, progress: stage / 8
+      }) : null;
+      if (m && m.svg && !/极大值点|极小值点/.test(m.svg)) return { svg: animateSvg(m.svg), name: m.name };
+      return null;
+    }
+    var hit = null;
+    try {
+      if (W.__CTB_FIG_EX__ && W.__CTB_FIG_EX__.match) hit = W.__CTB_FIG_EX__.match({
+        subject: subj, kp: kp || '', tag: tag || '', stem: stem, body: body, step: body, focus: body, progress: stage / 8
+      });
+    } catch (e) { }
+    if (hit && hit.svg) return { svg: animateSvg(hit.svg), name: hit.name };
+    return null;
+  }
+  function genericCard(w, stage, body, tag) {
+    var subj = String(w.subject || w.subj || '本题');
+    var key = String(body || '').slice(0, 26);
+    var svg = '<svg viewBox="0 0 460 300" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto">'
+      + '<rect x="8" y="8" width="444" height="284" rx="10" fill="#0d2033" stroke="#8fd0ff" stroke-opacity=".35"/>'
+      + '<text x="24" y="36" fill="#ffd479" font-size="14" font-weight="700">' + E(subj + ' · ' + (tag || '分步讲解')) + '</text>'
+      + '<line x1="24" y1="48" x2="436" y2="48" stroke="#8fd0ff" stroke-opacity=".3"/>'
+      + '<text x="230" y="120" text-anchor="middle" fill="#7fd3ff" font-size="16">' + E(key) + '</text>'
+      + '<text x="230" y="164" text-anchor="middle" fill="#dceaf8" font-size="13">' + E(String(body || '').slice(26, 52)) + '</text>'
+      + '<line x1="120" y1="205" x2="340" y2="205" stroke="#ffd479" stroke-width="2" stroke-linecap="round"/>'
+      + '<text x="230" y="238" text-anchor="middle" fill="#8fa8c0" font-size="11">随板书逐句同步 · 离线图解</text>'
+      + '</svg>';
+    return { svg: animateSvg(svg), name: subj + ' · 题义板书' };
+  }
+
+  /* ---------- 3. 粉笔逐字落笔（监听 C121 黑板） ---------- */
+  var boardPrev = '';
+  function decorateBoard() {
+    var cur = D.querySelector('#c128Board .c128-row.cur .c128-main');
+    if (!cur || !cur.firstChild || cur.firstChild.nodeType !== 3) return;
+    var txt = cur.firstChild.textContent || '';
+    if (txt === boardPrev) return;
+    var common = 0;
+    while (common < txt.length && common < boardPrev.length && txt[common] === boardPrev[common]) common++;
+    var frag = D.createDocumentFragment();
+    for (var i = 0; i < txt.length; i++) {
+      var sp = D.createElement('span');
+      sp.textContent = txt[i];
+      if (i >= common) {
+        sp.className = 'hb-ink';
+        sp.style.animationDelay = Math.min(0.18, (i - common) * 0.012) + 's';
+      }
+      frag.appendChild(sp);
+    }
+    cur.replaceChild(frag, cur.firstChild);
+    boardPrev = txt;
+  }
+
+  /* ---------- 4. 同步图栏升级 + 置顶卡修复 ---------- */
+  var syncPrev = '', figPrev = '', pulsePrev = '';
+  function syncTop(w) {
+    /* 以 C121 顶部当前题题干为权威，杜绝 CTV9 旧置顶卡残留上一题 */
+    var sqEl = D.getElementById('c121StickyQ');
+    var sqTxt = String((sqEl && sqEl.textContent) || '').trim();
+    var list = W.wrongs || W.SAMPLE_WRONGS || [];
+    if (sqTxt) {
+      for (var qi = 0; qi < list.length; qi++) {
+        var qstem = String(list[qi].question || list[qi].stem || list[qi].title || '');
+        if (qstem && qstem.slice(0, 16) === sqTxt.slice(0, 16)) { w = list[qi]; break; }
+      }
+    }
+    if (w && (w.id != null || w.question || w.stem)) {
+      W.__hbCurrentQ = w;
+      try { if (W.CTV9 && W.CTV9.state) W.CTV9.state.w = w; } catch (e) { }
+    }
+    var stem = sqTxt || String((w && (w.question || w.stem || w.title)) || (W.V121 && W.V121.q) || '');
+    var kp = String((w && (w.kp || w.knowledge || w.topic)) || (W.V121 && W.V121.kp) || '');
+    var ans = String((w && (w.correctAnswer || w.ans || w.std || w.answer)) || '');
+    var my = String((w && (w.myAnswer || w.my)) || '');
+    /* 修复 #ctbStem 等置顶卡残留上一题 */
+    var es = D.getElementById('ctbStem'); if (es && es.textContent !== stem) es.textContent = stem || '（题干为空）';
+    var ek = D.getElementById('ctbKp'); if (ek) ek.textContent = kp ? ('📌 知识点：' + kp) : '📌 知识点：（未标注）';
+    var ea = D.getElementById('ctbAns'); if (ea) ea.textContent = ans ? ('✅ 正确答案：' + ans) : '';
+    var em = D.getElementById('ctbMine'); if (em) em.textContent = my ? ('✍️ 我的作答：' + my) : '';
+    var sq = D.getElementById('c121StickyQ'); if (sq && sq.textContent !== stem && stem) sq.textContent = stem;
+    var sk = D.getElementById('c121StickyKp'); if (sk && kp && sk.textContent !== kp) sk.textContent = kp;
+  }
+  function upgradeSync() {
+    var p = D.getElementById('ctbSyncFig');
+    if (!p || p.style.display === 'none') return;
+    var b = D.getElementById('c128Board');
+    if (!b) return;
+    var top = (b.querySelector('.c128-top') || {}).textContent || '';
+    var cur = ((b.querySelector('.c128-row.cur .c128-main') || {}).textContent || '').trim();
+    var foot = (b.querySelector('.c128-foot') || {}).textContent || '';
+    var qSig = String((D.getElementById('c121StickyQ') || {}).textContent || '').slice(0, 16);
+    var sig = qSig + '|' + top + '|' + cur + '|' + foot;
+    /* 若旧同步模块的图覆盖了板书精准图，即使 sig 未变也强制重绘接管 */
+    var figEl0 = p.querySelector('.sf-fig');
+    if (sig === syncPrev && figEl0 && figEl0.querySelector('svg.hb-owned')) return;
+    syncPrev = sig;
+    var w = currentQ(), kp = String(w.kp || w.knowledge || w.topic || (W.V121 && W.V121.kp) || '');
+    syncTop(w);
+    var mTot = /总第\s*(\d+)\s*\/\s*(\d+)\s*步/.exec(foot);
+    var pct = (mTot && Number(mTot[2])) ? Number(mTot[1]) / Number(mTot[2]) : 0;
+    var stage = Math.min(8, Math.floor(pct * 8.99));
+    var tag = top.split('·')[0].trim() || '讲解';
+    var picked = pickFig(w, stage, cur, kp, tag) || genericCard(w, stage, cur, tag);
+    var hd = p.querySelector('.sf-hd'), fig = p.querySelector('.sf-fig'), now = p.querySelector('.sf-now');
+    if (hd) hd.innerHTML = '🖼 ' + E(picked.name) + '<span class="sf-step">' + E(tag) + '</span>';
+    var fsig = qSig + '|' + picked.name + '|' + stage + '|' + cur.slice(0, 20);
+    if (fig && (fsig !== figPrev || !fig.querySelector('svg.hb-owned'))) { fig.innerHTML = picked.svg; figPrev = fsig; }
+    if (now) now.textContent = cur.slice(0, 86);
+    var sub = p.querySelector('.sf-sub');
+    if (!sub) {
+      sub = D.createElement('div'); sub.className = 'sf-sub';
+      (now || fig || p).parentNode.appendChild(sub);
+    }
+    var full = '';
+    try {
+      var a = W.flatAt ? W.flatAt(W.V121.t) : null;
+      if (a && W.V121 && W.V121.flat && W.V121.flat[a.i]) full = String(W.V121.flat[a.i].text || '');
+    } catch (e) { }
+    sub.innerHTML = '<b>🎙 讲解字幕</b> ' + E((full || cur).replace(/\s{2,}|\n/g, ' ').slice(0, 110));
+    var psig = picked.name + '|' + stage;
+    if (psig !== pulsePrev) { pulsePrev = psig; p.classList.add('pulse'); }
+  }
+
+  var busy = 0;
+  function observers() {
+    if (busy) return;
+    busy = 1;
+    try { decorateBoard(); upgradeSync(); } catch (e) { }
+    busy = 0;
+  }
+  var mo = new MutationObserver(function () {
+    if (busy) return;
+    try { observers(); } catch (e) { }
+  });
+  function watch() {
+    var b = D.getElementById('c128Board');
+    if (b && !b.__hbWatch) { b.__hbWatch = 1; mo.observe(b, { childList: true, subtree: true, characterData: true }); }
+    var p = D.getElementById('ctbSyncFig');
+    if (p && !p.__hbWatch) { p.__hbWatch = 1; mo.observe(p, { childList: true, subtree: true }); }
+    try { syncTop(currentQ()); } catch (e) { } /* 每轮纠正置顶卡题干，避免旧题残留 */
+    if (b || p) { observers(); }
+  }
+  setInterval(watch, 180);
+
+  /* ---------- 5. 全级别视频入口统一 ---------- */
+  var HB_BUSY = 0;
+  function resolveQ(qOrId) {
+    if (!qOrId) return null;
+    if (typeof qOrId === 'object') return qOrId;
+    var id = String(qOrId);
+    var list = W.wrongs || W.SAMPLE_WRONGS || [];
+    for (var i = 0; i < list.length; i++) if (String(list[i].id) === id) return list[i];
+    try { if (W.Bank && W.Bank.byId) return W.Bank.byId(id) || null; } catch (e) { }
+    return null;
+  }
+  function kpObject(subj, name, q) {
+    name = String(name || (q && (q.kp || q.knowledge || q.topic)) || '').trim();
+    /* 按知识点名纠正学科，避免传参学科不准导致跨科错配 */
+    var sj = subj || (q && q.subject) || '';
+    if (/光合|细胞|遗传|基因|神经|生态|孟德尔|反射弧|有氧呼吸/.test(name)) sj = '生物';
+    else if (/受力|电场|磁场|电磁|电路|牛顿|动量|光学|折射|运动学|平抛|向心力/.test(name)) sj = '物理';
+    else if (/氧化还原|离子|电解|原电池|化学平衡|有机|晶胞|摩尔|官能团/.test(name)) sj = '化学';
+    else if (/文言|阅读|作文|古诗|论证|主旨/.test(name)) sj = '语文';
+    else if (/从句|时态|非谓语|倒装|虚拟|主谓一致/.test(name)) sj = '英语';
+    else if (/导数|数列|椭圆|抛物线|三角|概率|统计|不等式|向量|立体几何|函数|切线|单调/.test(name)) sj = '数学';
+    return {
+      id: 'hb339-' + (sj || '') + '-' + name,
+      subject: sj,
+      kp: name, knowledge: name, topic: name,
+      question: (q && (q.stem || q.question || q.text)) || (name ? ('知识点精讲：' + name + '。请按考点分步梳理概念、公式与典型例题，并给出易错点提醒。') : ''),
+      options: (q && q.options) || null,
+      correctAnswer: (q && (q.std || q.stdAns || q.answer || q.correctAnswer)) || '',
+      myAnswer: (q && (q.my || q.myAnswer)) || '',
+      analysis: (q && (q.analysis || q.comment)) || ''
+    };
+  }
+  function hbOpen(qOrId, subj, kpName) {
+    if (HB_BUSY) return true;
+    HB_BUSY = 1;
+    try {
+      var q = resolveQ(qOrId);
+      var w = q || (kpName ? kpObject(subj, kpName, null) : null);
+      if (!w) return false;
+      try { syncTop(w); } catch (e) { } /* 立即刷新置顶卡，杜绝残留上一题题干 */
+      if (W.C121 && typeof W.C121.openStage === 'function') {
+        W.C121.openStage(w);
+        /* 首屏 C121 尚未就绪时补开一次，保证所有级入口首次点击即进板书 */
+        function retryOpen() {
+          var st = D.getElementById('c120Stage');
+          if (!st || !st.classList.contains('on')) {
+            try { W.C121.openStage(w); syncTop(w); } catch (e) { }
+          }
+          try { observers(); } catch (e2) { }
+        }
+        setTimeout(retryOpen, 120);
+        setTimeout(retryOpen, 350);
+        setTimeout(retryOpen, 900);
+        setTimeout(retryOpen, 1600);
+        return true;
+      }
+      if (W.CTV9 && typeof W.CTV9.open === 'function') { W.CTV9.open(w); return true; }
+      return false;
+    } catch (e) { return false; }
+    finally { HB_BUSY = 0; }
+  }
+  W.__CTB_HEIBAN_OPEN__ = hbOpen;
+
+  /* 入口统一包装（保留原函数引用，避免递归） */
+  function wrap(name, fn) {
+    try { if (typeof W[name] === 'function') W[name] = fn; } catch (e) { }
+  }
+  var ENTRY_NAMES = ['playVideo', 'aiVideoExplain', 'aiNineScenes', 'videoExplain', 'aiExplain',
+    'aiVid', 'aiv2Open', 'wrongPlay', 'kbPlayVideo', 'takeVideo'];
+  for (var ei = 0; ei < ENTRY_NAMES.length; ei++) {
+    (function (nm) {
+      wrap(nm, function (id) { return hbOpen(id); });
+    })(ENTRY_NAMES[ei]);
+  }
+  if (W.CTV9 && typeof W.CTV9.open === 'function') {
+    try { W.CTV9.open = function (id) { return hbOpen(id); }; } catch (e) { }
+  }
+  wrap('openKbSlides', function (subj, kpName, qOrId, focusKey) {
+    return hbOpen(qOrId, subj, kpName);
+  });
+  wrap('kbSeekItem', function (subj, kpName, wrongId, sectionKey) {
+    return hbOpen(wrongId, subj, kpName);
+  });
+  if (W.__KBLIB__) {
+    try { W.__KBLIB__.openVideo = function (subj, kpName) { return hbOpen(null, subj, kpName); }; } catch (e) { }
+  }
+  if (W.AI_RECOG) {
+    try {
+      W.AI_RECOG.goVideo = function () {
+        var w = resolveQ(W.__hbLastQ) || currentQ();
+        return hbOpen(w);
+      };
+      W.AI_RECOG.playSlides = function (scenes, it) {
+        return hbOpen(it && (it.id || it.wrongId || it.qid || it));
+      };
+    } catch (e) { }
+  }
+  /* 记录当前题，供无参入口使用 */
+  (function () {
+    var o = W.C121 && W.C121.openStage;
+    if (o && !o.__hbPatch) {
+      var p = function (w) {
+        try { W.__hbLastQ = w; } catch (e) { }
+        try { syncTop(resolveQ(w) || w || currentQ()); } catch (e) { }
+        return o.apply(this, arguments);
+      };
+      p.__hbPatch = 1;
+      try { W.C121.openStage = p; } catch (e) { }
+    }
+  })();
+
+  /* 历史模块（v223/C122/__cu）会用 setInterval 重新包装视频入口，
+     这里持续重申作业帮式路由，确保题库/资料库/知识点库所有级入口不被旧壳盖回 */
+  function reassert(name, maker) {
+    var cur = W[name];
+    if (cur && cur.__hbEntry) return;
+    var nf = maker(cur);
+    if (!nf) return;
+    nf.__hbEntry = 1;
+    try { W[name] = nf; } catch (e) { }
+  }
+  var reassertAll = function () {
+    reassert('openKbSlides', function (old) {
+      return function (subj, kpName, qOrId, focusKey) {
+        if (hbOpen(qOrId, subj, kpName)) return true;
+        return typeof old === 'function' ? old.apply(this, arguments) : false;
+      };
+    });
+    reassert('kbSeekItem', function (old) {
+      return function (subj, kpName, wrongId, sectionKey) {
+        if (hbOpen(wrongId, subj, kpName)) return true;
+        return typeof old === 'function' ? old.apply(this, arguments) : false;
+      };
+    });
+    reassert('playVideo', function (old) {
+      return function (id) {
+        if (hbOpen(id)) return true;
+        return typeof old === 'function' ? old.apply(this, arguments) : false;
+      };
+    });
+    reassert('aiVideoExplain', function (old) {
+      return function (id) {
+        if (hbOpen(id)) return true;
+        return typeof old === 'function' ? old.apply(this, arguments) : false;
+      };
+    });
+    reassert('videoExplain', function (old) {
+      return function (id) {
+        if (hbOpen(id)) return true;
+        return typeof old === 'function' ? old.apply(this, arguments) : false;
+      };
+    });
+    if (W.CTV9 && typeof W.CTV9.open === 'function' && !W.CTV9.open.__hbEntry) {
+      var oldCtv = W.CTV9.open;
+      var nfCtv = function (id) {
+        if (hbOpen(id)) return true;
+        return oldCtv.apply(this, arguments);
+      };
+      nfCtv.__hbEntry = 1;
+      try { W.CTV9.open = nfCtv; } catch (e) { }
+    }
+    try {
+      var vt = D.getElementById('ctbVerTag');
+      if (vt && vt.textContent !== 'v10.339') vt.textContent = 'v10.339';
+      W.__CTB_BUILD__ = '10.339';
+    } catch (e) { }
+  };
+  reassertAll();
+  setInterval(reassertAll, 500);
+
+  /* 标记：所有级视频已统一为作业帮式板书 */
+  W.__CTB_HEIBAN_UNIFIED__ = 1;
+})(window);
+
+</script>
+
+<!-- [10.339-DIAGMENU] 诊断中心主菜单保留 · 默认隐藏 · 按需调用 -->
+<style id="ctbDiagMenuHide">
+#diagMenuGroup{display:none!important}
+#diagMenuGroup[data-diag-shown="1"]{display:block!important}
+</style>
+<script>
+(function () {
+  'use strict';
+  /* CTB_DIAG.open() 内部会 closeSidebar()，因此唤出后在最后再展开侧栏，
+     让「🩺 诊断中心」主菜单组与诊断页同时可见 */
+  var _diagEntry = window.CTB_DIAG_ENTRY__;
+  if (_diagEntry && !_diagEntry.__hbSidebar) {
+    var ne = function (show) {
+      var r = _diagEntry.apply(this, arguments);
+      if (show) {
+        try { if (window.openSidebar) window.openSidebar(); } catch (e) { }
+        /* switchTab 进入诊断页会再关一次侧栏，1.1s 后补开，保证「🩺 诊断中心」菜单组可见 */
+        setTimeout(function () {
+          try { if (window.openSidebar) window.openSidebar(); } catch (e2) { }
+          try {
+            var g = document.getElementById('diagMenuGroup');
+            if (g && g.scrollIntoView) g.scrollIntoView({ block: 'nearest' });
+          } catch (e3) { }
+        }, 1100);
+      }
+      return r;
+    };
+    ne.__hbSidebar = 1;
+    window.CTB_DIAG_ENTRY__ = ne;
+  }
+  function callDiag() {
+    try { if (window.CTB_DIAG_ENTRY__) return window.CTB_DIAG_ENTRY__(true); } catch (e) { }
+    try {
+      if (window.CTB_DIAG && window.CTB_DIAG.open) {
+        var r = window.CTB_DIAG.open();
+        try { if (window.openSidebar) window.openSidebar(); } catch (e3) { }
+        return r;
+      }
+    } catch (e2) { }
+    return false;
+  }
+  /* 点击各处「🩺 诊断中心」按钮时按需唤出主菜单并进入诊断页；
+     屏幕右缘的 c123Handle 与侧栏菜单内部项保持原行为 */
+  document.addEventListener('click', function (ev) {
+    var t = ev.target;
+    while (t && t !== document.body) {
+      if (t.id === 'c123Handle' || (t.id === 'diagMenuGroup')) return;
+      var txt = (t.textContent || '').trim();
+      if (t.id === 'ctb2ProbeGo' || (t.tagName === 'BUTTON' && /🩺\s*诊断中心/.test(txt))) {
+        callDiag();
+        return;
+      }
+      t = t.parentElement;
+    }
+  }, true);
+})();
 </script>
