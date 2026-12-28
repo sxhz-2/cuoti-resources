@@ -176691,7 +176691,8 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
   }
 
   /* ========== 3. 全屏一镜到底播放 ========== */
-  var OT = { on: false, entered: 0, timer: null, wantAuto: 1, userExited: false, lastStem: '' };
+  /* 10.342 全屏按钮版：一镜到底改为手动触发——点「⛶ 全屏一镜到底」进入并自动开播，点「✕ 退出全屏」返回；打开讲题页不再强制全屏 */
+  var OT = { on: false, entered: 0, timer: null, wantAuto: 0, userExited: false, lastStem: '' };
   function btn(text, attr, fn) {
     var b = D.createElement('button');
     b.type = 'button'; b.className = 'ctb-ot-btn'; b.setAttribute('data-ot', attr);
@@ -176703,8 +176704,8 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     var row = st.querySelector('.c123-hdrow1') || st.querySelector('.c121-hd');
     if (row) {
       var b = row.querySelector('[data-ot="toggle"]');
-      if (!b) { b = btn('⛶ 一镜到底', 'toggle', function () { OT.toggle(); }); row.appendChild(b); }
-      b.textContent = OT.on ? '✕ 退出全屏' : '⛶ 一镜到底';
+      if (!b) { b = btn('⛶ 全屏一镜到底', 'toggle', function () { OT.toggle(); }); row.appendChild(b); }
+      b.textContent = OT.on ? '✕ 退出全屏' : '⛶ 全屏一镜到底';
     }
   }
   function enter(autoPlay) {
@@ -176764,7 +176765,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
       if (!obj || typeof obj[key] !== 'function' || obj[key].__ot) return;
       var old = obj[key];
       var nf = function () {
-        OT.wantAuto = 1; OT.userExited = false;
+        OT.wantAuto = 0; OT.userExited = false;
         return old.apply(this, arguments);
       };
       nf.__ot = 1; nf.__otOld = old;
@@ -176780,6 +176781,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
   var stageMo = new MutationObserver(function () {
     var st = D.getElementById('c120Stage');
     if (!st || !st.classList.contains('on')) { OT.on = false; return; }
+    try { ensureButtons(); } catch (e) { }
     if (OT.wantAuto && !OT.userExited && !OT.on) {
       setTimeout(function () {
         var s2 = D.getElementById('c120Stage');
