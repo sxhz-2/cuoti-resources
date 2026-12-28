@@ -2903,7 +2903,7 @@ try {
   'use strict';
   var W = window;
   if (W.CTB_ANS) return;
-  try { W.__APP_BUILD__ = '10.339'; W.__CTB_BUILD__ = '10.339'; } catch (e) { }
+  try { W.__APP_BUILD__ = '10.343'; W.__CTB_BUILD__ = '10.343'; } catch (e) { }
   try { W.__CTB_MENU_VER__ = '10.335'; } catch (e) { }
 
   
@@ -132531,8 +132531,8 @@ function c129FixDiag() {
  
 function c129Bump() {
   try {
-    W.__CTB_BUILD__ = '10.339';
-    W.__APP_BUILD__ = '10.339';
+    W.__CTB_BUILD__ = '10.343';
+    W.__APP_BUILD__ = '10.343';
     var tag = D.getElementById('ctbVerTag');
     if (tag && /10\.11\d|10\.12\d|10\.2[0-3]\d/.test(tag.textContent || '')) {
       tag.textContent = 'v10.241';
@@ -133576,7 +133576,7 @@ function c130Rebuild() {
   return true;
 }
 function c130Bump() {
-  try { W.__CTB_BUILD__ = '10.339'; } catch (e) { }   /* 10.220: 全局构建版本统一，不再被模块内部版本覆盖 */
+  try { W.__CTB_BUILD__ = '10.343'; } catch (e) { }   /* 10.220: 全局构建版本统一，不再被模块内部版本覆盖 */
   try { if (W.C128) W.C128.version = C130.ver; } catch (e) { }
   try { if (W.C127) W.C127.version = C130.ver; } catch (e) { }
   try { if (W.C121) W.C121.version = C130.ver; } catch (e) { }
@@ -158137,7 +158137,7 @@ boot();
   var W = window, D = document;
   if (W.__CTB240__) return;
   W.__CTB240__ = 1;
-  var VER = "10.339";   /* 10.265：与 BUILD 对齐（此前一直停在 10.240，导致界面看不出装的是哪个版本）；10.338 版本号统一 */
+  var VER = "10.343";   /* 10.265：与 BUILD 对齐（此前一直停在 10.240，导致界面看不出装的是哪个版本）；10.338 版本号统一 */
 
   /* ---------- 1) 版本号：属性劫持，对抗 c129Bump 定时写回 ---------- */
   ["__APP_BUILD__", "__CTB_BUILD__", "__CTB_MENU_VER__"].forEach(function (k) {
@@ -168909,8 +168909,8 @@ try {
   };
 
   try {
-    W.__APP_BUILD__ = '10.339';
-    W.__CTB_BUILD__ = '10.339';
+    W.__APP_BUILD__ = '10.343';
+    W.__CTB_BUILD__ = '10.343';
     W.__CTB_MENU_VER__ = '10.335';
   } catch (e) { }
   try { console.log('[CTB] 10.277 文字解析已独立成书面通道（与视频不重复）'); } catch (e) { }
@@ -172512,7 +172512,7 @@ return B;
 
   /* 版本号：老模块每 900ms 写回 10.276，这里持续纠正 */
   setInterval(function () {
-    try { W.__CTB_BUILD__ = '10.339'; W.__APP_BUILD__ = '10.339'; W.__CTB_MENU_VER__ = '10.335'; } catch (e) { }
+    try { W.__CTB_BUILD__ = '10.343'; W.__APP_BUILD__ = '10.343'; W.__CTB_MENU_VER__ = '10.335'; } catch (e) { }
   }, 800);
 
   /* ============ 16. 身份解析：谁被点，就讲谁 ============
@@ -172612,14 +172612,14 @@ return B;
       var _bump0 = W.c129Bump;
       W.c129Bump = function () {
         try { _bump0.apply(W, arguments); } catch (e) { }
-        try { W.__CTB_BUILD__ = '10.339'; W.__APP_BUILD__ = '10.339'; } catch (e) { }
+        try { W.__CTB_BUILD__ = '10.343'; W.__APP_BUILD__ = '10.343'; } catch (e) { }
       };
     }
   } catch (e) { }
 
   try {
-    W.__APP_BUILD__ = '10.339';
-    W.__CTB_BUILD__ = '10.339';
+    W.__APP_BUILD__ = '10.343';
+    W.__CTB_BUILD__ = '10.343';
     W.__CTB_MENU_VER__ = '10.335';
   } catch (e) { }
   try { console.log('[CTB] 10.284 V278 已就绪：全科载体 + 一口气讲完'); } catch (e) { }
@@ -174663,7 +174663,7 @@ return B;
   var _t291 = setInterval(function () {
     try {
       var t = document.getElementById('ctbVerTag');
-      if (t && !/10\.322/.test(t.textContent || '')) t.textContent = 'v10.339';
+      if (t && !/10\.322/.test(t.textContent || '')) t.textContent = 'v10.343';
     } catch (e) { }
     if (++_n291 > 60) clearInterval(_t291);
   }, 1000);
@@ -174709,7 +174709,7 @@ return B;
     bump();
     try {
       var el = document.getElementById('ctbVerTag');
-      if (el && !/10\.322/.test(el.textContent || '')) el.textContent = 'v10.339';
+      if (el && !/10\.322/.test(el.textContent || '')) el.textContent = 'v10.343';
     } catch (e) { }
     if (++n > 60) clearInterval(t);
   }, 1000);
@@ -175788,11 +175788,11 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
   try { wrap(W.aiv2, 'open', byId); } catch (e) { }
   /* 版本号统一：全部写 10.338，压过历史补丁 */
   setInterval(function () {
-    try { W.__CTB_BUILD__ = '10.339'; } catch (e) { }
-    try { W.__APP_BUILD__ = '10.339'; } catch (e) { }
+    try { W.__CTB_BUILD__ = '10.343'; } catch (e) { }
+    try { W.__APP_BUILD__ = '10.343'; } catch (e) { }
     try {
       var t = D.getElementById('ctbVerTag');
-      if (t && t.textContent !== 'v10.339') t.textContent = 'v10.339';
+      if (t && t.textContent !== 'v10.343') t.textContent = 'v10.343';
     } catch (e) { }
   }, 700);
 })(window, document);
@@ -176431,8 +176431,8 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     }
     try {
       var vt = D.getElementById('ctbVerTag');
-      if (vt && vt.textContent !== 'v10.339') vt.textContent = 'v10.339';
-      W.__CTB_BUILD__ = '10.339';
+      if (vt && vt.textContent !== 'v10.343') vt.textContent = 'v10.343';
+      W.__CTB_BUILD__ = '10.343';
     } catch (e) { }
   };
   reassertAll();
@@ -176793,3 +176793,135 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
 })(window, document);
 </script>
 
+<!-- [10.343-CLEAN] 讲题页护眼重设计 + 串科根治：
+     ① 串科根治：语文兜底规则 /虚词|之|其|而|以/ 的单字分支在任何中文题面都会误命中，
+        导致数学题板书讲出「文言虚词」。本模块拦截该规则（无文言/虚词上下文一律不命中），
+        并在讲题对象缺学科时按题面关键词补齐学科，杜绝外学科术语被兜底强塞；
+     ② 布局重排：一镜到底下去掉与置顶原题卡重复的「原题」条；
+        竖屏上下堆叠（板书全宽为主区、精准图全宽 42%），横屏左右分栏（板书 55% / 配图 45%）；
+     ③ 护眼配色：低饱和墨绿灰体系替代橙黄高饱和配色，暂停键恢复常规尺寸。 -->
+<style id="ctbCleanCss">
+/* ===== 顶栏：去橙色，扁平墨绿 ===== */
+#c120Stage.ctb-onetake .c121-shell{background:#0f1712!important;}
+#c120Stage.ctb-onetake .c121-hd{background:#15231b!important;border-bottom:1px solid #223326!important;padding:5px 10px!important;}
+#c120Stage.ctb-onetake .c121-hd .t{color:#cfe0d2!important;font-weight:700!important;font-size:14px!important;}
+#c120Stage.ctb-onetake .ctb-ot-btn{
+  background:#1b2c21!important;border:1px solid #35543f!important;color:#a9d4b8!important;border-radius:8px!important;
+  padding:4px 11px!important;font-size:12px!important;font-weight:600!important;white-space:nowrap;
+}
+#c120Stage.ctb-onetake .ctb-ot-btn:hover{background:#24382b!important;color:#c9e6d2!important;}
+/* ===== 去掉与置顶原题卡重复的题条 ===== */
+#c120Stage.ctb-onetake .c121-sticky{display:none!important;}
+/* ===== 置顶原题卡：压扁、融入背景 ===== */
+#c120Stage.ctb-onetake #ctbPin{background:#15231b!important;border:1px solid #223326!important;border-radius:8px!important;font-size:12px!important;}
+#c120Stage.ctb-onetake #ctbPin .ph{background:transparent!important;color:#8fae97!important;font-size:11.5px!important;}
+/* ===== 主区：竖屏上下堆叠，板书全宽 ===== */
+#c120Stage.ctb-onetake .c121-main{flex-direction:column!important;padding:0 10px!important;gap:5px!important;}
+#c120Stage.ctb-onetake .c121-boardpane{flex:1 1 auto!important;min-height:0!important;display:flex!important;flex-direction:column!important;}
+#c120Stage.ctb-onetake .c121-board,#c120Stage.ctb-onetake #c128Board{flex:1 1 auto!important;min-height:0!important;overflow:auto!important;}
+#c120Stage.ctb-onetake #c128Board .c128-top{color:#a9d4b8!important;}
+#c120Stage.ctb-onetake .c121-cap{font-size:11px!important;color:#7fa08a!important;background:transparent!important;padding:2px 2px!important;}
+/* 精准图：全宽、足高，看清为止 */
+#c120Stage.ctb-onetake #ctbSyncFig{flex:0 0 42%!important;width:100%!important;max-width:none!important;height:42%!important;min-height:0!important;overflow:auto!important;background:#0d1510!important;border:1px solid #223326!important;border-radius:8px!important;}
+#c120Stage.ctb-onetake #ctbSyncFig .sf-fig svg{width:100%!important;height:auto!important;max-height:none!important;}
+#c120Stage.ctb-onetake #ctbSyncFig .sf-sub{font-size:12.5px!important;line-height:1.5!important;color:#a9c4b0!important;}
+/* ===== 横屏：左右分栏，两边都给足 ===== */
+@media (orientation:landscape) and (min-width:700px){
+  #c120Stage.ctb-onetake .c121-main{flex-direction:row!important;}
+  #c120Stage.ctb-onetake .c121-boardpane{flex:1.2 1 0!important;}
+  #c120Stage.ctb-onetake #ctbSyncFig{flex:1 1 0!important;height:auto!important;width:auto!important;}
+}
+/* ===== 底部控制区：紧凑、低饱和 ===== */
+#c120Stage.ctb-onetake .c121-bottom{padding:2px 10px 6px!important;background:#0f1712!important;}
+#c120Stage.ctb-onetake .c121-seek{height:14px!important;min-height:14px!important;accent-color:#7cc49a!important;}
+#c120Stage.ctb-onetake .c121-time{color:#9fb8a5!important;font-size:11.5px!important;}
+#c120Stage.ctb-onetake #c130RateBar{background:transparent!important;border:0!important;padding:2px 0!important;font-size:12px!important;color:#9fb8a5!important;}
+#c120Stage.ctb-onetake #c130RateBar button{background:#16241c!important;border:1px solid #263a2d!important;color:#c3d2c6!important;border-radius:6px!important;font-size:11.5px!important;padding:3px 9px!important;}
+#c120Stage.ctb-onetake #c130Rate{accent-color:#7cc49a!important;height:14px!important;}
+#c120Stage.ctb-onetake #c130RateVal{color:#a9d4b8!important;}
+/* 播放/暂停：常规尺寸药丸，不再拉满全屏宽 */
+#c120Stage.ctb-onetake .c121-ctrl{justify-content:center!important;gap:10px!important;overflow:visible!important;}
+#c120Stage.ctb-onetake .c121-ctrl button.pri{
+  flex:0 0 auto!important;min-width:160px!important;text-align:center!important;
+  background:#1c2f24!important;border:1px solid #35543f!important;color:#a9d4b8!important;
+  font-weight:700!important;font-size:13.5px!important;padding:8px 18px!important;border-radius:9px!important;
+}
+#c120Stage.ctb-onetake .ctb-ot-done{color:#a9d4b8!important;font-weight:600!important;}
+/* 术语卡与答案条融入底色 */
+#c120Stage.ctb-onetake #c130TermCard{background:#15231b!important;border:1px solid #223326!important;color:#c3d2c6!important;}
+</style>
+<script>
+(function (W, D) {
+  'use strict';
+  if (W.__CTB_10343_CLEAN__) return; W.__CTB_10343_CLEAN__ = 1;
+
+  /* ========== 1. 串科根治 ========== */
+  /* 1a. 拦截语文兜底规则的单字分支：源码恰为「虚词|之|其|而|以」的正则，
+         在题面无文言/虚词上下文时一律判不命中（该源码全文件仅此一处使用）。 */
+  try {
+    var _test = RegExp.prototype.test;
+    RegExp.prototype.test = function (str) {
+      if (this && this.source === '虚词|之|其|而|以') {
+        str = String(str);
+        if (!/文言|虚词|之乎者也|宾语前置|定语后置|通假字|古今异义/.test(str)) return false;
+      }
+      return _test.call(this, str);
+    };
+  } catch (e) { }
+
+  /* 1b. 讲题对象缺学科时按题面补齐：学科明确后 c130TermsFor 只扫本学科词表，
+         外学科术语不会被误配，也不会触发「主学科零命中就强塞第一条外学科术语」的兜底。 */
+  function inferSubj(w) {
+    var s = String((w && (w.subject || w.subj)) || '').trim();
+    var m = /数学|物理|化学|生物|语文|英语/.exec(s);
+    if (m) return m[0];
+    var hay = [s, w && w.kp, w && w.knowledge, w && w.topic,
+      w && (w.question || w.stem), w && w.analysis].join(' ');
+    if (/核酸|混采|分组检测|检测策略|随机分组/.test(hay)) return /概率|期望|分布|次数|平均|最省/.test(hay) ? '数学' : '生物';
+    if (/概率|期望|方差|分布列|数列|抛物线|椭圆|双曲线|导数|切线|函数|f\s*\(x\)|向量|圆锥|不等式|三角函数|排列组合/.test(hay)) return '数学';
+    if (/细胞|基因|光合|呼吸作用|遗传|DNA|染色体|种群|群落|酶|激素|神经|抗原|抗体|生态系统/.test(hay)) return '生物';
+    if (/摩尔|物质的量|KMnO|HCl|H₂|CO₂|离子方程式|化合价|氧化还原|沉淀|电解|滴定|官能团|同分异构/.test(hay)) return '化学';
+    if (/磁感|电动势|加速度|受力分析|电场|洛伦兹|牛顿|欧姆|安培|伏特|折射|动量|动能定理/.test(hay)) return '物理';
+    if (/定语从句|时态|非谓语|虚拟语气|主谓一致|完形|阅读理解/.test(hay)) return '英语';
+    if (/文言|古诗|诗歌鉴赏|成语|病句|默写|作文|论述类|现代文/.test(hay)) return '语文';
+    if (/^\s*(math|physics|chemistry|biology|chinese|english)\s*$/i.test(s)) {
+      return { math: '数学', physics: '物理', chemistry: '化学', biology: '生物', chinese: '语文', english: '英语' }[s.trim().toLowerCase()];
+    }
+    return '';
+  }
+  function normSubj(w) {
+    try {
+      if (!w || typeof w !== 'object' || w.__s343) return w;
+      if (!/数学|物理|化学|生物|语文|英语/.test(String(w.subject || ''))) {
+        var sj = inferSubj(w);
+        if (sj) w.subject = sj;
+      }
+      try {
+        Object.defineProperty(w, '__s343', { value: 1, enumerable: false, configurable: true });
+      } catch (e2) { w.__s343 = 1; }
+    } catch (e) { }
+    return w;
+  }
+  function wrapOpen(obj, key) {
+    try {
+      if (!obj || typeof obj[key] !== 'function' || obj[key].__u343) return;
+      var old = obj[key];
+      var nf = function () { return old.apply(this, arguments); };
+      /* openStage(w) / open(w, ...)：首个对象参数归一化学科 */
+      if (key === 'openStage') {
+        nf = function (w) { return old.call(this, normSubj(w)); };
+      } else {
+        nf = function (a, b) { return old.call(this, normSubj(a), b); };
+      }
+      nf.__u343 = true; nf.__u343old = old;
+      obj[key] = nf;
+    } catch (e) { }
+  }
+  function assertWrap() {
+    if (W.C121) wrapOpen(W.C121, 'openStage');
+    if (W.CTV9) wrapOpen(W.CTV9, 'open');
+  }
+  assertWrap();
+  setInterval(assertWrap, 600);
+})(window, document);
+</script>
