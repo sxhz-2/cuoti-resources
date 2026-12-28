@@ -174816,3 +174816,820 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
   html body .kbv-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))!important;}
 }
 </style>
+
+<!-- [10.336-SYNC] 图文并行板书同步：把图示从黑板上方横条升级为右侧同步图栏，
+     与 C121/九项视频解析的逐字板书、朗读逐句同步推进（离线可用，不另加 AI） -->
+<style id="ctbSyncFigStyle">
+#ctbSyncFig{position:relative;z-index:4;flex:0 0 34%;min-width:230px;background:rgba(8,20,32,.94);
+  border:1px solid rgba(143,208,255,.3);border-radius:10px;margin:0;padding:8px 10px;overflow:auto;
+  box-shadow:0 6px 24px rgba(0,0,0,.28);transition:border-color .25s,box-shadow .25s}
+#ctbSyncFig.pulse{border-color:#ffd479;box-shadow:0 0 0 2px rgba(255,212,121,.32),0 8px 28px rgba(255,212,121,.18)}
+#ctbSyncFig .sf-hd{font-size:12px;font-weight:700;color:#ffd479;letter-spacing:.3px;margin-bottom:6px;
+  display:flex;align-items:center;gap:6px}
+#ctbSyncFig .sf-hd .sf-step{margin-left:auto;font-size:11px;color:#9fb4cd;font-weight:500}
+#ctbSyncFig .sf-fig{background:rgba(255,255,255,.04);border:1px solid rgba(143,208,255,.18);
+  border-radius:8px;padding:6px;min-height:150px;display:flex;align-items:center;justify-content:center}
+#ctbSyncFig .sf-fig svg{display:block;width:100%;height:auto;max-height:240px}
+#ctbSyncFig .sf-fig img{display:block;width:100%;max-height:240px;object-fit:contain;border-radius:6px}
+#ctbSyncFig .sf-now{margin-top:7px;padding:6px 8px;border-left:3px solid #ffd479;
+  background:rgba(255,212,121,.08);border-radius:0 6px 6px 0;font-size:13px;line-height:1.55;color:#eaf2ff}
+#ctbSyncFig .sf-bar{height:4px;background:rgba(255,255,255,.14);border-radius:2px;margin-top:7px;overflow:hidden}
+#ctbSyncFig .sf-bar i{display:block;height:100%;background:linear-gradient(90deg,#4A90D9,#ffd479);transition:width .25s}
+@media(max-width:760px){
+  #ctbSyncFig{flex:0 0 auto;width:100%;min-width:0;max-height:170px;padding:6px 8px}
+  #ctbSyncFig .sf-fig{min-height:90px}
+  #ctbSyncFig .sf-fig svg{max-height:105px}
+  #ctbSyncFig .sf-now{font-size:12px}
+}
+</style>
+<script>
+(function () {
+  'use strict';
+  var W = window, D = document, PID = 'ctbSyncFig', on = true, lastKey = '';
+  function E(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) {
+    return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
+  function host() { return D.querySelector('.c121-boardpane') || (D.getElementById('c128Board') || {}).parentElement; }
+  function curW() {
+    /* 优先读「📖 原题：」置顶行（与当前讲解题一致）；#c121StickyQ 偶发残留上一题 */
+    var sticky = (D.querySelector('#c121Sticky .c121-sticky-l') || {}).textContent || '';
+    var q = sticky.replace(/^[^：:]*[：:]/, '').trim()
+      || (D.getElementById('c121StickyQ') || {}).textContent || '';
+    var kp = (D.getElementById('c121StickyKp') || {}).textContent || '';
+    var list = W.wrongs || W.SAMPLE_WRONGS || [];
+    for (var i = 0; i < list.length; i++) {
+      var w = list[i], stem = String(w.question || w.stem || w.title || '');
+      if (q && stem && (stem.slice(0, 18) === q.slice(0, 18) || q.slice(0, 18) === stem.slice(0, 18))) {
+        /* 顺带纠正顶部残留的旧题干 */
+        try { var sq = D.getElementById('c121StickyQ'); if (sq) sq.textContent = stem; } catch (e) {}
+        return { w: w, kp: kp || w.knowledge || w.kp || w.topic || '' };
+      }
+    }
+    return { w: list[0] || {}, kp: kp };
+  }
+  function ensure() {
+    var hp = host(), shell = D.getElementById('c121Shell');
+    if (!hp || !shell) return null;
+    var p = D.getElementById(PID);
+    if (!p) {
+      p = D.createElement('div'); p.id = PID; hp.appendChild(p);
+      var bd = D.querySelector('.c121-board');
+      if (bd) { bd.style.flex = '1 1 auto'; bd.style.minWidth = '0'; }
+      /* 图示横条由同步栏接管，避免重复占屏 */
+      try { var old = D.getElementById('ctbViz'); if (old) old.classList.add('off'); } catch (e) {}
+    }
+    p.style.display = on ? '' : 'none';
+    var mob = W.innerWidth <= 760;
+    /* 原样式表用 flex-direction:column!important 锁死，这里同优先级覆盖 */
+    hp.style.setProperty('flex-direction', mob ? 'column' : 'row', 'important');
+    hp.style.alignItems = 'stretch';
+    if (!mob) {
+      p.style.setProperty('flex', '0 0 34%', 'important');
+      p.style.setProperty('width', 'auto', 'important');
+      p.style.setProperty('max-height', 'none', 'important');
+    } else {
+      p.style.setProperty('flex', '0 0 auto', 'important');
+      p.style.setProperty('width', '100%', 'important');
+      p.style.setProperty('max-height', '170px', 'important');
+    }
+    return p;
+  }
+  function figFor(w, kp, tag, body) {
+    var subj = String(w.subject || w.subj || '');
+    var stem = String(w.question || w.stem || w.title || '');
+    var svg = '';
+    /* [10.336-FIGEX] 考点精准图库优先：按学科门控 + 考点正则 + 步文语义选图 */
+    try { if (W.__CTB_FIG_EX__ && W.__CTB_FIG_EX__.match)
+      svg = W.__CTB_FIG_EX__.match({ subject: subj, kp: String(kp || ''), tag: String(tag || ''),
+        stem: stem, body: String(body || ''), question: stem, step: String(body || '') }).svg || ''; } catch (e) {}
+    if (!svg || String(svg).indexOf('<svg') < 0) {
+      try { if (W.__CTB_FIG__ && W.__CTB_FIG__.byKp)
+        svg = W.__CTB_FIG__.byKp({ subject: subj, kp: String(kp || '') + ' ' + String(tag || ''), stem: stem + ' ' + String(body || '').slice(0, 80) }); } catch (e) {}
+    }
+    if (!svg || String(svg).indexOf('<svg') < 0) {
+      try { if (W.CTB_PLAYER_ENHANCE && W.CTB_PLAYER_ENHANCE.figFor)
+        svg = W.CTB_PLAYER_ENHANCE.figFor(w, { tag: tag, body: body }); } catch (e) {}
+    }
+    if (!svg || String(svg).indexOf('<svg') < 0) {
+      try { if (W.__CTB_V2D__ && W.__CTB_V2D__.render)
+        svg = W.__CTB_V2D__.render(w, { tag: tag, body: body }); } catch (e) {}
+    }
+    if (!svg || String(svg).indexOf('<svg') < 0) {
+      svg = '<svg viewBox="0 0 320 190" xmlns="http://www.w3.org/2000/svg">' +
+        '<rect x="8" y="8" width="304" height="174" rx="10" fill="#0f2236" stroke="#8fd0ff" stroke-opacity=".35"/>' +
+        '<text x="160" y="72" text-anchor="middle" fill="#8fd0ff" font-size="15" font-weight="700">' + E((subj || '本题') + ' · ' + (tag || '讲解')) + '</text>' +
+        '<text x="160" y="108" text-anchor="middle" fill="#ffd479" font-size="13">' + E(String(body || '').slice(0, 22)) + '</text>' +
+        '<text x="160" y="146" text-anchor="middle" fill="#9fb4cd" font-size="11">随板书逐句同步</text></svg>';
+    }
+    return svg;
+  }
+  function tick() {
+    var p = ensure(); if (!p || !on) return;
+    var b = D.getElementById('c128Board'); if (!b) return;
+    var top = (b.querySelector('.c128-top') || {}).textContent || '';
+    var cur = ((b.querySelector('.c128-row.cur .c128-main') || {}).textContent || '').trim();
+    var foot = (b.querySelector('.c128-foot') || {}).textContent || '';
+    var key = top + '|' + cur + '|' + foot;
+    if (key === lastKey) return;
+    lastKey = key;
+    var ctx = curW(), w = ctx.w, tag = top.split('·')[0].trim() || '讲解';
+    var mStep = /第\s*(\d+)\s*\/\s*(\d+)\s*步/.exec(top);
+    var stepTxt = mStep ? ('第 ' + mStep[1] + ' / ' + mStep[2] + ' 步') : '';
+    var mTot = /总第\s*(\d+)\s*\/\s*(\d+)\s*步/.exec(foot);
+    var pct = (mTot && Number(mTot[2])) ? Math.round(Number(mTot[1]) / Number(mTot[2]) * 100) : 0;
+    var _m = null;
+    try { if (W.__CTB_FIG_EX__ && W.__CTB_FIG_EX__.match)
+      _m = W.__CTB_FIG_EX__.match({ subject: w.subject || w.subj || '', kp: String(ctx.kp || ''),
+        tag: String(tag || ''), stem: String(w.question || w.stem || w.title || ''), body: cur, step: cur, focus: cur, progress: pct / 100 }); } catch (e) {}
+    var _figName = _m ? _m.name : tag;
+    var _kindName = { read:'审题', model:'建模', derive:'推导', solve:'求解', check:'检验', extend:'变式' }[(_m && _m.kind) || 'read'] || '';
+    p.innerHTML =
+      '<div class="sf-hd">🖼 ' + E(_figName) + '<span class="sf-step">' + E(_kindName + (stepTxt ? ' · ' + stepTxt : '')) + '</span></div>' +
+      '<div class="sf-fig">' + ((_m && _m.svg) || figFor(w, ctx.kp, tag, cur)) + '</div>' +
+      '<div class="sf-now">' + E(cur.slice(0, 86)) + '</div>' +
+      '<div class="sf-bar"><i style="width:' + pct + '%"></i></div>';
+    p.classList.remove('pulse'); void p.offsetWidth; p.classList.add('pulse');
+  }
+  setInterval(tick, 180);
+  /* 让顶部「🖼 图示」按钮也能控制同步栏 */
+  var oldTg = W.CTB_PLAYER_ENHANCE && W.CTB_PLAYER_ENHANCE.tgViz;
+  if (W.CTB_PLAYER_ENHANCE) W.CTB_PLAYER_ENHANCE.tgViz = function (force) {
+    var r = oldTg ? oldTg.apply(this, arguments) : undefined;
+    on = (force === true) ? true : (force === false) ? false : !on;
+    lastKey = ''; ensure(); tick();
+    return r;
+  };
+})();
+</script>
+<script>
+/* [10.336-FIGEX] 考点精准图库：40+ 高频考点专属 SVG + 学科门控 + 步文语义高亮
+   优先级高于 __CTB_FIG__.byKp，命中后自动接管；未命中时原样回退原图库。 */
+(function () {
+  'use strict';
+  var W = window, D = document;
+  if (W.__CTB_FIG_EX__) return;
+  var A = '#7fd3ff', B = '#ffd479', G = '#8ce99a', R = '#ff9f9f', P = '#c9a7ff', TX = '#dceaf8', MUT = '#8fa8c0';
+  function E(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) {
+    return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
+  function S(x) { return x == null ? '' : String(x); }
+  function T(x, y, s, sz, col, anc) {
+    return '<text x="' + x + '" y="' + y + '" text-anchor="' + (anc || 'middle') +
+      '" font-size="' + (sz || 12) + '" fill="' + (col || TX) + '">' + E(s) + '</text>';
+  }
+  function L(x1, y1, x2, y2, col, wd, dash) {
+    return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 +
+      '" stroke="' + (col || A) + '" stroke-width="' + (wd || 2) + '" stroke-linecap="round"' +
+      (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>';
+  }
+  function P1(pts, col, wd, fill, dash) {
+    return '<polyline points="' + pts + '" fill="' + (fill || 'none') + '" stroke="' + (col || A) +
+      '" stroke-width="' + (wd || 2) + '" stroke-linejoin="round"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>';
+  }
+  function C(cx, cy, r, col, fill, wd) {
+    return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + (fill || 'none') +
+      '" stroke="' + (col || A) + '" stroke-width="' + (wd || 1.8) + '"/>';
+  }
+  function R1(x, y, w, h, col, fill, rx) {
+    return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h +
+      '" rx="' + (rx == null ? 6 : rx) + '" fill="' + (fill || 'none') + '" stroke="' + (col || A) + '" stroke-width="1.6"/>';
+  }
+  function AR(id, col) {
+    return '<marker id="' + id + '" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">' +
+      '<path d="M0,0 L7,3.5 L0,7 z" fill="' + (col || A) + '"/></marker>';
+  }
+  function arw(x1, y1, x2, y2, col, id, wd) {
+    return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 +
+      '" stroke="' + (col || B) + '" stroke-width="' + (wd || 2) + '" marker-end="url(#' + id + ')"/>';
+  }
+  /* 步文语义：把当前板书句归到 6 类，决定画面高亮哪一层 */
+  function stepKind(text, progress) {
+    var t = S(text);
+    if (/变式|拓展|延伸|迁移|推广|若改|换一个/.test(t)) return 'extend';
+    if (/检验|验证|复核|易错|陷阱|综上|答：/.test(t)) return 'check';
+    if (typeof progress === 'number' && isFinite(progress) && progress >= 0) {
+      if (progress < 0.15) return 'read';
+      if (progress < 0.33) return 'model';
+      if (progress < 0.53) return 'derive';
+      if (progress < 0.74) return 'solve';
+      if (progress < 0.92) return 'check';
+      return 'extend';
+    }
+    if (/代入|计算|求得|解得|化简|求值|得到|等于|约为|数值/.test(t)) return 'solve';
+    if (/列式|公式|方程|推导|根据|由.*得|关系|定理|守恒|因为/.test(t)) return 'derive';
+    if (/画|图|分析|受力|过程|建模|判断|方向|设|找|识别|标出|情景/.test(t)) return 'model';
+    return 'read';
+  }
+  var STEPS = [
+    ['read', '审题·标条件'], ['model', '建模·画图'], ['derive', '列式·推导'],
+    ['solve', '代入·求解'], ['check', '检验·结论'], ['extend', '变式·迁移']
+  ];
+  function kCol(k, active) {
+    var c = active ? (k === 'check' || k === 'extend' ? G : B) : MUT;
+    return c;
+  }
+  function frame(name, sub, inner, kind) {
+    var bar = '', n = STEPS.length, bw = 320 / n;
+    for (var i = 0; i < n; i++) {
+      var on = STEPS[i][0] === kind;
+      bar += '<rect x="' + (20 + i * bw) + '" y="204" width="' + (bw - 3) + '" height="20" rx="4" fill="' +
+        (on ? 'rgba(255,212,121,.18)' : 'rgba(255,255,255,.04)') + '" stroke="' + (on ? B : 'rgba(143,208,255,.22)') + '" stroke-width="' + (on ? 1.5 : 1) + '"/>';
+      bar += T(20 + i * bw + (bw - 3) / 2, 218, STEPS[i][1].split('·')[0], 9.5, on ? B : MUT);
+    }
+    return '<svg viewBox="0 0 360 232" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:auto">' +
+      '<defs>' + AR('exA', A) + AR('exB', B) + AR('exG', G) + AR('exR', R) + '</defs>' +
+      '<rect x="0" y="0" width="360" height="232" rx="10" fill="#0b1c2c" stroke="rgba(143,208,255,.28)"/>' +
+      '<rect x="0" y="0" width="360" height="26" rx="10" fill="rgba(127,211,255,.09)"/>' +
+      T(12, 17, '🖼 ' + name, 12, B, 'start') +
+      T(348, 17, sub || '', 10, MUT, 'end') +
+      '<g>' + inner + '</g>' + bar + '</svg>';
+  }
+  function hl(kind, phase, col) {
+    return (kind === phase) ? (col || B) : 'rgba(143,208,255,.35)';
+  }
+  function chip(x, y, w, txt, kind, phase, col) {
+    var on = kind === phase;
+    return R1(x, y, w, 22, on ? (col || B) : 'rgba(143,208,255,.35)', on ? 'rgba(255,212,121,.13)' : 'rgba(255,255,255,.03)', 5) +
+      T(x + w / 2, y + 15, txt, 10.5, on ? (col || B) : MUT);
+  }
+
+  /* ===================== 数学 ===================== */
+  function drawDeriv(c, k) {
+    var s = '', cA = hl(k, 'model', B), cD = hl(k, 'derive', G);
+    /* 坐标轴 */
+    s += arw(28, 158, 330, 158, MUT, 'exA', 1.2) + arw(58, 178, 58, 34, MUT, 'exA', 1.2);
+    s += T(332, 162, 'x', 10, MUT) + T(58, 30, 'y', 10, MUT);
+    /* 三次函数曲线 */
+    s += '<path d="M62,92 C95,42 128,40 152,74 C176,108 196,62 220,62 C250,62 268,112 316,50" fill="none" stroke="' + A + '" stroke-width="2.4"/>';
+    /* 极值点 */
+    s += C(138, 57, 4, B, B) + C(220, 62, 4, B, B) + T(138, 45, '极大', 9.5, B) + T(220, 48, '极小', 9.5, B);
+    /* 切线 */
+    s += L(174, 92, 252, 44, cA, cA === B ? 2.4 : 1.4, cA === B ? '' : '4 3');
+    s += T(224, 40, '切线：k = f′(x₀)', 10, cA);
+    /* 导数正负带 */
+    s += '<rect x="62" y="164" width="76" height="12" fill="rgba(140,233,154,.18)"/>';
+    s += '<rect x="138" y="164" width="82" height="12" fill="rgba(255,159,159,.18)"/>';
+    s += '<rect x="220" y="164" width="96" height="12" fill="rgba(140,233,154,.18)"/>';
+    s += T(100, 174, 'f′>0 ↑', 9, G) + T(179, 174, 'f′<0 ↓', 9, R) + T(268, 174, 'f′>0 ↑', 9, G);
+    s += chip(196, 34, 148, 'f′(x₀)=0 → 极值点', k, 'derive', G);
+    s += chip(66, 34, 122, '割线→切线', k, 'read', A);
+    s += T(180, 192, k === 'solve' ? '代入驻点求 f(x) 的极值' : (k === 'check' ? '验左右导数变号：+→− 极大，−→+ 极小' : 'f′(x) 符号决定单调区间'), 10, cD);
+    return frame('函数与导数曲线', '单调·极值·切线', s, k);
+  }
+  function drawSeq(c, k) {
+    var s = '', cA = hl(k, 'model', B), cD = hl(k, 'derive', G);
+    s += arw(28, 110, 332, 110, MUT, 'exA', 1.2);
+    var pts = [54, 106, 158, 210, 262, 314], ys = [146, 126, 106, 86, 66, 46];
+    for (var i = 0; i < pts.length; i++) {
+      s += C(pts[i], ys[i], 5, i === 0 ? A : B, B) + T(pts[i], ys[i] - 11, 'a' + (i + 1), 10, TX);
+      if (i > 0) s += L(pts[i - 1], ys[i - 1], pts[i], ys[i], cA, 1.8, cA === B ? '' : '3 3');
+    }
+    s += T(184, 62, '公差 d / 公比 q', 11, cA);
+    s += chip(48, 165, 120, '首尾配对 a₁+aₙ', k, 'derive', G) + chip(192, 165, 130, 'Sₙ = n(a₁+aₙ)/2', k, 'solve', B);
+    s += T(180, 198, k === 'check' ? '检验 n=1 与递推式是否一致' : '等差看差、等比看比，再代入通项/求和公式', 10, cD);
+    return frame('数列点列与求和', '通项·前n项和', s, k);
+  }
+  function drawSolid(c, k) {
+    var s = '', cA = hl(k, 'model', B), cD = hl(k, 'derive', G);
+    /* 正方体 + 外接球 */
+    s += C(180, 106, 76, 'rgba(143,208,255,.5)', 'rgba(127,211,255,.05)', 1.5);
+    s += P1('105,66 180,34 255,66 180,98 105,66', A, 2);
+    s += P1('105,66 105,140 180,172 255,140 255,66', A, 2);
+    s += P1('180,98 180,172', A, 1.4, '', '4 3');
+    s += P1('105,140 180,108 255,140', A, 1.4, '', '4 3');
+    s += L(105, 66, 255, 140, cA, cA === B ? 2.6 : 1.3, cA === B ? '' : '4 3');
+    s += C(180, 103, 4, B, B);
+    s += T(248, 116, '体对角线 2R', 10, cA);
+    s += T(180, 190, k === 'derive' ? '(2R)² = a²+a²+a² = 3a²' : (k === 'solve' ? 'S球 = 4πR² = 3πa²' : '外接球直径 = 体对角线'), 11, cD);
+    return frame('空间几何与外接球', '体对角线·截面', s, k);
+  }
+  function drawEllipse(c, k) {
+    var s = '', cA = hl(k, 'model', B);
+    s += '<ellipse cx="180" cy="108" rx="112" ry="58" fill="rgba(127,211,255,.05)" stroke="' + A + '" stroke-width="2"/>';
+    s += arw(28, 108, 332, 108, MUT, 'exA', 1) + arw(180, 182, 180, 32, MUT, 'exA', 1);
+    s += C(110, 108, 4, B, B) + C(250, 108, 4, B, B) + T(110, 124, 'F₁', 10, B) + T(250, 124, 'F₂', 10, B);
+    s += P1('110,108 208,62 250,108', cA, cA === B ? 2.4 : 1.3);
+    s += T(208, 52, 'P', 10, cA) + T(180, 172, '|PF₁|+|PF₂| = 2a', 12, hl(k, 'derive', G));
+    return frame('椭圆焦点与弦', '定义·离心率', s, k);
+  }
+  function drawParabola(c, k) {
+    var s = '', cA = hl(k, 'model', B);
+    s += '<path d="M78,36 Q180,210 282,36" fill="none" stroke="' + A + '" stroke-width="2.3"/>';
+    s += L(60, 36, 300, 36, cA, 1.6, '5 3') + T(300, 30, '准线', 10, cA);
+    s += C(180, 122, 4, B, B) + T(194, 118, 'F', 11, B);
+    s += L(216, 74, 216, 36, MUT, 1.2, '3 3') + L(216, 74, 180, 122, cA, 1.6);
+    s += T(180, 190, '点 P 到焦点距离 = 到准线距离', 11, hl(k, 'derive', G));
+    return frame('抛物线定义', '焦点·准线', s, k);
+  }
+  function drawHyperbola(c, k) {
+    var s = '';
+    s += L(40, 40, 320, 176, MUT, 1, '5 4') + L(320, 40, 40, 176, MUT, 1, '5 4');
+    s += '<path d="M180,110 C130,62 90,50 56,46" fill="none" stroke="' + A + '" stroke-width="2.2"/>';
+    s += '<path d="M180,110 C230,158 270,170 304,174" fill="none" stroke="' + A + '" stroke-width="2.2"/>';
+    s += C(98, 108, 4, B, B) + C(262, 108, 4, B, B) + T(98, 124, 'F₁', 10, B) + T(262, 124, 'F₂', 10, B);
+    s += T(180, 190, '||PF₁|−|PF₂|| = 2a；渐近线 y = ±(b/a)x', 10.5, hl(k, 'derive', G));
+    return frame('双曲线与渐近线', '定义·渐近线', s, k);
+  }
+  function drawTrig(c, k) {
+    var s = '', cA = hl(k, 'model', B);
+    s += C(130, 106, 64, A, 'rgba(127,211,255,.04)', 1.8);
+    s += arw(50, 106, 226, 106, MUT, 'exA', 1) + arw(130, 186, 130, 28, MUT, 'exA', 1);
+    s += L(130, 106, 186, 62, cA, 2.2) + L(186, 62, 186, 106, G, 1.8, '4 3') + L(130, 106, 186, 106, B, 1.6);
+    s += C(186, 62, 4, B, B) + T(190, 56, 'P(cosθ,sinθ)', 9.5, B, 'start');
+    s += '<path d="M156,106 A26,26 0 0,0 149,87" fill="none" stroke="' + P + '" stroke-width="2"/>';
+    s += T(162, 90, 'θ', 11, P);
+    s += chip(226, 70, 116, 'sinθ = y / r', k, 'derive', G) + chip(226, 104, 116, 'cosθ = x / r', k, 'derive', G) + chip(226, 138, 116, 'tanθ = y / x', k, 'solve', B);
+    return frame('三角函数单位圆', '诱导·周期·象限', s, k);
+  }
+  function drawProb(c, k) {
+    var s = '', cA = hl(k, 'model', B);
+    s += C(70, 88, 14, A, 'rgba(127,211,255,.1)') + T(70, 92, '试验', 10, A);
+    s += arw(86, 82, 152, 60, cA, 'exA') + arw(86, 94, 152, 118, cA, 'exA');
+    s += C(166, 60, 13, B, 'rgba(255,212,121,.1)') + C(166, 118, 13, G, 'rgba(140,233,154,.1)');
+    s += T(166, 64, 'A', 10, B) + T(166, 122, 'Ā', 10, G);
+    s += arw(181, 56, 240, 44, MUT, 'exB') + arw(181, 66, 240, 82, MUT, 'exB') + arw(181, 114, 240, 114, MUT, 'exG') + arw(181, 124, 240, 144, MUT, 'exG');
+    s += T(268, 48, 'A∩B', 10) + T(268, 86, 'A∩B̄', 10) + T(268, 118, 'Ā∩B', 10) + T(268, 148, 'Ā∩B̄', 10);
+    s += T(180, 188, k === 'derive' ? 'P(A∪B)=P(A)+P(B)−P(AB)' : 'E(X)=Σxᵢpᵢ；D(X)=Σ(xᵢ−E)²pᵢ', 11, hl(k, 'derive', G));
+    return frame('概率树与分布', '条件概率·期望', s, k);
+  }
+  function drawStat(c, k) {
+    var s = '';
+    s += arw(30, 168, 330, 168, MUT, 'exA', 1.2);
+    s += '<path d="M40,166 C95,166 120,60 180,60 C240,60 265,166 320,166" fill="rgba(127,211,255,.08)" stroke="' + A + '" stroke-width="2"/>';
+    s += L(180, 60, 180, 168, B, 1.6, '4 3') + T(180, 50, 'μ', 12, B);
+    s += L(132, 114, 228, 114, G, 1.4, '3 3') + T(240, 118, '68%', 10, G);
+    s += T(180, 190, '对称轴 x=μ；σ 越小曲线越瘦高', 10.5, hl(k, 'derive', G));
+    return frame('统计与正态分布', '均值·方差·回归', s, k);
+  }
+  function drawIneq(c, k) {
+    var s = '', cA = hl(k, 'model', B);
+    s += arw(28, 152, 326, 152, MUT, 'exA', 1) + arw(58, 174, 58, 30, MUT, 'exA', 1);
+    s += P1('80,140 236,140 236,60 130,60', cA, cA === B ? 2.4 : 1.4, 'rgba(127,211,255,.12)');
+    s += C(80, 140, 3, B, B) + C(236, 140, 3, B, B) + C(236, 60, 3, B, B) + C(130, 60, 3, B, B);
+    s += L(100, 148, 280, 68, G, 1.8, '5 3') + T(284, 64, 'z = ax+by', 10, G);
+    s += C(236, 60, 6, R, R) + T(236, 48, '最优解', 10, R);
+    s += T(180, 192, k === 'solve' ? '平移目标函数直线，过顶点取最值' : '先画可行域，再看目标函数斜率', 10, hl(k, 'derive', B));
+    return frame('可行域与不等式', '线性规划·基本不等式', s, k);
+  }
+  function drawVector(c, k) {
+    var s = '';
+    s += arw(46, 130, 316, 130, MUT, 'exA', 1) + arw(84, 176, 84, 34, MUT, 'exA', 1);
+    s += arw(84, 130, 218, 70, A, 'exA', 2.4) + arw(84, 130, 226, 152, B, 'exB', 2.4);
+    s += T(226, 66, 'a', 12, A) + T(236, 158, 'b', 12, B);
+    s += '<path d="M218,70 L260,92 L226,152" fill="none" stroke="' + G + '" stroke-width="1.6" stroke-dasharray="4 3"/>';
+    s += T(180, 188, 'a·b = |a||b|cosθ；垂直 ⇔ a·b = 0', 10.5, hl(k, 'derive', G));
+    return frame('平面向量', '数量积·共线·垂直', s, k);
+  }
+  function drawCircle(c, k) {
+    var s = '';
+    s += C(172, 104, 62, A, 'rgba(127,211,255,.05)', 2);
+    s += C(172, 104, 3, B, B) + T(176, 100, 'O', 10, B);
+    s += L(100, 150, 250, 58, B, 2) + T(126, 168, '弦长 = 2√(r²−d²)', 10.5, hl(k, 'derive', G));
+    s += L(172, 104, 166, 76, MUT, 1.5, '3 3') + T(140, 90, 'd', 10, MUT);
+    return frame('直线与圆', '弦长·点到直线距离', s, k);
+  }
+
+  /* ===================== 物理 ===================== */
+  function drawInduction(c, k) {
+    /* 导体棒切割磁感线：U形导轨 + 匀强磁场 + 棒 + v + 回路电流 */
+    var s = '', cA = hl(k, 'model', B), cD = hl(k, 'derive', G);
+    s += R1(52, 40, 250, 122, A, 'rgba(127,211,255,.04)', 3);
+    s += L(52, 42, 52, 162, A, 3) + L(52, 162, 302, 162, A, 3);
+    s += L(302, 42, 302, 162, A, 1.2, '4 3');
+    /* 磁场 × 阵列 */
+    for (var i = 0; i < 5; i++) for (var j = 0; j < 3; j++) {
+      var x = 84 + i * 44, y = 64 + j * 36;
+      s += T(x, y, '×', 12, 'rgba(201,167,255,.6)');
+    }
+    /* 导体棒 */
+    s += L(214, 42, 214, 162, cA, cA === B ? 5 : 3);
+    s += arw(214, 102, 278, 102, B, 'exB', 2.4) + T(246, 92, 'v', 12, B);
+    s += T(100, 52, 'B 垂直纸面向里', 10, P, 'start');
+    /* 感应电流方向 */
+    s += '<path d="M214,150 L64,150 L64,54 L214,54" fill="none" stroke="' + G + '" stroke-width="1.8" stroke-dasharray="' + (k === 'model' ? '6 4' : 'none') + '" marker-end="url(#exG)"/>';
+    s += T(132, 146, 'I 感应', 10, G);
+    s += chip(186, 176, 158, 'E = BLv', k, 'derive', G);
+    s += T(180, 198, k === 'check' ? '右手定则判电流；楞次定律验证阻碍相对运动' : (k === 'solve' ? '代入 B、L、v 求 E，再算 I=E/(R+r)' : '闭合回路磁通量变化 → 感应电动势'), 10, cD);
+    return frame('电磁感应·导体棒切割', 'E=BLv·右手定则', s, k);
+  }
+  function drawCircuit(c, k) {
+    var s = '', cA = hl(k, 'model', B);
+    s += '<path d="M70,70 L70,46 L290,46 L290,70" fill="none" stroke="' + A + '" stroke-width="2"/>';
+    s += '<path d="M70,146 L70,170 L290,170 L290,146" fill="none" stroke="' + A + '" stroke-width="2"/>';
+    /* 电源 E,r */
+    s += L(150, 46, 150, 70, B, 3) + L(166, 46, 166, 70, B, 1.5);
+    s += T(158, 38, 'E, r', 11, B);
+    /* 外电阻 */
+    s += R1(178, 116, 54, 30, cA, 'rgba(255,212,121,.08)', 3) + T(205, 136, 'R', 12, cA);
+    s += L(70, 146, 178, 146, A, 2) + L(232, 146, 290, 146, A, 2);
+    s += L(70, 70, 70, 146, A, 2) + L(290, 70, 290, 146, A, 2);
+    s += arw(100, 146, 148, 146, G, 'exG') + T(124, 140, 'I', 11, G);
+    s += chip(48, 178, 132, 'I = E / (R + r)', k, 'derive', G) + chip(196, 178, 132, 'U = E − Ir', k, 'solve', B);
+    return frame('闭合电路欧姆定律', '内阻·路端电压', s, k);
+  }
+  function drawMagnetic(c, k) {
+    var s = '';
+    s += '<rect x="40" y="36" width="280" height="128" rx="8" fill="rgba(201,167,255,.05)" stroke="rgba(201,167,255,.35)"/>';
+    for (var i = 0; i < 6; i++) for (var j = 0; j < 3; j++) s += T(66 + i * 46, 62 + j * 38, '·', 16, 'rgba(201,167,255,.55)');
+    s += C(106, 100, 3, B, B) + arw(106, 100, 166, 100, B, 'exB');
+    s += '<path d="M166,100 A42,42 0 1,1 232,138" fill="none" stroke="' + G + '" stroke-width="2.4" marker-end="url(#exG)"/>';
+    s += arw(198, 100, 198, 132, R, 'exR') + T(206, 128, 'F洛', 10, R);
+    s += T(180, 190, 'F = qvB，洛伦兹力始终垂直速度 → 匀速圆周；r = mv/(qB)', 10, hl(k, 'derive', G));
+    return frame('磁场与洛伦兹力', '左手定则·圆周半径', s, k);
+  }
+  function drawElectric(c, k) {
+    var s = '';
+    s += R1(54, 48, 14, 108, A, 'rgba(127,211,255,.3)') + R1(292, 48, 14, 108, A, 'rgba(127,211,255,.3)');
+    s += T(61, 42, '+', 12, R) + T(299, 42, '−', 12, A);
+    for (var i = 0; i < 4; i++) s += arw(82, 66 + i * 26, 278, 66 + i * 26, 'rgba(127,211,255,.55)', 'exA', 1.2);
+    s += '<path d="M96,102 Q180,102 240,142" fill="none" stroke="' + B + '" stroke-width="2.4" marker-end="url(#exB)"/>';
+    s += C(96, 102, 4, B, B) + T(180, 92, '类平抛：a = qE/m', 10.5, hl(k, 'derive', G));
+    s += T(180, 190, 'E = U/d；电场力做功 W = qU，与路径无关', 10, hl(k, 'solve', B));
+    return frame('电场与带电粒子', '电场线·偏转', s, k);
+  }
+  function drawForce(c, k) {
+    var s = '', cA = hl(k, 'model', B), cD = hl(k, 'derive', G);
+    s += '<path d="M46,162 L314,162 L314,60 Z" fill="rgba(127,211,255,.05)" stroke="' + A + '" stroke-width="2"/>';
+    s += '<path d="M184,111 L214,128 L214,146 L184,129 Z" fill="rgba(255,212,121,.18)" stroke="' + B + '" stroke-width="2"/>';
+    s += arw(199, 120, 199, 166, R, 'exR', 2.2) + T(206, 158, 'mg', 10, R, 'start');
+    s += arw(199, 120, 168, 120, G, 'exG', 2) + T(152, 114, 'f', 10, G);
+    s += arw(199, 120, 199, 84, A, 'exA', 2) + T(206, 86, 'N', 10, A, 'start');
+    s += T(264, 150, 'θ', 11, B);
+    s += T(180, 190, k === 'derive' ? '沿斜面：mgsinθ − f = ma；垂直：N = mgcosθ' : (k === 'solve' ? '光滑斜面 a = gsinθ' : '画受力图：重力分解 + 支持力 + 摩擦力'), 9.8, cD);
+    return frame('受力分析与斜面', '正交分解·牛顿定律', s, k);
+  }
+  function drawMotion(c, k) {
+    var s = '';
+    s += arw(30, 158, 326, 158, MUT, 'exA', 1.2) + arw(56, 178, 56, 30, MUT, 'exA', 1);
+    s += L(56, 148, 280, 44, A, 2.4) + C(56, 148, 3.5, B, B) + C(280, 44, 3.5, B, B);
+    s += L(280, 44, 280, 158, B, 1.2, '4 3') + L(56, 148, 280, 148, G, 1.2, '4 3');
+    s += '<polygon points="56,148 280,148 280,44" fill="rgba(140,233,154,.08)"/>';
+    s += T(180, 128, '面积 = 位移 s', 10.5, G) + T(160, 78, '斜率 = 加速度 a', 10.5, B);
+    s += T(180, 190, k === 'solve' ? 'h = ½gt²，v = gt，v² = 2gh' : 'v-t 图：斜率求 a、面积求位移', 10.5, hl(k, 'derive', B));
+    return frame('运动学 v-t 图', '斜率·面积·自由落体', s, k);
+  }
+  function drawCircular(c, k) {
+    var s = '';
+    s += C(180, 104, 58, A, 'rgba(127,211,255,.05)', 2) + C(180, 104, 3, B, B);
+    s += L(180, 104, 238, 104, B, 2) + T(210, 98, 'r', 11, B);
+    s += C(238, 104, 5, G, G) + arw(238, 104, 238, 56, G, 'exG') + T(250, 64, 'v', 11, G);
+    s += arw(238, 104, 180, 104, R, 'exR') + T(198, 122, 'F向', 10, R);
+    s += T(180, 190, 'F向 = mv²/r = mω²r；平抛分解为水平匀速 + 竖直自由落体', 10, hl(k, 'derive', B));
+    return frame('圆周与抛体运动', '向心力·平抛分解', s, k);
+  }
+  function drawEnergy(c, k) {
+    var s = '';
+    s += arw(30, 158, 330, 158, MUT, 'exA', 1);
+    s += R1(62, 110, 62, 48, A, 'rgba(127,211,255,.1)') + T(93, 140, 'Ep', 12, A);
+    s += R1(150, 78, 62, 80, B, 'rgba(255,212,121,.1)') + T(181, 124, 'Ek', 12, B);
+    s += R1(238, 110, 62, 48, G, 'rgba(140,233,154,.1)') + T(269, 140, 'E总', 12, G);
+    s += arw(126, 134, 148, 134, G, 'exG') + arw(214, 118, 236, 134, G, 'exG');
+    s += T(180, 190, '只有重力/弹力做功：Ek + Ep 守恒；否则 W合 = ΔEk', 10, hl(k, 'derive', B));
+    return frame('功能关系与能量', '动能定理·机械能守恒', s, k);
+  }
+  function drawMomentum(c, k) {
+    var s = '';
+    s += R1(48, 92, 48, 36, A, 'rgba(127,211,255,.1)') + T(72, 115, 'm₁', 11, A);
+    s += arw(98, 110, 158, 110, B, 'exB') + T(128, 102, 'v₁', 10, B);
+    s += R1(210, 92, 48, 36, G, 'rgba(140,233,154,.1)') + T(234, 115, 'm₂', 11, G);
+    s += arw(166, 110, 208, 110, R, 'exR');
+    s += T(180, 190, 'm₁v₁ + m₂v₂ = m₁v₁′ + m₂v₂′；I = Ft = Δp', 10, hl(k, 'derive', B));
+    return frame('动量与碰撞', '冲量·动量守恒', s, k);
+  }
+  function drawOptics(c, k) {
+    var s = '';
+    s += L(180, 34, 180, 172, MUT, 1.4, '5 4') + T(188, 40, '法线', 9, MUT, 'start');
+    s += L(40, 102, 320, 102, A, 2) + T(48, 94, '介质 n₁', 9.5, A, 'start') + T(268, 94, 'n₂', 9.5, A, 'start');
+    s += arw(80, 56, 180, 102, B, 'exB') + arw(180, 102, 276, 138, G, 'exG') + arw(180, 102, 80, 148, R, 'exR');
+    s += '<path d="M180,80 A22,22 0 0,1 166,89" fill="none" stroke="' + B + '" stroke-width="1.6"/>' + T(188, 82, 'i', 10, B);
+    s += '<path d="M180,116 A22,22 0 0,0 196,124" fill="none" stroke="' + G + '" stroke-width="1.6"/>' + T(206, 128, 'r', 10, G);
+    s += T(180, 192, 'n₁sin i = n₂sin r；全反射临界角 sinC = 1/n', 10.5, hl(k, 'derive', B));
+    return frame('光学光路', '折射·全反射', s, k);
+  }
+  function drawThermo(c, k) {
+    var s = '';
+    s += arw(44, 160, 320, 160, MUT, 'exA', 1.2) + arw(64, 180, 64, 36, MUT, 'exA', 1.2);
+    s += P1('96,142 234,72 298,72', A, 2.4) + T(234, 62, '等压', 10, A);
+    s += '<path d="M120,120 Q180,100 244,66" fill="none" stroke="' + B + '" stroke-width="2"/>' + T(178, 86, '等温', 10, B);
+    s += L(150, 152, 150, 54, G, 2) + T(158, 60, '等容', 10, G, 'start');
+    s += T(180, 192, 'pV/T = 常数；ΔU = W + Q（热力学第一定律）', 10, hl(k, 'derive', B));
+    return frame('气体状态变化', 'p-V 图·热力学定律', s, k);
+  }
+  function drawWave(c, k) {
+    var s = '';
+    s += L(32, 104, 328, 104, MUT, 1, '4 4');
+    var d = 'M32,104';
+    for (var x = 32; x <= 328; x += 4) d += ' L' + x + ',' + (104 - 38 * Math.sin((x - 32) / 296 * Math.PI * 4));
+    s += '<path d="' + d + '" fill="none" stroke="' + A + '" stroke-width="2.4"/>';
+    s += arw(76, 104, 150, 104, B, 'exB') + T(114, 96, 'λ', 11, B);
+    s += arw(150, 60, 150, 104, G, 'exG') + T(160, 78, 'A', 11, G, 'start');
+    s += T(180, 190, 'v = λf = λ/T；波传播的是振动形式和能量，质点不随波迁移', 10, hl(k, 'derive', B));
+    return frame('机械波与振动', '波长·频率·振幅', s, k);
+  }
+
+  /* ===================== 化学 ===================== */
+  function drawRedox(c, k) {
+    /* 氧化还原配平：化合价升降 + 电子得失守恒桥 */
+    var s = '', cA = hl(k, 'model', B), cD = hl(k, 'derive', G);
+    s += chip(24, 32, 148, '氧化剂：降价·得电子', k, 'read', R) + chip(188, 32, 148, '还原剂：升价·失电子', k, 'read', G);
+    s += R1(28, 66, 136, 42, R, 'rgba(255,159,159,.08)', 6) + T(96, 85, 'Mn(+7) → Mn(+2)', 10.5, R);
+    s += T(96, 100, '降 5 × 2 = 10e⁻', 9.5, R);
+    s += R1(196, 66, 136, 42, G, 'rgba(140,233,154,.08)', 6) + T(264, 85, 'Cl(−1) → Cl(0)', 10.5, G);
+    s += T(264, 100, '升 1 × 2 × 5 = 10e⁻', 9.5, G);
+    s += '<path d="M96,112 Q180,142 264,112" fill="none" stroke="' + cA + '" stroke-width="' + (cA === B ? 2.4 : 1.5) + '" marker-end="url(#exB)"/>';
+    s += T(180, 146, '得失电子守恒：最小公倍数 10', 11, cD);
+    s += R1(64, 156, 232, 30, cD === G ? G : 'rgba(143,208,255,.45)', 'rgba(255,255,255,.04)', 6);
+    s += T(180, 176, '2KMnO₄ + 16HCl → 2KCl + 2MnCl₂ + 5Cl₂↑ + 8H₂O', 9.5, TX);
+    s += T(180, 198, k === 'check' ? '最后查原子守恒与电荷守恒' : '标化合价 → 算升降 → 配电子 → 补 H/O', 9.8, cD);
+    return frame('氧化还原配平·电子守恒桥', '化合价·得失电子', s, k);
+  }
+  function drawElectrochem(c, k) {
+    var s = '', cA = hl(k, 'model', B);
+    s += R1(48, 56, 92, 92, A, 'rgba(127,211,255,.06)', 6) + T(94, 106, '负极/阳极', 10.5, A);
+    s += R1(220, 56, 92, 92, G, 'rgba(140,233,154,.06)', 6) + T(266, 106, '正极/阴极', 10.5, G);
+    s += arw(142, 76, 218, 76, B, 'exB', 2.4) + T(180, 68, 'e⁻', 11, B);
+    s += arw(218, 140, 142, 140, P, 'exA', 1.8, 'exA') + T(180, 156, '离子迁移', 9.5, P);
+    s += T(94, 132, '失电子·氧化', 9.5, R) + T(266, 132, '得电子·还原', 9.5, G);
+    s += T(180, 190, '原电池：负极氧化、正极还原；电解池：阳极氧化、阴极还原', 9.8, hl(k, 'derive', B));
+    return frame('电化学装置', '电子流向·电极反应', s, k);
+  }
+  function drawEquil(c, k) {
+    var s = '';
+    s += arw(34, 160, 326, 160, MUT, 'exA', 1.2) + arw(58, 178, 58, 34, MUT, 'exA', 1);
+    s += '<path d="M62,70 C110,70 130,108 160,108 L320,108" fill="none" stroke="' + A + '" stroke-width="2.2"/>';
+    s += '<path d="M62,152 C100,152 126,118 160,118 L320,118" fill="none" stroke="' + G + '" stroke-width="2.2"/>';
+    s += L(160, 44, 160, 160, B, 1.4, '4 3') + T(160, 38, '平衡', 10.5, B);
+    s += T(92, 62, '反应物', 9.5, A) + T(92, 146, '生成物', 9.5, G);
+    s += T(180, 190, 'v正 = v逆 ≠ 0；浓度不变；勒夏特列：CHANGE 条件向减弱改变方向移动', 9.6, hl(k, 'derive', B));
+    return frame('化学平衡与速率', 'v-t 图·平衡移动', s, k);
+  }
+  function drawIon(c, k) {
+    var s = '';
+    s += chip(32, 36, 130, '离子共存三不', k, 'read', B);
+    s += R1(34, 72, 130, 96, A, 'rgba(127,211,255,.05)', 7);
+    s += T(99, 94, '不生成沉淀', 11, R) + T(99, 120, '不生成气体/弱电解质', 10.5, B) + T(99, 146, '不发生氧化还原', 10.5, G);
+    s += arw(174, 118, 212, 118, B, 'exB');
+    s += R1(220, 72, 110, 96, G, 'rgba(140,233,154,.05)', 7);
+    s += T(275, 96, '离子方程式', 11, G) + T(275, 120, '拆强电解质', 10, TX) + T(275, 146, '查电荷/原子守恒', 10, TX);
+    s += T(180, 190, '写 → 拆 → 删 → 查：电荷守恒与原子守恒必须同时成立', 10, hl(k, 'check', G));
+    return frame('离子反应与共存', '拆分·守恒', s, k);
+  }
+  function drawMole(c, k) {
+    var s = '';
+    var boxes = [['气体体积 V', '÷22.4 L/mol'], ['物质的量 n', '×N_A'], ['微粒数 N'], ['质量 m', '÷M']];
+    s += R1(110, 44, 140, 40, A, 'rgba(127,211,255,.07)', 7) + T(180, 69, '气体体积 V (标况)', 11, A);
+    s += arw(180, 86, 180, 108, B, 'exB') + T(240, 101, '÷22.4 L/mol', 9.5, B, 'start');
+    s += R1(110, 110, 140, 40, B, 'rgba(255,212,121,.08)', 7) + T(180, 135, '物质的量 n (mol)', 11, B);
+    s += arw(100, 130, 48, 130, G, 'exG') + arw(260, 130, 312, 130, G, 'exG');
+    s += R1(6, 110, 88, 40, G, 'rgba(140,233,154,.06)', 7) + T(50, 135, 'm = n·M', 10.5, G);
+    s += R1(266, 110, 88, 40, G, 'rgba(140,233,154,.06)', 7) + T(310, 135, 'N = n·N_A', 10.5, G);
+    s += T(180, 190, 'n = V/Vm = m/M = N/NA = c·V；注意标况与微粒构成', 9.8, hl(k, 'derive', B));
+    return frame('物质的量换算链', '标况 22.4L·阿伏加德罗', s, k);
+  }
+  function drawOrganic(c, k) {
+    var s = '';
+    s += R1(24, 60, 96, 62, A, 'rgba(127,211,255,.06)', 7) + T(72, 86, '官能团', 11, A) + T(72, 108, '—OH / —CHO', 10, TX);
+    s += arw(124, 90, 164, 90, B, 'exB') + T(144, 80, '反应', 9.5, B);
+    s += R1(168, 60, 96, 62, G, 'rgba(140,233,154,.06)', 7) + T(216, 86, '转化产物', 11, G) + T(216, 108, '酯 / 羧酸', 10, TX);
+    s += arw(268, 90, 304, 90, B, 'exB');
+    s += C(322, 90, 14, B, 'rgba(255,212,121,.08)') + T(322, 94, '条件', 9, B);
+    s += T(180, 152, '取代 · 加成 · 消去 · 聚合 · 氧化 · 酯化', 11, hl(k, 'model', B));
+    s += T(180, 190, '先定官能团 → 判反应类型 → 写产物与条件 → 检查原子数', 9.8, hl(k, 'derive', G));
+    return frame('有机官能团转化', '反应类型·条件', s, k);
+  }
+  function drawCrystal(c, k) {
+    var s = '', cA = hl(k, 'model', B);
+    s += R1(110, 42, 140, 110, A, 'rgba(127,211,255,.05)', 2);
+    var pts = [[110,42],[180,42],[250,42],[110,97],[180,97],[250,97],[110,152],[180,152],[250,152]];
+    for (var i = 0; i < pts.length; i++) s += C(pts[i][0], pts[i][1], 6, (i === 4 ? B : cA), (i === 4 ? B : 'rgba(127,211,255,.15)'));
+    s += T(180, 182, '晶胞均摊：顶点×1/8，棱×1/4，面×1/2，体心×1', 10, hl(k, 'derive', G));
+    return frame('物质结构与晶胞', '均摊·配位数', s, k);
+  }
+
+  /* ===================== 生物 ===================== */
+  function drawGenetics(c, k) {
+    var s = '', cA = hl(k, 'model', B);
+    s += T(72, 54, 'P', 12, A) + T(72, 74, 'YY × yy', 11, TX);
+    s += arw(118, 66, 152, 66, cA, 'exA');
+    s += T(186, 54, 'F₁', 12, B) + T(186, 74, 'Yy (显性)', 11, TX);
+    s += arw(232, 66, 268, 66, cA, 'exA') + T(274, 62, '自交', 9.5, MUT, 'start');
+    s += R1(34, 106, 292, 66, G, 'rgba(140,233,154,.05)', 7);
+    s += T(62, 130, '♲ Yy × Yy', 11, G, 'start');
+    s += T(260, 130, 'YY : Yy : yy = 1 : 2 : 1', 10.5, TX, 'end');
+    s += T(180, 158, '表现型 显性 : 隐性 = 3 : 1', 12, hl(k, 'solve', B));
+    s += T(180, 190, '分离定律：等位基因随同源染色体分开而分离', 10, hl(k, 'derive', G));
+    return frame('遗传图解与棋盘格', '分离·自由组合', s, k);
+  }
+  function drawSexLink(c, k) {
+    var s = '';
+    s += R1(40, 52, 110, 38, A, 'rgba(127,211,255,.06)', 6) + T(95, 76, '母亲 XᴮXᵇ', 11, A);
+    s += R1(210, 52, 110, 38, G, 'rgba(140,233,154,.06)', 6) + T(265, 76, '父亲 XᴮY', 11, G);
+    s += arw(95, 92, 120, 126, B, 'exB') + arw(265, 92, 240, 126, B, 'exB');
+    s += R1(74, 128, 212, 44, 'rgba(255,212,121,.6)', 'rgba(255,212,121,.06)', 7);
+    s += T(180, 146, '儿子 X 来自母、Y 来自父', 10.5, B) + T(180, 164, '交叉遗传：外祖父 → 女儿 → 外孙', 10, TX);
+    s += T(180, 192, '伴 X 隐性：男患者多于女患者，女患者的父亲和儿子必患病', 9.5, hl(k, 'derive', G));
+    return frame('伴性遗传传递', '性染色体·交叉遗传', s, k);
+  }
+  function drawPhoto(c, k) {
+    var s = '', cA = hl(k, 'model', B);
+    s += R1(30, 48, 126, 114, G, 'rgba(140,233,154,.06)', 9) + T(93, 72, '光反应（类囊体）', 10, G);
+    s += T(93, 98, '光 → ATP、NADPH', 10, TX) + T(93, 124, 'H₂O → O₂ + [H]', 10, TX);
+    s += R1(204, 48, 126, 114, A, 'rgba(127,211,255,.06)', 9) + T(267, 72, '暗反应（叶绿体基质）', 9.5, A);
+    s += T(267, 98, 'CO₂ + C₅ → 2C₃', 10, TX) + T(267, 124, 'C₃ → (CH₂O) + C₅', 10, TX);
+    s += arw(158, 96, 202, 96, cA, 'exB', 2.4) + T(180, 86, 'ATP', 9.5, B);
+    s += arw(202, 128, 158, 128, MUT, 'exA') + T(180, 144, 'ADP+Pi', 9, MUT);
+    s += T(180, 190, '光反应为暗反应提供 ATP 和 NADPH（[H]）；暗反应提供 ADP 和 NADP⁺', 9.3, hl(k, 'derive', G));
+    return frame('光合与呼吸物质流', '光反应·暗反应', s, k);
+  }
+  function drawCell(c, k) {
+    var s = '';
+    s += C(180, 104, 62, A, 'rgba(127,211,255,.05)', 2);
+    s += T(180, 60, 'DNA 复制', 10.5, B) + arw(180, 66, 180, 90, B, 'exB');
+    s += T(180, 112, '转录 → mRNA', 10.5, G) + arw(180, 118, 180, 140, G, 'exG');
+    s += T(180, 158, '翻译 → 蛋白质', 10.5, P);
+    s += T(180, 192, '中心法则：DNA → RNA → 蛋白质；分裂时染色体复制后均分', 9.6, hl(k, 'derive', B));
+    return frame('细胞分裂与中心法则', '复制·转录·翻译', s, k);
+  }
+  function drawNeuro(c, k) {
+    var s = '', cA = hl(k, 'model', B);
+    var labs = ['感受器', '传入神经', '神经中枢', '传出神经', '效应器'], xs = [42, 106, 170, 234, 298];
+    for (var i = 0; i < 5; i++) {
+      s += R1(xs[i], 84, 54, 44, i === 2 ? B : A, 'rgba(127,211,255,.06)', 6) + T(xs[i] + 27, 110, labs[i], 9.5, i === 2 ? B : TX);
+      if (i < 4) s += arw(xs[i] + 56, 106, xs[i + 1] - 2, 106, cA, 'exB', 1.8);
+    }
+    s += T(180, 160, '兴奋在神经纤维上双向传导，在突触处单向传递', 10.5, hl(k, 'derive', G));
+    s += T(180, 190, '反射弧必须完整；激素调节：微量、高效、作用于靶器官/靶细胞', 9.5, hl(k, 'check', B));
+    return frame('神经—体液调节', '反射弧·突触', s, k);
+  }
+  function drawEco(c, k) {
+    var s = '';
+    s += arw(34, 162, 326, 162, MUT, 'exA', 1.2) + arw(58, 178, 58, 32, MUT, 'exA', 1.2);
+    s += '<path d="M62,152 C140,152 180,54 318,52" fill="none" stroke="' + R + '" stroke-width="2.2"/>' + T(268, 44, 'J 型', 10, R);
+    s += '<path d="M62,152 C150,152 170,78 250,74 C290,74 310,76 318,76" fill="none" stroke="' + G + '" stroke-width="2.2"/>' + T(274, 66, 'S 型 K/2', 10, G);
+    s += L(80, 76, 318, 76, B, 1.2, '4 3') + T(100, 70, 'K 值（环境容纳量）', 9.5, B, 'start');
+    s += T(180, 192, 'K/2 时增长速率最大；食物链能量传递效率 10%~20%', 9.6, hl(k, 'derive', B));
+    return frame('种群与生态系统', 'J/S 增长·能量流动', s, k);
+  }
+
+  /* ===================== 语文 / 英语：结构图（不误配理科） ===================== */
+  function drawWenyan(c, k) {
+    var s = '', cA = hl(k, 'model', B);
+    s += R1(118, 40, 124, 34, B, 'rgba(255,212,121,.08)', 7) + T(180, 62, '「以」的用法', 12, B);
+    var items = [['介词·用', '以刀劈狼首'], ['介词·凭借', '以勇气闻'], ['介词·因为', '以相如功大'], ['连词·来', '以观沧海']];
+    for (var i = 0; i < 4; i++) {
+      var x = 16 + i * 84;
+      s += arw(180, 76, x + 38, 104, i === 0 ? cA : 'rgba(143,208,255,.45)', 'exA', 1.3);
+      s += R1(x, 108, 76, 56, 'rgba(143,208,255,.5)', 'rgba(127,211,255,.05)', 6);
+      s += T(x + 38, 130, items[i][0], 9.5, A) + T(x + 38, 150, items[i][1], 9, TX);
+    }
+    s += T(180, 190, '判法：看后接成分（名词/动词/主谓）+ 代入句意是否通顺', 10, hl(k, 'derive', G));
+    return frame('文言虚词用法对照', '义项·例句·判定', s, k);
+  }
+  function drawLit(c, k) {
+    var s = '';
+    s += chip(28, 42, 90, '出处·作者', k, 'read', A) + chip(134, 42, 90, '上句', k, 'model', B) + chip(240, 42, 90, '下句填空', k, 'solve', G);
+    s += arw(118, 54, 132, 54, MUT, 'exA') + arw(224, 54, 238, 54, MUT, 'exA');
+    s += R1(42, 88, 276, 62, B, 'rgba(255,212,121,.06)', 8);
+    s += T(180, 114, '故木受绳则直，______________。', 12, TX);
+    s += T(180, 138, '金就砺则利（《劝学》· 荀子）', 11, hl(k, 'solve', G));
+    s += T(180, 190, '默写：抓关键字形 + 上下句对仗 + 出处情境，不写错别字', 10, hl(k, 'check', B));
+    return frame('语文行文与意象脉络', '默写·鉴赏·结构', s, k);
+  }
+  function drawClause(c, k) {
+    var s = '', cA = hl(k, 'model', B);
+    s += R1(24, 56, 156, 84, A, 'rgba(127,211,255,.06)', 7) + T(102, 80, '主句 This is the factory', 10, A);
+    s += T(102, 108, '先行词：factory（地点）', 10, TX);
+    s += R1(196, 56, 140, 84, cA, 'rgba(255,212,121,.07)', 7) + T(266, 80, '定语从句', 11, cA);
+    s += T(266, 108, '____ my father worked', 9.5, TX) + T(266, 128, '缺地点状语 → where', 10.5, hl(k, 'derive', G));
+    s += arw(182, 98, 194, 98, B, 'exB');
+    s += T(180, 190, '关系词看从句缺什么：缺主/宾用 which/that，缺状语用 where/when/why', 9.5, hl(k, 'check', B));
+    return frame('英语从句成分树', '先行词·关系词', s, k);
+  }
+  function drawTense(c, k) {
+    var s = '';
+    s += arw(28, 118, 332, 118, MUT, 'exA', 1.4);
+    s += C(88, 118, 5, A, A) + C(176, 118, 5, B, B) + C(264, 118, 5, G, G);
+    s += T(88, 102, '过去', 10.5, A) + T(176, 102, '过去某时', 10.5, B) + T(264, 102, '说话时', 10.5, G);
+    s += '<path d="M88,136 L176,136 L264,136" fill="none" stroke="' + B + '" stroke-width="2.4" marker-end="url(#exB)"/>';
+    s += T(180, 158, 'had been doing：动作在「过去某时」之前已开始并持续', 10, hl(k, 'derive', G));
+    s += T(180, 190, '判断：找参照时间 + 判断先后 + 判断是否持续', 10, hl(k, 'check', B));
+    return frame('英语时态轴 / 非谓语', '参照时间·体貌', s, k);
+  }
+  function drawGrammar(c, k) {
+    var s = '';
+    s += R1(34, 56, 100, 44, A, 'rgba(127,211,255,.06)', 6) + T(84, 82, '主干：主谓宾', 10.5, A);
+    s += arw(136, 78, 170, 78, B, 'exB');
+    s += R1(174, 56, 152, 44, B, 'rgba(255,212,121,.07)', 6) + T(250, 82, '修饰/附加成分', 10.5, B);
+    s += T(180, 136, '非谓语：看逻辑主语 + 主动/被动 + 先后', 11, hl(k, 'derive', G));
+    s += T(180, 190, '先找谓语 → 定主干 → 再判从句/非谓语/倒装/虚拟', 10, hl(k, 'check', B));
+    return frame('英语语法结构', '句子成分·判定链', s, k);
+  }
+
+  /* ===================== 规则表：专有考点优先，学科门控 ===================== */
+  var RULES = [
+    /* 数学 */
+    {s:'数学', re:/导数|切线|单调|极值|最值|驻点|洛必达|f\s*\(x\)|函数.*零点/, name:'函数与导数曲线', d:drawDeriv},
+    {s:'数学', re:/数列|等差|等比|通项|前\s*n\s*项|求和|裂项|错位相减/, name:'数列点列与求和', d:drawSeq},
+    {s:'数学', re:/正方体|长方体|外接球|内切球|二面角|线面角|异面|棱锥|棱柱|立体几何|空间向量/, name:'空间几何与外接球', d:drawSolid},
+    {s:'数学', re:/椭圆|焦半径|焦点弦|离心率|准线/, name:'椭圆焦点与弦', d:drawEllipse},
+    {s:'数学', re:/抛物线/, name:'抛物线定义', d:drawParabola},
+    {s:'数学', re:/双曲线|渐近线/, name:'双曲线与渐近线', d:drawHyperbola},
+    {s:'数学', re:/三角函数|正弦|余弦|正切|单位圆|诱导公式|和差角|二倍角|周期|相位/, name:'三角函数单位圆', d:drawTrig},
+    {s:'数学', re:/概率|分布列|期望|方差|独立|全概率|贝叶斯|二项分布|事件/, name:'概率树与分布', d:drawProb},
+    {s:'数学', re:/正态|统计|回归|相关|列联|抽样|频率分布|均值/, name:'统计与正态分布', d:drawStat},
+    {s:'数学', re:/线性规划|可行域|基本不等式|均值不等式|不等式|绝对值/, name:'可行域与不等式', d:drawIneq},
+    {s:'数学', re:/数量积|共线|平面向量|向量/, name:'平面向量', d:drawVector},
+    {s:'数学', re:/直线与圆|弦长|点到直线|圆心/, name:'直线与圆', d:drawCircle},
+    /* 物理 */
+    {s:'物理', re:/电磁感应|感应电动势|感应电流|切割磁感线|楞次|磁通量|法拉第/, name:'电磁感应·导体棒切割', d:drawInduction},
+    {s:'物理', re:/闭合电路|欧姆定律|电动势|内阻|串并联|电功率|电容器|电路/, name:'闭合电路欧姆定律', d:drawCircuit},
+    {s:'物理', re:/磁场|洛伦兹|安培力|磁感应强度|带电粒子.*磁/, name:'磁场与洛伦兹力', d:drawMagnetic},
+    {s:'物理', re:/电场|电势|等势|库仑|场强|带电粒子.*电/, name:'电场与带电粒子', d:drawElectric},
+    {s:'物理', re:/斜面|受力|摩擦|牛顿|共点力|弹力|重力|平衡条件|连接体|正交分解/, name:'受力分析与斜面', d:drawForce},
+    {s:'物理', re:/自由落体|匀变速|v-t|v—t|速度.*时间|运动学|位移|追及|相遇/, name:'运动学 v-t 图', d:drawMotion},
+    {s:'物理', re:/圆周运动|向心力|向心加速度|平抛|斜抛/, name:'圆周与抛体运动', d:drawCircular},
+    {s:'物理', re:/动能定理|机械能|守恒|功|功率|弹性势能/, name:'功能关系与能量', d:drawEnergy},
+    {s:'物理', re:/动量|碰撞|冲量/, name:'动量与碰撞', d:drawMomentum},
+    {s:'物理', re:/折射|反射|透镜|全反射|光路|干涉|衍射|光学/, name:'光学光路', d:drawOptics},
+    {s:'物理', re:/热学|理想气体|热力学|内能|状态变化/, name:'气体状态变化', d:drawThermo},
+    {s:'物理', re:/机械波|波长|频率|振幅|简谐|振动图像/, name:'机械波与振动', d:drawWave},
+    /* 化学 */
+    {s:'化学', re:/氧化还原|配平|化合价|电子转移|得失电子/, name:'氧化还原配平·电子守恒桥', d:drawRedox},
+    {s:'化学', re:/原电池|电解池|电极反应|电化学|电池/, name:'电化学装置', d:drawElectrochem},
+    {s:'化学', re:/化学平衡|平衡移动|勒夏特列|反应速率|转化率/, name:'化学平衡与速率', d:drawEquil},
+    {s:'化学', re:/离子反应|离子共存|离子方程式|电离|水解|pH|酸碱|沉淀|电解质/, name:'离子反应与共存', d:drawIon},
+    {s:'化学', re:/物质的量|摩尔|气体摩尔体积|阿伏加德罗|标况|滴定|浓度/, name:'物质的量换算链', d:drawMole},
+    {s:'化学', re:/有机|官能团|烃|取代|加成|消去|酯化|聚合/, name:'有机官能团转化', d:drawOrganic},
+    {s:'化学', re:/晶胞|晶体|配位数|元素周期|原子结构|化学键/, name:'物质结构与晶胞', d:drawCrystal},
+    /* 生物 */
+    {s:'生物', re:/孟德尔|分离定律|自由组合|遗传|基因型|表现型|杂交|自交|测交/, name:'遗传图解与棋盘格', d:drawGenetics},
+    {s:'生物', re:/伴性遗传|性染色体|红绿色盲|X\s*染色体/, name:'伴性遗传传递', d:drawSexLink},
+    {s:'生物', re:/光合作用|光反应|暗反应|叶绿体|呼吸作用|线粒体|ATP|酶/, name:'光合与呼吸物质流', d:drawPhoto},
+    {s:'生物', re:/减数分裂|有丝分裂|染色体|DNA复制|转录|翻译|中心法则/, name:'细胞分裂与中心法则', d:drawCell},
+    {s:'生物', re:/反射弧|神经调节|突触|兴奋|激素|体液调节|免疫/, name:'神经—体液调节', d:drawNeuro},
+    {s:'生物', re:/种群|生态系统|食物链|食物网|增长曲线|群落/, name:'种群与生态系统', d:drawEco},
+    /* 语文 */
+    {s:'语文', re:/文言|虚词|实词|句式|翻译|以|之|其|而|于|乃|为/, name:'文言用法对照', d:drawWenyan},
+    {s:'语文', re:/默写|名句|古诗|诗歌|意象|情感|鉴赏|成语|病句|阅读|作文/, name:'语文行文与意象脉络', d:drawLit},
+    /* 英语 */
+    {s:'英语', re:/定语从句|名词性从句|状语从句|从句|关系词|which|where|that|whose/, name:'英语从句成分树', d:drawClause},
+    {s:'英语', re:/时态|完成|进行|过去|将来|语态|非谓语|分词|不定式|动名词/, name:'英语时态轴/非谓语', d:drawTense},
+    {s:'英语', re:/词汇|搭配|介词|连词|倒装|虚拟|主谓一致|阅读|填空/, name:'英语语法结构', d:drawGrammar}
+  ];
+  /* 学科判定：优先用 subject，缺省时按题干特征推断 */
+  function subjectOf(ctx) {
+    var s = S(ctx.subject || ctx.subj || '').trim();
+    if (/^(数学|物理|化学|生物|语文|英语)/.test(s)) return s.slice(0, 2);
+    var t = S(ctx.stem || ctx.kp || ctx.question || '');
+    if (/[A-Za-z]{4,}/.test(t) && !/mol|pH|Na|Cl|HCl|KMnO|CO|H2O/.test(t)) return '英语';
+    if (/mol|KMnO|HCl|H₂|CO₂|离子|化合|氧化|反应|沉淀|电解/.test(t)) return '化学';
+    if (/细胞|基因|光合|遗传|DNA|染色体|种群/.test(t)) return '生物';
+    if (/磁感|电动势|加速度|受力|电场|洛伦兹|牛顿|欧姆|v\s*=/.test(t)) return '物理';
+    if (/f\(x\)|sin|cos|∑|数列|抛物线|椭圆|导数|求证/.test(t)) return '数学';
+    return s || '语文';
+  }
+  function match(ctx) {
+    ctx = ctx || {};
+    var subj = subjectOf(ctx);
+    var hay = S(ctx.kp || '') + ' ' + S(ctx.tag || '') + ' ' + S(ctx.stem || '') + ' ' + S(ctx.body || '') + ' ' + S(ctx.question || '');
+    var kind = stepKind(S(ctx.body || ctx.step || '') + ' ' + S(ctx.tag || ''), ctx.progress);
+    var phase = { read:'审题', model:'建模', derive:'推导', solve:'求解', check:'检验', extend:'变式' }[kind] || '讲解';
+    var focus = S(ctx.focus || ctx.body || '').replace(/\s+/g, ' ').trim().slice(0, 17);
+    function decorate(svg, name, prec) {
+      if (focus) {
+        svg = svg.replace(/<text x="348" y="17"[^>]*>[^<]*<\/text>/,
+          T(348, 17, phase + ' · ' + focus, 9.5, B, 'end'));
+      }
+      return { svg: svg, name: name, kind: kind, precision: prec };
+    }
+    for (var i = 0; i < RULES.length; i++) {
+      var r = RULES[i];
+      if (r.s !== subj) continue;
+      if (r.re.test(hay)) {
+        try { return decorate(r.d(ctx, kind), r.name, 'kp'); }
+        catch (e) { return null; }
+      }
+    }
+    /* 同学科兜底：用该科第一张最有代表性的概念图，避免跨科误配 */
+    var fallback = { '数学': drawDeriv, '物理': drawForce, '化学': drawMole,
+      '生物': drawCell, '语文': drawLit, '英语': drawGrammar };
+    if (fallback[subj]) {
+      try { return decorate(fallback[subj](ctx, kind), subj + '·概念图', 'subj'); }
+      catch (e2) { }
+    }
+    return null;
+  }
+  W.__CTB_FIG_EX__ = { match: match, stepKind: stepKind, rules: RULES.length, version: '10.336-FIGEX' };
+
+  /* 接管 __CTB_FIG__.byKp：精准图库优先，未命中回退原图库 */
+  try {
+    if (W.__CTB_FIG__ && W.__CTB_FIG__.byKp) {
+      var origByKp = W.__CTB_FIG__.byKp;
+      W.__CTB_FIG__.byKp = function (ctx) {
+        var m = match(ctx);
+        return m ? m.svg : origByKp.apply(this, arguments);
+      };
+      W.__CTB_FIG__.byKp.__figex = true;
+    }
+  } catch (e) { }
+})();
+
+</script>
