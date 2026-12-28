@@ -2903,7 +2903,7 @@ try {
   'use strict';
   var W = window;
   if (W.CTB_ANS) return;
-  try { W.__APP_BUILD__ = '10.338'; W.__CTB_BUILD__ = '10.338'; } catch (e) { }
+  try { W.__APP_BUILD__ = '10.339'; W.__CTB_BUILD__ = '10.339'; } catch (e) { }
   try { W.__CTB_MENU_VER__ = '10.335'; } catch (e) { }
 
   
@@ -73649,7 +73649,9 @@ html+='<div class="nf-sec"><div class="nf-h">① 题目回顾</div>';
     render: renderKbLib,
     invalidateCache: function(){ _flat = null; },
     openVideo: function(subj, kpName){
+      /* 10.339 全库视频统一：知识点库讲解直接走 C121 讲题页（九项视频解析·板书逐步+图文并行同步） */
       var f = {
+        id: 'kblib339-' + subj + '-' + kpName,
         subject: subj,
         kp: kpName,
         knowledge: kpName,
@@ -73660,6 +73662,7 @@ html+='<div class="nf-sec"><div class="nf-h">① 题目回顾</div>';
         options: null,
         analysis: ''
       };
+      try { if (window.C121 && window.C121.openStage) { window.C121.openStage(f); return; } } catch (e) { }
       if (window.CTV9 && window.CTV9.open) {
         window.CTV9.open(f);
       } else {
@@ -132498,8 +132501,8 @@ function c129FixDiag() {
  
 function c129Bump() {
   try {
-    W.__CTB_BUILD__ = '10.338';
-    W.__APP_BUILD__ = '10.338';
+    W.__CTB_BUILD__ = '10.339';
+    W.__APP_BUILD__ = '10.339';
     var tag = D.getElementById('ctbVerTag');
     if (tag && /10\.11\d|10\.12\d|10\.2[0-3]\d/.test(tag.textContent || '')) {
       tag.textContent = 'v10.241';
@@ -133543,7 +133546,7 @@ function c130Rebuild() {
   return true;
 }
 function c130Bump() {
-  try { W.__CTB_BUILD__ = '10.338'; } catch (e) { }   /* 10.220: 全局构建版本统一，不再被模块内部版本覆盖 */
+  try { W.__CTB_BUILD__ = '10.339'; } catch (e) { }   /* 10.220: 全局构建版本统一，不再被模块内部版本覆盖 */
   try { if (W.C128) W.C128.version = C130.ver; } catch (e) { }
   try { if (W.C127) W.C127.version = C130.ver; } catch (e) { }
   try { if (W.C121) W.C121.version = C130.ver; } catch (e) { }
@@ -158103,7 +158106,7 @@ boot();
   var W = window, D = document;
   if (W.__CTB240__) return;
   W.__CTB240__ = 1;
-  var VER = "10.338";   /* 10.265：与 BUILD 对齐（此前一直停在 10.240，导致界面看不出装的是哪个版本）；10.338 版本号统一 */
+  var VER = "10.339";   /* 10.265：与 BUILD 对齐（此前一直停在 10.240，导致界面看不出装的是哪个版本）；10.338 版本号统一 */
 
   /* ---------- 1) 版本号：属性劫持，对抗 c129Bump 定时写回 ---------- */
   ["__APP_BUILD__", "__CTB_BUILD__", "__CTB_MENU_VER__"].forEach(function (k) {
@@ -168875,8 +168878,8 @@ try {
   };
 
   try {
-    W.__APP_BUILD__ = '10.338';
-    W.__CTB_BUILD__ = '10.338';
+    W.__APP_BUILD__ = '10.339';
+    W.__CTB_BUILD__ = '10.339';
     W.__CTB_MENU_VER__ = '10.335';
   } catch (e) { }
   try { console.log('[CTB] 10.277 文字解析已独立成书面通道（与视频不重复）'); } catch (e) { }
@@ -172478,7 +172481,7 @@ return B;
 
   /* 版本号：老模块每 900ms 写回 10.276，这里持续纠正 */
   setInterval(function () {
-    try { W.__CTB_BUILD__ = '10.338'; W.__APP_BUILD__ = '10.338'; W.__CTB_MENU_VER__ = '10.335'; } catch (e) { }
+    try { W.__CTB_BUILD__ = '10.339'; W.__APP_BUILD__ = '10.339'; W.__CTB_MENU_VER__ = '10.335'; } catch (e) { }
   }, 800);
 
   /* ============ 16. 身份解析：谁被点，就讲谁 ============
@@ -172578,14 +172581,14 @@ return B;
       var _bump0 = W.c129Bump;
       W.c129Bump = function () {
         try { _bump0.apply(W, arguments); } catch (e) { }
-        try { W.__CTB_BUILD__ = '10.338'; W.__APP_BUILD__ = '10.338'; } catch (e) { }
+        try { W.__CTB_BUILD__ = '10.339'; W.__APP_BUILD__ = '10.339'; } catch (e) { }
       };
     }
   } catch (e) { }
 
   try {
-    W.__APP_BUILD__ = '10.338';
-    W.__CTB_BUILD__ = '10.338';
+    W.__APP_BUILD__ = '10.339';
+    W.__CTB_BUILD__ = '10.339';
     W.__CTB_MENU_VER__ = '10.335';
   } catch (e) { }
   try { console.log('[CTB] 10.284 V278 已就绪：全科载体 + 一口气讲完'); } catch (e) { }
@@ -174629,7 +174632,7 @@ return B;
   var _t291 = setInterval(function () {
     try {
       var t = document.getElementById('ctbVerTag');
-      if (t && !/10\.322/.test(t.textContent || '')) t.textContent = 'v10.338';
+      if (t && !/10\.322/.test(t.textContent || '')) t.textContent = 'v10.339';
     } catch (e) { }
     if (++_n291 > 60) clearInterval(_t291);
   }, 1000);
@@ -174675,7 +174678,7 @@ return B;
     bump();
     try {
       var el = document.getElementById('ctbVerTag');
-      if (el && !/10\.322/.test(el.textContent || '')) el.textContent = 'v10.338';
+      if (el && !/10\.322/.test(el.textContent || '')) el.textContent = 'v10.339';
     } catch (e) { }
     if (++n > 60) clearInterval(t);
   }, 1000);
@@ -175699,12 +175702,92 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
   try { wrap(W.aiv2, 'open', byId); } catch (e) { }
   /* 版本号统一：全部写 10.338，压过历史补丁 */
   setInterval(function () {
-    try { W.__CTB_BUILD__ = '10.338'; } catch (e) { }
-    try { W.__APP_BUILD__ = '10.338'; } catch (e) { }
+    try { W.__CTB_BUILD__ = '10.339'; } catch (e) { }
+    try { W.__APP_BUILD__ = '10.339'; } catch (e) { }
     try {
       var t = D.getElementById('ctbVerTag');
-      if (t && t.textContent !== 'v10.338') t.textContent = 'v10.338';
+      if (t && t.textContent !== 'v10.339') t.textContent = 'v10.339';
     } catch (e) { }
   }, 700);
 })(window, document);
+</script>
+
+<!-- [10.339-KBUNIFY] 资料库/题库全级视频统一入口：
+     openKbSlides / kbSeekItem 此前在全文件中从未定义（调用点全部 try/catch 吞掉，
+     点「🎬 视频讲解」只弹「视频播放器暂不可用」）。本模块补齐定义，
+     一律路由到 C121 讲题页（九项视频解析·板书逐步+图文并行同步+精准图库）；
+     真人视频（B站收录）与知识点/资料库图文浏览保持原样。 -->
+<script>
+(function (W) {
+  'use strict';
+  if (W.__CTB_10339_KBUNIFY__) return; W.__CTB_10339_KBUNIFY__ = 1;
+
+  function wrongById(id) {
+    if (id == null || id === '') return null;
+    var a = W.wrongs || [];
+    for (var i = 0; i < a.length; i++) if (String(a[i].id) === String(id)) return a[i];
+    return null;
+  }
+  function resolveQ(qOrId) {
+    if (!qOrId) return null;
+    if (typeof qOrId === 'object') return qOrId;
+    var q = null;
+    try { if (W.Bank && typeof W.Bank.byId === 'function') q = W.Bank.byId(String(qOrId)) || null; } catch (e) { }
+    if (!q) q = wrongById(String(qOrId));
+    return q;
+  }
+  /* 知识点/章节级：无题目上下文，按知识点名构造讲解对象，C121 按锚点生成九项讲解 */
+  function openByKp(subj, name, q) {
+    name = String(name || (q && (q.kp || q.knowledge || q.topic)) || '').trim();
+    if (!name) return false;
+    var w = {
+      id: 'kb339-' + (subj || '') + '-' + name,
+      subject: subj || (q && q.subject) || '',
+      kp: name, knowledge: name, topic: name,
+      question: (q && (q.stem || q.question || q.text)) || '',
+      options: (q && q.options) || null,
+      correctAnswer: (q && (q.std || q.stdAns || q.answer || q.correctAnswer)) || '',
+      myAnswer: (q && (q.my || q.myAnswer)) || '',
+      analysis: (q && (q.analysis || q.comment)) || ''
+    };
+    W.C121.openStage(w);
+    return true;
+  }
+  function unify(subj, kpName, qOrId, focusKey) {
+    try {
+      if (!(W.C121 && typeof W.C121.openStage === 'function')) return false;
+      var q = resolveQ(qOrId);
+      /* 能定位到具体题目（错题/题库题）→ 直接讲题 */
+      if (q && (q.id || q.qid || q.stem || q.question)) {
+        if (q.id || q.qid) { W.C121.openStage(q); return true; }
+        return openByKp(subj, kpName, q);
+      }
+      return openByKp(subj, kpName, q);
+    } catch (e) { return false; }
+  }
+  if (typeof W.openKbSlides !== 'function') {
+    W.openKbSlides = function (subj, kpName, qOrId, focusKey) { return unify(subj, kpName, qOrId, focusKey); };
+  } else {
+    var old = W.openKbSlides;
+    if (!old.__u339) {
+      var nf = function (s, k, q, f) { var r = unify(s, k, q, f); if (r) return true; return old(s, k, q, f); };
+      nf.__u339 = true; W.openKbSlides = nf;
+    }
+  }
+  /* 挂防包装标记：v223/C122 的历史补丁看到标记就不再二次包装（避免空知识点时被拦回旧提示） */
+  try { W.openKbSlides.__v223 = 1; W.openKbSlides.__c122wrapped = true; } catch (e) { }
+
+  /* 知识册卡片「▶ 跳到本项」：此前 kbSeekItem 同样未定义，点了没反应。
+     语义 = 定位到该错题对应讲解项 → 统一为打开该错题的 C121 讲题页 */
+  if (typeof W.kbSeekItem !== 'function') {
+    W.kbSeekItem = function (subj, kpName, wrongId, sectionKey) {
+      try {
+        if (!(W.C121 && typeof W.C121.openStage === 'function')) return false;
+        var q = wrongById(wrongId);
+        if (q) { W.C121.openStage(q); return true; }
+        return unify(subj, kpName, wrongId, sectionKey);
+      } catch (e) { return false; }
+    };
+  }
+})(window);
 </script>
