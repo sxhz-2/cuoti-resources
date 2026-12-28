@@ -2903,7 +2903,7 @@ try {
   'use strict';
   var W = window;
   if (W.CTB_ANS) return;
-  try { W.__APP_BUILD__ = '10.335'; W.__CTB_BUILD__ = '10.335'; } catch (e) { }
+  try { W.__APP_BUILD__ = '10.338'; W.__CTB_BUILD__ = '10.338'; } catch (e) { }
   try { W.__CTB_MENU_VER__ = '10.335'; } catch (e) { }
 
   
@@ -10121,7 +10121,7 @@ window.addEventListener('load', function(){
     </div>
 
      
-    <div class="menu-group" id="diagMenuGroup" style="display:none" data-lazy-entry="1">
+    <div class="menu-group open" id="diagMenuGroup" data-lazy-entry="1">
       <div class="menu-title" onclick="toggleMenu(this)" style="color:#7dd3fc;box-shadow:inset 3px 0 0 #38bdf8;">🩺 诊断中心 <span class="arrow">▶</span></div>
       <div class="sub-menu">
         <div class="nav-item" data-tab="diagCenter" onclick="CTB_DIAG.open()">
@@ -90814,6 +90814,22 @@ function emptyMsg(t) {
         toast('这题还没识别出知识点，已改用「本题讲解」模式');
         return;
       }
+      /* 10.338 统一视频入口：题级视频讲解优先走 C121 讲题页（九项视频解析·板书逐步+图文并行同步） */
+      try {
+        if (W.C121 && typeof W.C121.openStage === 'function') {
+          var wv = {
+            id: String(q.qid || q.id || ('mk-' + Date.now())),
+            subject: (it && it.subject) || q.subject || '',
+            kp: kp, knowledge: kp, topic: kp,
+            question: q.stem || q.question || q.text || '',
+            options: q.options || null,
+            correctAnswer: q.std || q.stdAns || q.answer || q.correctAnswer || '',
+            myAnswer: q.my || q.myAnswer || '',
+            analysis: q.analysis || q.comment || ''
+          };
+          if (String(wv.question || '').length >= 4) { W.C121.openStage(wv); return; }
+        }
+      } catch (e) { }
       if (typeof W.kbSeekItem === 'function') {
         try { W.kbSeekItem((it && it.subject) || '', kp, q.qid || null, null); return; } catch (e) { }
       }
@@ -132482,8 +132498,8 @@ function c129FixDiag() {
  
 function c129Bump() {
   try {
-    W.__CTB_BUILD__ = '10.335';
-    W.__APP_BUILD__ = '10.335';
+    W.__CTB_BUILD__ = '10.338';
+    W.__APP_BUILD__ = '10.338';
     var tag = D.getElementById('ctbVerTag');
     if (tag && /10\.11\d|10\.12\d|10\.2[0-3]\d/.test(tag.textContent || '')) {
       tag.textContent = 'v10.241';
@@ -133527,7 +133543,7 @@ function c130Rebuild() {
   return true;
 }
 function c130Bump() {
-  try { W.__CTB_BUILD__ = '10.335'; } catch (e) { }   /* 10.220: 全局构建版本统一，不再被模块内部版本覆盖 */
+  try { W.__CTB_BUILD__ = '10.338'; } catch (e) { }   /* 10.220: 全局构建版本统一，不再被模块内部版本覆盖 */
   try { if (W.C128) W.C128.version = C130.ver; } catch (e) { }
   try { if (W.C127) W.C127.version = C130.ver; } catch (e) { }
   try { if (W.C121) W.C121.version = C130.ver; } catch (e) { }
@@ -157623,7 +157639,8 @@ boot();
       if (!w) { w = wrongFromQ(q, it); (W.wrongs = W.wrongs || []).push(w); temp = w; }
       var opened = false, r;
       try {
-        if (typeof W.aiVideoExplain === "function") { r = W.aiVideoExplain(String(w.id)); opened = true; }
+        if (W.C121 && typeof W.C121.openStage === "function") { r = W.C121.openStage(w); opened = true; }
+        else if (typeof W.aiVideoExplain === "function") { r = W.aiVideoExplain(String(w.id)); opened = true; }
         else if (W.CTV9 && typeof W.CTV9.open === "function") { r = W.CTV9.open(String(w.id)); opened = true; }
         else if (W.Sheet && typeof W.Sheet.openQVideo === "function") { W.Sheet.openQVideo(store || "papers", idx, qno); opened = true; }
         else if (W.C120 && typeof W.C120.openStage === "function") { W.C120.openStage(w); opened = true; }
@@ -158086,7 +158103,7 @@ boot();
   var W = window, D = document;
   if (W.__CTB240__) return;
   W.__CTB240__ = 1;
-  var VER = "10.290";   /* 10.265：与 BUILD 对齐，之前一直停在 10.240，导致界面看不出装的是哪个版本 */
+  var VER = "10.338";   /* 10.265：与 BUILD 对齐（此前一直停在 10.240，导致界面看不出装的是哪个版本）；10.338 版本号统一 */
 
   /* ---------- 1) 版本号：属性劫持，对抗 c129Bump 定时写回 ---------- */
   ["__APP_BUILD__", "__CTB_BUILD__", "__CTB_MENU_VER__"].forEach(function (k) {
@@ -158346,6 +158363,8 @@ boot();
       var q = S(location.search);
       if (/[?&]uni=0(&|$)/.test(q)) return false;
       if (/[?&]uni=1(&|$)/.test(q)) return true;
+      /* 10.338 统一视频入口：统一壳不再默认接管，视频讲解统一走 C121 讲题页（板书逐步+图文并行同步+精准图库）；临时对比统一壳用 ?uni=1 */
+      return false;
       /* 10.255：统一外壳改为「默认开启」。
          10.253 原逻辑是默认关闭，必须 ?uni=1 或手动置位才进新壳；
          一旦 WebView 缓存被清（覆盖安装/清理数据），就退回老播放器——也就是图2 的样子。
@@ -168856,8 +168875,8 @@ try {
   };
 
   try {
-    W.__APP_BUILD__ = '10.335';
-    W.__CTB_BUILD__ = '10.335';
+    W.__APP_BUILD__ = '10.338';
+    W.__CTB_BUILD__ = '10.338';
     W.__CTB_MENU_VER__ = '10.335';
   } catch (e) { }
   try { console.log('[CTB] 10.277 文字解析已独立成书面通道（与视频不重复）'); } catch (e) { }
@@ -172291,7 +172310,8 @@ return B;
       analysis: ana
     };
   }
-  function vTry(w) { try { return W.CTB_V278.open(w) === true; } catch (e) { return false; } }
+  W.__CTB_V278_TAKEOVER__ = 0; /* 10.338 统一视频入口：停用 V278 画布壳抢占 */
+  function vTry(w) { try { if (W.__CTB_V278_TAKEOVER__ === 0) return false; return W.CTB_V278.open(w) === true; } catch (e) { return false; } }
   function vHook(obj, key) {
     try {
       if (!obj || typeof obj[key] !== 'function' || obj[key].__v278) return;
@@ -172458,7 +172478,7 @@ return B;
 
   /* 版本号：老模块每 900ms 写回 10.276，这里持续纠正 */
   setInterval(function () {
-    try { W.__CTB_BUILD__ = '10.335'; W.__APP_BUILD__ = '10.335'; W.__CTB_MENU_VER__ = '10.335'; } catch (e) { }
+    try { W.__CTB_BUILD__ = '10.338'; W.__APP_BUILD__ = '10.338'; W.__CTB_MENU_VER__ = '10.335'; } catch (e) { }
   }, 800);
 
   /* ============ 16. 身份解析：谁被点，就讲谁 ============
@@ -172558,14 +172578,14 @@ return B;
       var _bump0 = W.c129Bump;
       W.c129Bump = function () {
         try { _bump0.apply(W, arguments); } catch (e) { }
-        try { W.__CTB_BUILD__ = '10.335'; W.__APP_BUILD__ = '10.335'; } catch (e) { }
+        try { W.__CTB_BUILD__ = '10.338'; W.__APP_BUILD__ = '10.338'; } catch (e) { }
       };
     }
   } catch (e) { }
 
   try {
-    W.__APP_BUILD__ = '10.335';
-    W.__CTB_BUILD__ = '10.335';
+    W.__APP_BUILD__ = '10.338';
+    W.__CTB_BUILD__ = '10.338';
     W.__CTB_MENU_VER__ = '10.335';
   } catch (e) { }
   try { console.log('[CTB] 10.284 V278 已就绪：全科载体 + 一口气讲完'); } catch (e) { }
@@ -174609,7 +174629,7 @@ return B;
   var _t291 = setInterval(function () {
     try {
       var t = document.getElementById('ctbVerTag');
-      if (t && !/10\.322/.test(t.textContent || '')) t.textContent = 'v10.335';
+      if (t && !/10\.322/.test(t.textContent || '')) t.textContent = 'v10.338';
     } catch (e) { }
     if (++_n291 > 60) clearInterval(_t291);
   }, 1000);
@@ -174655,7 +174675,7 @@ return B;
     bump();
     try {
       var el = document.getElementById('ctbVerTag');
-      if (el && !/10\.322/.test(el.textContent || '')) el.textContent = 'v10.335';
+      if (el && !/10\.322/.test(el.textContent || '')) el.textContent = 'v10.338';
     } catch (e) { }
     if (++n > 60) clearInterval(t);
   }, 1000);
@@ -175632,4 +175652,59 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
   } catch (e) { }
 })();
 
+</script>
+
+
+<!-- [10.338-UNIFY] 视频讲解统一入口 + 版本号统一：
+     题级视频讲解一律走 C121 讲题页（九项视频解析·板书逐步+图文并行同步+精准图库）；
+     真人视频（B站收录）与知识点/资料库功能区保持原样。 -->
+<script>
+(function (W, D) {
+  'use strict';
+  if (W.__CTB_10338_UNIFY__) return; W.__CTB_10338_UNIFY__ = 1;
+  function findWrong(id) {
+    var a = W.wrongs || [];
+    for (var i = 0; i < a.length; i++) if (String(a[i].id) === String(id)) return a[i];
+    return null;
+  }
+  function openC121(w) {
+    try { if (W.C121 && typeof W.C121.openStage === 'function') { W.C121.openStage(w); return true; } } catch (e) { }
+    try { if (W.C120 && typeof W.C120.openStage === 'function') { W.C120.openStage(w); return true; } } catch (e) { }
+    return false;
+  }
+  function wrap(obj, key, resolve) {
+    try {
+      if (!obj || typeof obj[key] !== 'function' || obj[key].__u338) return;
+      var old = obj[key];
+      var nf = function () {
+        try {
+          var w = resolve(arguments[0]);
+          if (w && openC121(w)) return true;
+        } catch (e) { }
+        return old.apply(this, arguments);
+      };
+      nf.__u338 = true; nf.__u338old = old;
+      obj[key] = nf;
+    } catch (e) { }
+  }
+  /* 能定位到具体错题的老视频壳入口，统一转进 C121 讲题页；定位不到就原样放行 */
+  function byId(a) {
+    if (a == null || a === '') return null;
+    if (typeof a === 'object') return a;
+    return findWrong(a);
+  }
+  wrap(W, 'aiVideoExplain', byId);
+  wrap(W, 'playVideo', byId);
+  try { wrap(W.CTV9, 'open', byId); } catch (e) { }
+  try { wrap(W.aiv2, 'open', byId); } catch (e) { }
+  /* 版本号统一：全部写 10.338，压过历史补丁 */
+  setInterval(function () {
+    try { W.__CTB_BUILD__ = '10.338'; } catch (e) { }
+    try { W.__APP_BUILD__ = '10.338'; } catch (e) { }
+    try {
+      var t = D.getElementById('ctbVerTag');
+      if (t && t.textContent !== 'v10.338') t.textContent = 'v10.338';
+    } catch (e) { }
+  }, 700);
+})(window, document);
 </script>
