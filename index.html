@@ -14417,6 +14417,19 @@ var needFig = !!(it && !(it.img) && _pFig && _pFig.action !== 'none' && _pFig.ac
         tip = window.CTB_AIDIAG ? window.CTB_AIDIAG.strip(m) : m;
       } else if (/401|密钥无效|unauthorized|invalid/i.test(m)) {
         tip = '【Key 无效 / 未生效】请检查：\n1) 整串复制，前后无空格、无换行\n2) 到该厂控制台看 Key 是否启用、余额/赠金是否充足\n3) 新 Key 可能需等几分钟生效，可刷新页面再点一次测试';
+      } else if (/\b402\b|余额不足|insufficient|账户余额|billing|payment\s*required/i.test(m)) {
+        tip = '【账户余额不足（402）】不是 Key 填错，也不是错题本故障 —— 「' + who + '」账户里没钱/欠费（或免费额度用尽），厂商直接拒单。\n'
+            + '处理（任选一条）：\n'
+            + '① 到该厂控制台充值/领额度后再点「测试连接」（硅基流动：cloud.siliconflow.cn → 账户余额）；\n'
+            + '② 不想充值 → 点下方「一键改用内置 Key（Agnes · 免填）」或「换 小红书 Dots」，立刻恢复免费可用；\n'
+            + '③ 批改/解题时遇到该错误会自动跳过这家，改走下一家可用模型，不影响继续批改。';
+        try { _alt = await probeAlt(c.provider); } catch (e7) { }
+        if (_alt) {
+          tip += '\n\n✅ 刚实测「' + _alt.label + '」此刻可用（' + String(_alt.model || '') + '），可直接切换。';
+          _altBtn = '<div style="margin-top:9px;display:flex;gap:8px;flex-wrap:wrap;"><button class="kb-btn primary" onclick="AI_RECOG.switchTo(\''
+            + esc(_alt.code) + '\')">🔁 一键换到 ' + esc(_alt.label) + ' 并重测</button>'
+            + '<button class="kb-btn" onclick="CTB_AIHEAL.fix(\'dots\')">换 小红书 Dots</button></div>';
+        }
       } else if (/1015/.test(m)) {
         tip = '【Cloudflare 限速 1015】这是上游按速率挡掉了请求，不是 Key 或中转口令错误。\n'
             + '10.326 已把 Agnes 移出中转劫持、改为直连（实测 apihub.agnes-ai.cn 放行跨域），'
@@ -176488,3 +176501,293 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
   }, true);
 })();
 </script>
+
+<!-- [10.339-ONETAKE] 全屏一镜到底 + 学科配图门控 + 语音即时不早停 -->
+<style id="ctbOnetakeCss">
+#c120Stage.ctb-onetake{
+  position:fixed!important;inset:0!important;left:0!important;top:0!important;
+  width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;
+  margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+  z-index:2147483647!important;display:flex!important;flex-direction:column!important;
+  box-shadow:none!important;overflow:hidden!important;
+}
+#c120Stage.ctb-onetake .c121-shell{
+  width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;
+  border:0!important;border-radius:0!important;margin:0!important;padding:0!important;
+  display:flex!important;flex-direction:column!important;background:#071620!important;
+}
+#c120Stage.ctb-onetake .c121-hd{
+  flex:0 0 auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;
+  padding:4px 8px!important;background:#a24b06!important;
+}
+#c120Stage.ctb-onetake .c123-hdrow1 .ctb-exit-hit,
+#c120Stage.ctb-onetake .c123-hdrow1 span:not(.t),
+#c120Stage.ctb-onetake .c123-hdrow1 button:not([data-ot="toggle"]){display:none!important;}
+#c120Stage.ctb-onetake [data-ot="toggle"]{margin-left:auto!important;display:inline-block!important;z-index:3!important;}
+#c120Stage.ctb-onetake .ctb-enh .ctb-bar,
+#c120Stage.ctb-onetake .c121-hd button:not([data-ot="toggle"]),
+#c120Stage.ctb-onetake .c121-hd .c121-rottip,
+#c120Stage.ctb-onetake .c123-hdrow2,
+#c120Stage.ctb-onetake .c123-hdrow3,
+#c120Stage.ctb-onetake .c121-chips,
+#c120Stage.ctb-onetake .c121-stepbar,
+#c120Stage.ctb-onetake .c121-answerbar,
+#c120Stage.ctb-onetake #c124QA{display:none!important;}
+#c120Stage.ctb-onetake #ctbSyncFig .sf-fig svg{width:100%!important;height:auto!important;max-height:none!important;}
+#c120Stage.ctb-onetake #ctbSyncFig .sf-sub{font-size:12.5px!important;line-height:1.5!important;}
+#c120Stage.ctb-onetake .c121-sticky{flex:0 0 auto!important;padding:3px 8px!important;font-size:11px!important;}
+#c120Stage.ctb-onetake .c121-main{flex:1 1 auto!important;min-height:0!important;padding:4px!important;gap:4px!important;}
+#c120Stage.ctb-onetake .c128-board,#c120Stage.ctb-onetake #c128Board{
+  flex:1 1 auto!important;min-height:0!important;overflow:auto!important;
+}
+#c120Stage.ctb-onetake #ctbSyncFig{
+  flex:0 0 38%!important;min-width:0!important;max-width:44%!important;height:100%!important;
+}
+#c120Stage.ctb-onetake .c121-bottom{flex:0 0 auto!important;padding:4px 8px 6px!important;}
+#c120Stage.ctb-onetake .c121-ctrl{display:flex!important;flex-wrap:nowrap!important;gap:5px!important;overflow-x:auto!important;}
+#c120Stage.ctb-onetake .c121-ctrl button:not([data-ot]):not(.pri){display:none!important;}
+#c120Stage.ctb-onetake .c121-ctrl button[data-ot],
+#c120Stage.ctb-onetake .c121-ctrl button.pri{
+  display:inline-block!important;flex:1 1 auto!important;white-space:nowrap!important;
+  font-size:13px!important;padding:7px 10px!important;
+}
+#c120Stage.ctb-onetake .ctb-ot-btn{
+  border:1px solid #ffd479;background:#17334a;color:#ffd479;border-radius:6px;
+  padding:4px 9px;font-size:11.5px;cursor:pointer;white-space:nowrap;
+}
+#c120Stage.ctb-onetake .ctb-ot-btn:hover{background:#ffd479;color:#12283c;}
+#c120Stage.ctb-onetake .ctb-ot-done{
+  display:block!important;text-align:center;color:#ffd479;font-weight:800;font-size:13px;padding:4px;
+}
+@media (max-width:640px){
+  #c120Stage.ctb-onetake .c121-main{flex-direction:column!important;}
+  #c120Stage.ctb-onetake #ctbSyncFig{flex:0 0 34%!important;max-width:none!important;width:100%!important;height:34%!important;}
+}
+</style>
+<script>
+(function (W, D) {
+  'use strict';
+  if (W.__CTB_ONETAKE__) return;
+  W.__CTB_ONETAKE__ = 1;
+
+  /* ========== 1. 学科门控 + 精准配图（根治「数学/生物题配化学图」） ========== */
+  var FIG = W.__CTB_FIG_EX__;
+  if (FIG && typeof FIG.match === 'function') {
+    var origMatch = FIG.match;
+    var SUBJ = ['数学','物理','化学','生物','语文','英语'];
+    function inferSubject(ctx) {
+      var s = String(ctx.subject || ctx.subj || '').trim();
+      var m = /(数学|物理|化学|生物|语文|英语)/.exec(s);
+      if (m) return m[1];
+      var t = String(ctx.stem || ctx.kp || ctx.question || ctx.body || '');
+      if (/核酸|混采|合\s*1|分组检测|检测策略|随机分组/.test(t)) {
+        return /概率|期望|分布|人数|次数|最省|平均/.test(t) ? '数学' : '生物';
+      }
+      if (/概率|期望|方差|分布列|数列|抛物线|椭圆|导数|求证|f\s*\(x\)/.test(t)) return '数学';
+      if (/细胞|基因|光合|呼吸|遗传|DNA|染色体|种群|酶/.test(t)) return '生物';
+      if (/mol|KMnO|HCl|H₂|CO₂|离子|化合|氧化|沉淀|电解|滴定/.test(t)) return '化学';
+      if (/磁感|电动势|加速度|受力|电场|洛伦兹|牛顿|欧姆/.test(t)) return '物理';
+      if (/定语从句|时态|非谓语|从句|词汇|单词/.test(t)) return '英语';
+      if (/古诗|诗歌|文言|成语|作文|默写/.test(t)) return '语文';
+      return '';
+    }
+    function T(x,y,s,sz,col,anc) {
+      return '<text x="' + x + '" y="' + y + '" fill="' + (col || '#ffd479') +
+        '" font-size="' + (sz || 11) + '" text-anchor="' + (anc || 'start') +
+        '" font-family="KaiTi,STKaiti,serif">' + String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;') + '</text>';
+    }
+    function groupTestSvg(ctx, kind) {
+      var focus = String(ctx.focus || ctx.body || ctx.stem || '').replace(/\s+/g,' ').slice(0,17);
+      var s = '<svg viewBox="0 0 460 210" xmlns="http://www.w3.org/2000/svg">'
+        + '<rect x="0" y="0" width="460" height="210" fill="#0b1f2d"/>'
+        + T(10,17,'分组检测 · 决策树与期望',12,'#ffd479')
+        + T(450,17,'审题 · ' + focus,9.5,'#9fd6ff','end')
+        + '<rect class="hb-draw" x="150" y="28" width="160" height="26" rx="5" fill="#17334a" stroke="#ffd479"/>'
+        + T(230,46,'k 人样本混采（1 次）',11,'#fff','middle')
+        + '<path class="hb-draw" d="M230 54 L230 70 L110 70 L110 84 M230 70 L350 70 L350 84" fill="none" stroke="#6fd3a8" stroke-width="1.6"/>'
+        + T(95,80,'阴性',10,'#6fd3a8','end') + T(365,80,'阳性',10,'#ff9b7a','start')
+        + '<rect class="hb-draw" x="30" y="86" width="160" height="40" rx="5" fill="#123028" stroke="#6fd3a8"/>'
+        + T(110,104,'k 人均阴性',10.5,'#6fd3a8','middle') + T(110,120,'共 1 次检测',10,'#cfe6f6','middle')
+        + '<rect class="hb-draw" x="270" y="86" width="160" height="40" rx="5" fill="#3a221a" stroke="#ff9b7a"/>'
+        + T(350,104,'逐人复检 k 次',10.5,'#ff9b7a','middle') + T(350,120,'共 k+1 次检测',10,'#cfe6f6','middle')
+        + '<rect class="hb-draw" x="30" y="140" width="400" height="30" rx="5" fill="#132a3d" stroke="#5b8ab0"/>'
+        + T(230,159,'设阳性率 p：E(检测次数) ≈ 1/k + 1 − (1−p)^k',10.5,'#ffd479','middle')
+        + '<rect x="10" y="184" width="440" height="20" rx="4" fill="rgba(255,212,121,.10)" stroke="rgba(255,212,121,.38)"/>'
+        + T(230,198,'本步聚焦 · 审题：' + focus,9.5,'#ffd479','middle')
+        + '</svg>';
+      return { svg: s, name: '分组检测·决策树与期望', kind: kind || 'read', precision: 'kp' };
+    }
+    FIG.match = function (ctx) {
+      ctx = ctx || {};
+      var hay = String(ctx.kp || '') + ' ' + String(ctx.stem || ctx.question || '') + ' ' + String(ctx.tag || '');
+      if (/核酸|混采|合\s*1|分组检测|检测策略|随机分组/.test(hay)) {
+        return groupTestSvg(ctx);
+      }
+      var sj = inferSubject(ctx);
+      if (sj) ctx.subject = sj;
+      var r = origMatch(ctx);
+      if (!r) return null;
+      var name = String(r.name || '');
+      /* 学科明确时，拒绝名称中出现其他学科字样的跨科图；未知学科时拒绝兜底概念图 */
+      if (sj) {
+        for (var i = 0; i < SUBJ.length; i++) {
+          if (SUBJ[i] !== sj && name.indexOf(SUBJ[i]) >= 0) return null;
+        }
+      } else if (r.precision === 'subj') {
+        return null;
+      }
+      return r;
+    };
+    FIG.version = '10.339-ONETAKE';
+  }
+
+  /* ========== 2. 语音即时发声 + 防假 onend/onerror 提前跳段 ========== */
+  var ss = W.speechSynthesis;
+  if (ss && typeof ss.speak === 'function') {
+    var origSpeak = ss.speak.bind(ss), origCancel = ss.cancel.bind(ss);
+    var lastCancel = 0, lastSpeak = 0;
+    ss.cancel = function () {
+      var now = Date.now();
+      if (now - lastCancel < 180) return;
+      lastCancel = now;
+      return origCancel();
+    };
+    ss.speak = function (u) {
+      var now = Date.now();
+      if (now - lastSpeak < 180) return;
+      lastSpeak = now;
+      var started = false, done = false;
+      var oStart = u.onstart, oEnd = u.onend, oErr = u.onerror;
+      u.onstart = function (e) { started = true; if (oStart) try { oStart.call(u, e); } catch (x) { } };
+      function estWait() {
+        return Math.max(1800, Math.min(16000, String(u.text || '').length / 3.9 * 1000));
+      }
+      function finish(e) {
+        if (done) return;
+        done = true;
+        if (oEnd) try { oEnd.call(u, e); } catch (x) { }
+      }
+      u.onend = function (e) {
+        if (done) return;
+        /* 未真正发声或发声不足 1.5s 就结束，视为假 onend：按估算朗读时长补齐，既不瞬跳也不卡死 */
+        if (!started || Date.now() - now < 1500) { setTimeout(function () { finish(e); }, estWait()); return; }
+        finish(e);
+      };
+      u.onerror = function (e) {
+        /* TTS 不可用时按本段正常朗读节奏推进，保证一镜到底不提前结束 */
+        setTimeout(function () { finish(e); }, estWait());
+      };
+      try { if (ss.paused) ss.resume(); } catch (x) { }
+      return origSpeak(u);
+    };
+    function warm(fn) {
+      return function () {
+        try { ss.resume(); } catch (x) { }
+        return fn.apply(this, arguments);
+      };
+    }
+    if (W.C121 && typeof W.C121.play === 'function') W.C121.play = warm(W.C121.play);
+    if (W.C121 && typeof W.C121.toggle === 'function') W.C121.toggle = warm(W.C121.toggle);
+  }
+
+  /* ========== 3. 全屏一镜到底播放 ========== */
+  var OT = { on: false, entered: 0, timer: null, wantAuto: 1, userExited: false, lastStem: '' };
+  function btn(text, attr, fn) {
+    var b = D.createElement('button');
+    b.type = 'button'; b.className = 'ctb-ot-btn'; b.setAttribute('data-ot', attr);
+    b.textContent = text; b.onclick = fn;
+    return b;
+  }
+  function ensureButtons() {
+    var st = D.getElementById('c120Stage'); if (!st) return;
+    var row = st.querySelector('.c123-hdrow1') || st.querySelector('.c121-hd');
+    if (row) {
+      var b = row.querySelector('[data-ot="toggle"]');
+      if (!b) { b = btn('⛶ 一镜到底', 'toggle', function () { OT.toggle(); }); row.appendChild(b); }
+      b.textContent = OT.on ? '✕ 退出全屏' : '⛶ 一镜到底';
+    }
+  }
+  function enter(autoPlay) {
+    var st = D.getElementById('c120Stage'); if (!st) return;
+    ensureButtons();
+    st.classList.add('ctb-onetake');
+    OT.on = true; OT.entered = Date.now();
+    try {
+      if (st.requestFullscreen) { var q = st.requestFullscreen(); if (q && q.catch) q.catch(function () { }); }
+      else if (st.webkitRequestFullscreen) st.webkitRequestFullscreen();
+    } catch (e) { }
+    if (autoPlay) {
+      try { if (W.C121 && W.C121.play) W.C121.play(); } catch (e) { }
+    }
+    if (OT.timer) clearInterval(OT.timer);
+    OT.timer = setInterval(function () {
+      var s = D.getElementById('c120Stage');
+      if (!s || !s.classList.contains('on')) return;
+      ensureButtons();
+      var stem = String((D.getElementById('c121StickyQ') || {}).textContent || '').slice(0, 32);
+      if (stem && stem !== OT.lastStem) {
+        var first = !OT.lastStem; OT.lastStem = stem;
+        if (!first && OT.on && OT.wantAuto && !OT.userExited) {
+          setTimeout(function () { try { if (W.C121 && W.C121.play) W.C121.play(); } catch (e) { } }, 150);
+        }
+      }
+      var info = null;
+      try { info = W.C121 && W.C121.stageInfo && W.C121.stageInfo(); } catch (e) { }
+      if (info && info.t >= info.total - 0.15 && !info.playing && !s.querySelector('.ctb-ot-done')) {
+        var d = D.createElement('div'); d.className = 'ctb-ot-done';
+        d.textContent = '✅ 讲解已完整播完 · 点「▶ 播放」可重播';
+        var b = s.querySelector('.c121-bottom'); if (b) b.appendChild(d);
+      }
+    }, 400);
+  }
+  OT.toggle = function () {
+    if (OT.on) { OT.exit(); return; }
+    enter(true);
+  };
+  OT.exit = function () {
+    OT.on = false;
+    OT.userExited = true;
+    var st = D.getElementById('c120Stage');
+    if (st) {
+      st.classList.remove('ctb-onetake');
+      var d = st.querySelector('.ctb-ot-done'); if (d) d.remove();
+    }
+    try { if (D.exitFullscreen) D.exitFullscreen(); } catch (e) { }
+  };
+  W.CTB_ONETAKE = OT;
+  if (W.C121) W.C121.fs = function () { OT.toggle(); };
+
+  /* 点「🎬 视频讲解」打开即全屏一镜到底自动播放：
+     不依赖入口函数包装（历史模块会周期性重包装入口），直接监听舞台出现 */
+  function wrapOpen(obj, key) {
+    try {
+      if (!obj || typeof obj[key] !== 'function' || obj[key].__ot) return;
+      var old = obj[key];
+      var nf = function () {
+        OT.wantAuto = 1; OT.userExited = false;
+        return old.apply(this, arguments);
+      };
+      nf.__ot = 1; nf.__otOld = old;
+      obj[key] = nf;
+    } catch (e) { }
+  }
+  function assertOpen() {
+    if (W.C121) wrapOpen(W.C121, 'openStage');
+    if (W.CTV9) wrapOpen(W.CTV9, 'open');
+  }
+  assertOpen();
+  setInterval(assertOpen, 500);
+  var stageMo = new MutationObserver(function () {
+    var st = D.getElementById('c120Stage');
+    if (!st || !st.classList.contains('on')) { OT.on = false; return; }
+    if (OT.wantAuto && !OT.userExited && !OT.on) {
+      setTimeout(function () {
+        var s2 = D.getElementById('c120Stage');
+        if (s2 && s2.classList.contains('on') && !OT.on && !OT.userExited) enter(true);
+      }, 80);
+    }
+  });
+  stageMo.observe(D.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+})(window, document);
+</script>
+
