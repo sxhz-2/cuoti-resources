@@ -2903,7 +2903,7 @@ try {
   'use strict';
   var W = window;
   if (W.CTB_ANS) return;
-  try { W.__APP_BUILD__ = '10.348'; W.__CTB_BUILD__ = '10.348'; } catch (e) { }
+  try { W.__APP_BUILD__ = '10.345'; W.__CTB_BUILD__ = '10.345'; } catch (e) { }
   try { W.__CTB_MENU_VER__ = '10.335'; } catch (e) { }
 
   
@@ -132531,8 +132531,8 @@ function c129FixDiag() {
  
 function c129Bump() {
   try {
-    W.__CTB_BUILD__ = '10.348';
-    W.__APP_BUILD__ = '10.348';
+    W.__CTB_BUILD__ = '10.345';
+    W.__APP_BUILD__ = '10.345';
     var tag = D.getElementById('ctbVerTag');
     if (tag && /10\.11\d|10\.12\d|10\.2[0-3]\d/.test(tag.textContent || '')) {
       tag.textContent = 'v10.241';
@@ -133576,7 +133576,7 @@ function c130Rebuild() {
   return true;
 }
 function c130Bump() {
-  try { W.__CTB_BUILD__ = '10.348'; } catch (e) { }   /* 10.220: 全局构建版本统一，不再被模块内部版本覆盖 */
+  try { W.__CTB_BUILD__ = '10.345'; } catch (e) { }   /* 10.220: 全局构建版本统一，不再被模块内部版本覆盖 */
   try { if (W.C128) W.C128.version = C130.ver; } catch (e) { }
   try { if (W.C127) W.C127.version = C130.ver; } catch (e) { }
   try { if (W.C121) W.C121.version = C130.ver; } catch (e) { }
@@ -158137,7 +158137,7 @@ boot();
   var W = window, D = document;
   if (W.__CTB240__) return;
   W.__CTB240__ = 1;
-  var VER = "10.348";   /* 10.265：与 BUILD 对齐（此前一直停在 10.240，导致界面看不出装的是哪个版本）；10.338 版本号统一 */
+  var VER = "10.345";   /* 10.265：与 BUILD 对齐（此前一直停在 10.240，导致界面看不出装的是哪个版本）；10.338 版本号统一 */
 
   /* ---------- 1) 版本号：属性劫持，对抗 c129Bump 定时写回 ---------- */
   ["__APP_BUILD__", "__CTB_BUILD__", "__CTB_MENU_VER__"].forEach(function (k) {
@@ -168909,8 +168909,8 @@ try {
   };
 
   try {
-    W.__APP_BUILD__ = '10.348';
-    W.__CTB_BUILD__ = '10.348';
+    W.__APP_BUILD__ = '10.345';
+    W.__CTB_BUILD__ = '10.345';
     W.__CTB_MENU_VER__ = '10.335';
   } catch (e) { }
   try { console.log('[CTB] 10.277 文字解析已独立成书面通道（与视频不重复）'); } catch (e) { }
@@ -172512,7 +172512,7 @@ return B;
 
   /* 版本号：老模块每 900ms 写回 10.276，这里持续纠正 */
   setInterval(function () {
-    try { W.__CTB_BUILD__ = '10.348'; W.__APP_BUILD__ = '10.348'; W.__CTB_MENU_VER__ = '10.335'; } catch (e) { }
+    try { W.__CTB_BUILD__ = '10.345'; W.__APP_BUILD__ = '10.345'; W.__CTB_MENU_VER__ = '10.335'; } catch (e) { }
   }, 800);
 
   /* ============ 16. 身份解析：谁被点，就讲谁 ============
@@ -172612,14 +172612,14 @@ return B;
       var _bump0 = W.c129Bump;
       W.c129Bump = function () {
         try { _bump0.apply(W, arguments); } catch (e) { }
-        try { W.__CTB_BUILD__ = '10.348'; W.__APP_BUILD__ = '10.348'; } catch (e) { }
+        try { W.__CTB_BUILD__ = '10.345'; W.__APP_BUILD__ = '10.345'; } catch (e) { }
       };
     }
   } catch (e) { }
 
   try {
-    W.__APP_BUILD__ = '10.348';
-    W.__CTB_BUILD__ = '10.348';
+    W.__APP_BUILD__ = '10.345';
+    W.__CTB_BUILD__ = '10.345';
     W.__CTB_MENU_VER__ = '10.335';
   } catch (e) { }
   try { console.log('[CTB] 10.284 V278 已就绪：全科载体 + 一口气讲完'); } catch (e) { }
@@ -174663,7 +174663,7 @@ return B;
   var _t291 = setInterval(function () {
     try {
       var t = document.getElementById('ctbVerTag');
-      if (t && !/10\.322/.test(t.textContent || '')) t.textContent = 'v10.348';
+      if (t && !/10\.322/.test(t.textContent || '')) t.textContent = 'v10.345';
     } catch (e) { }
     if (++_n291 > 60) clearInterval(_t291);
   }, 1000);
@@ -174709,7 +174709,7 @@ return B;
     bump();
     try {
       var el = document.getElementById('ctbVerTag');
-      if (el && !/10\.322/.test(el.textContent || '')) el.textContent = 'v10.348';
+      if (el && !/10\.322/.test(el.textContent || '')) el.textContent = 'v10.345';
     } catch (e) { }
     if (++n > 60) clearInterval(t);
   }, 1000);
@@ -175788,11 +175788,11 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
   try { wrap(W.aiv2, 'open', byId); } catch (e) { }
   /* 版本号统一：全部写 10.338，压过历史补丁 */
   setInterval(function () {
-    try { W.__CTB_BUILD__ = '10.348'; } catch (e) { }
-    try { W.__APP_BUILD__ = '10.348'; } catch (e) { }
+    try { W.__CTB_BUILD__ = '10.345'; } catch (e) { }
+    try { W.__APP_BUILD__ = '10.345'; } catch (e) { }
     try {
       var t = D.getElementById('ctbVerTag');
-      if (t && t.textContent !== 'v10.348') t.textContent = 'v10.348';
+      if (t && t.textContent !== 'v10.345') t.textContent = 'v10.345';
     } catch (e) { }
   }, 700);
 })(window, document);
@@ -176431,8 +176431,8 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     }
     try {
       var vt = D.getElementById('ctbVerTag');
-      if (vt && vt.textContent !== 'v10.348') vt.textContent = 'v10.348';
-      W.__CTB_BUILD__ = '10.348';
+      if (vt && vt.textContent !== 'v10.345') vt.textContent = 'v10.345';
+      W.__CTB_BUILD__ = '10.345';
     } catch (e) { }
   };
   reassertAll();
@@ -176793,7 +176793,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
 })(window, document);
 </script>
 
-<!-- [10.348-CLEAN] 讲题页护眼重设计 + 串科根治：
+<!-- [10.345-CLEAN] 讲题页护眼重设计 + 串科根治：
      ① 串科根治：语文兜底规则 /虚词|之|其|而|以/ 的单字分支在任何中文题面都会误命中，
         导致数学题板书讲出「文言虚词」。本模块拦截该规则（无文言/虚词上下文一律不命中），
         并在讲题对象缺学科时按题面关键词补齐学科，杜绝外学科术语被兜底强塞；
@@ -176952,7 +176952,6 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     '#ctmClose{right:16px;}',
     '#ctmFullBtn{right:122px;}',
     '#ctmImgBtn{right:214px;display:none;}',
-    '#ctmRawBtn{right:306px;}',
     '.ctm-ttl{position:absolute;left:52px;top:44px;margin:0;font-family:"SimHei","Heiti SC","Microsoft YaHei",sans-serif;',
     '  font-weight:900;font-size:38px;line-height:1.28;color:#111;letter-spacing:1px;max-width:1150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
     '.ctm-ttl span{background:linear-gradient(180deg,transparent 10%,#ffe94a 10%,#ffe94a 86%,transparent 86%);padding:0 12px;}',
@@ -176970,6 +176969,19 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     '  transition:opacity .4s ease,transform .4s ease,color .3s;margin-bottom:6px;padding:2px 8px;border-radius:6px;}',
     '.ctm-line.done{opacity:.92;transform:none;color:#333a45;}',
     '.ctm-line.cur{opacity:1;transform:none;color:#0f1a14;background:linear-gradient(#fff7b8,#fff7b8) no-repeat 0 0/100% 100%;}',
+    '.ctm-secblk{display:none;}',
+    '.ctm-secblk.on{display:block;}',
+    '.ctm-secttl{display:flex;align-items:center;gap:10px;margin:0 2px 10px;font-family:"SimHei","Heiti SC","Microsoft YaHei",sans-serif;}',
+    '.ctm-secttl .ic{font-size:23px;line-height:1;}',
+    '.ctm-secttl b{font-size:24px;font-weight:900;color:#1565c0;letter-spacing:1px;}',
+    '.ctm-secttl .idx{font-size:13px;font-weight:700;color:#64748b;background:#eef2f7;border-radius:10px;padding:2px 9px;}',
+    '.ctm-secttl .bar{flex:1;height:2px;background:linear-gradient(90deg,#cbd5e1,rgba(203,213,225,0));}',
+    '.ctm-line.note{font-family:"PingFang SC","Microsoft YaHei",sans-serif;font-weight:800;color:#14532d;background:#e9f7ee;border-left:5px solid #2e7d32;border-radius:6px;padding:2px 12px;font-size:24px;}',
+    '.ctm-line.note .ctm-no{color:#2e7d32;font-size:20px;}',
+    '#ctmFsBody .ctm-fsline.note{color:#14532d;background:#e2f5e8;border-left:.12em solid #2e7d32;padding:.02em .3em;border-radius:.1em;}',
+    '.ctm-fsttl{display:flex;align-items:center;gap:.34em;margin:0 0 .26em .08em;font-family:"SimHei","Heiti SC","Microsoft YaHei",sans-serif;}',
+    '.ctm-fsttl b{font-size:.6em;font-weight:900;color:#1565c0;letter-spacing:.04em;}',
+    '.ctm-fsttl .idx{font-size:.34em;font-weight:700;color:#64748b;background:#eef2f7;border-radius:.6em;padding:.1em .5em;}',
     '.ctm-no{flex-shrink:0;color:#c62828;font-family:"PingFang SC",sans-serif;font-size:24px;padding-top:3px;}',
     '.ctm-ans{position:absolute;left:56px;right:56px;top:340px;bottom:106px;display:none;z-index:4;}',
     '.ctm-ans.on{display:block;}',
@@ -177026,7 +177038,6 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     '.ctm-fs #ctmClose{right:20px;}',
     '.ctm-fs #ctmFullBtn{right:146px;}',
     '.ctm-fs #ctmImgBtn{right:262px;}',
-    '.ctm-fs #ctmRawBtn{right:366px;}',
     '.ctm-fs .ctm-ttl{display:none;}',
     '.ctm-fs .ctm-stem{left:4vw;right:4vw;top:72px;max-height:26vh;line-height:1.7;font-size:clamp(17px,2.5vh,30px)!important;}',
     '.ctm-fs .ctm-board{left:4vw;right:4vw;top:calc(76px + 27vh);bottom:96px;}',
@@ -177063,7 +177074,6 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     '  .ctm-fs #ctmClose{right:8px;}',
     '  .ctm-fs #ctmFullBtn{right:94px;}',
     '  .ctm-fs #ctmImgBtn{right:152px;}',
-    '  .ctm-fs #ctmRawBtn{right:210px;}',
     '  #ctmFsPage{padding:50px 4vw 156px;}',
     '  .ctm-fs .ctm-ctrl{height:auto;min-height:54px;flex-wrap:wrap;padding:6px 8px;gap:6px;}',
     '  .ctm-fs .ctm-btn{height:34px;font-size:12.5px;padding:0 8px;}',
@@ -177086,7 +177096,6 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     '  .ctm-fs #ctmClose{right:8px;}',
     '  .ctm-fs #ctmFullBtn{right:94px;}',
     '  .ctm-fs #ctmImgBtn{right:152px;}',
-    '  .ctm-fs #ctmRawBtn{right:210px;}',
     '  #ctmFsPage{padding:50px 4vw 156px;}',
     '  .ctm-fs .ctm-ctrl{height:auto;min-height:54px;flex-wrap:wrap;padding:6px 8px;gap:6px;}',
     '  .ctm-fs .ctm-btn{height:34px;font-size:12.5px;padding:0 8px;}',
@@ -177126,7 +177135,6 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     '<div id="ctmView">' +
     '  <div class="ctm-badge">🎬 AI 微课 · 原题逐句标注 + 逐步板书</div>' +
     '  <div class="ctm-kp" id="ctmKp"></div>' +
-    '  <button type="button" class="ctm-xbtn" id="ctmRawBtn" title="打开原版视频解析（九项板书 / 动效）">📺 原版</button>' +
     '  <button type="button" class="ctm-xbtn" id="ctmImgBtn">🖼 原图</button>' +
     '  <button type="button" class="ctm-xbtn" id="ctmFullBtn" title="全屏讲解：讲解文字铺满整个屏幕">⛶ 全屏</button>' +
     '  <button type="button" class="ctm-xbtn" id="ctmClose" title="关闭微课，回到错题">✕ 关闭微课</button>' +
@@ -177158,7 +177166,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
       elBoard = $('ctmBoard'), elAns = $('ctmAns'), elReview = $('ctmReview'), elSub = $('ctmSub'), elSubText = $('ctmSubText'),
       elSeek = $('ctmSeek'), elTime = $('ctmTime'), btnPlay = $('ctmPlay'), btnPrev = $('ctmPrev'),
       btnNext = $('ctmNext'), btnRate = $('ctmRate'), btnSound = $('ctmSound'), btnImg = $('ctmImgBtn'),
-      elRaw = $('ctmRawBtn'), btnFull = $('ctmFullBtn'),
+      btnFull = $('ctmFullBtn'),
       elImgMask = $('ctmImgMask'), elImgBig = $('ctmImgBig'), btnAI = $('ctmAI'),
       elFsPage = $('ctmFsPage'), elFsWrap = $('ctmFsWrap'), elFsBody = $('ctmFsBody'),
       elPic = $('ctmPic'), elPicWrap = $('ctmPicWrap'), elPicImg = $('ctmPicImg'), elPicSvg = $('ctmPicSvg'), btnPen = $('ctmPen');
@@ -177242,9 +177250,9 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     return {
       subj: g(['subject', 'subj']),
       kp: g(['knowledge', 'topic', 'kp', 'knowledgePoint', 'point']),
-      q: g(['question', 'stem', 'q']),
+      q: g(['question', 'stem', 'q', 'text', 'title']),
       my: g(['myAnswer', 'my', 'myAns', 'userAnswer']),
-      ans: g(['correctAnswer', 'ans', 'a', 'answer', 'rightAnswer']),
+      ans: g(['correctAnswer', 'ans', 'a', 'answer', 'rightAnswer', 'stdAns', 'std']),
       ana: g(['analysis', 'comment', 'explain', 'solution', 'jiexi', 'parse']),
       opts: Array.isArray(w.options) ? w.options : (Array.isArray(w.opts) ? w.opts : null),
       img: img,
@@ -177257,32 +177265,279 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
   function sayOf(st) { return (st && (st.spoken || st.text)) || ''; }
   function calcDur(t) { return Math.max(3.2, Math.min(12, String(t || '').length * 0.21 + 1.2)); }
   function clipT(s, n) { s = cleanT(s); return s.length > n ? s.slice(0, n) + '…' : s; }
+  function cutNote(s, n) { s = cleanT(s); return s.length > n ? s.slice(0, n) : s; }
   function toastLocal(m) { try { if (typeof W.showToast === 'function') W.showToast(m, ''); } catch (e) { } }
 
   /* ---------- 5) 生成微课分镜 ---------- */
   var S = { w: null, f: null, steps: [], i: 0, el: 0, t0: 0, playing: false, finished: false,
-            rate: 1, sound: true, dragUntil: 0, lastSpoken: -1, segs: [], lines: [],
-            localSteps: null, aiSteps: null, aiReview: null, aiOn: false, aiBusy: false, aiGen: 0,
+            rate: 1, sound: true, dragUntil: 0, lastSpoken: -1, segs: [], lines: [], secEls: [],
+            localSteps: null, localSecs: null, localReview: null, aiSteps: null, aiSecs: null, aiReview: null, aiOn: false, aiBusy: false, aiGen: 0,
             picMarks: null, picOn: false, picBusy: false, picGen: 0, picBox: { w: 0, h: 0 },
             full: false };
 
+  /* ---------- 5) 九段结构（题目回顾→核心概念→公式定理→详细步骤→易错点→同类模型→秒杀技巧→错误分析→变式） ---------- */
+  var SEC9 = [
+    { k: 'q', t: '题目回顾', ic: '📖', hint: '先摆清已知条件和要求的结论' },
+    { k: 'c', t: '核心概念', ic: '💡', hint: '这道题考的是哪一条课本定义' },
+    { k: 'f', t: '公式定理', ic: '📐', hint: '要用到的公式、定理与适用条件' },
+    { k: 's', t: '详细步骤', ic: '🪜', hint: '一步一步照做，不跳步' },
+    { k: 'e', t: '易错点', ic: '⚠️', hint: '最容易写错的地方' },
+    { k: 'm', t: '同类模型', ic: '🔁', hint: '长得像的题和模型' },
+    { k: 't', t: '秒杀技巧', ic: '⚡', hint: '考场快写法与答题节奏' },
+    { k: 'w', t: '错误分析', ic: '🔍', hint: '错在哪一步、为什么错' },
+    { k: 'v', t: '变式', ic: '🎯', hint: '换个条件再练，独立做对才算会' }
+  ];
+  function secOf(k) { for (var i = 0; i < SEC9.length; i++) if (SEC9[i].k === k) return SEC9[i]; return SEC9[0]; }
+  function secIndex(k) { for (var i = 0; i < SEC9.length; i++) if (SEC9[i].k === k) return i; return 0; }
+  function normCmp(v) { return String(v == null ? '' : v).replace(/[\s，,。；;、：:（）()【】\[\]「」“”"'’]/g, '').toLowerCase(); }
+  function lineSplit(s, n) {
+    var t = cleanT(s).replace(/[；;]\s*/g, '。');
+    var arr = t.split(/\n+|。(?=.)/).map(function (x) { return x.trim(); }).filter(function (x) { return x.length > 1; });
+    return arr.slice(0, n || 4).map(function (x) { return /[。！？!?]$/.test(x) ? x : x + '。'; });
+  }
+  var SUBJ_EN = { '数学': 'math', '语文': 'chinese', '英语': 'english', '物理': 'physics', '化学': 'chemistry', '生物': 'biology' };
+  function kdInfo(f) {
+    var kd = null, w650 = null;
+    try { if (typeof W.getKnowledgeDetail === 'function') kd = W.getKnowledgeDetail(f.subj, f.kp) || null; } catch (e) { }
+    try {
+      var P = W.__KB650_POINTS__ || W.KB650_POINTS || [];
+      var en = SUBJ_EN[f.subj] || '', kp2 = String(f.kp || ''), best = null, bs = 0;
+      for (var i = 0; i < P.length; i++) {
+        var x = P[i]; if (!x) continue;
+        if (en && x.subject && x.subject !== en) continue;
+        var tt = String(x.title || ''), sc = 0;
+        if (tt && kp2 && tt === kp2) sc = 99;
+        else if (tt && kp2 && (tt.indexOf(kp2) >= 0 || kp2.indexOf(tt) >= 0)) sc = Math.min(tt.length, kp2.length);
+        if (sc > bs) { bs = sc; best = x; }
+      }
+      w650 = best;
+    } catch (e2) { }
+    var a = kd || {}, b = w650 || {};
+    var g = function (x) { return cleanT(x || ''); };
+    return {
+      concept: g(a.concept) || g(b.concept),
+      formula: g(a.formula) || g(b.formula),
+      steps: g(a.steps) || g(b.steps),
+      error: g(a.error) || g(b.error),
+      model: g(a.model) || g(b.model),
+      quick: g(a.quick) || g(a.tactics) || g(b.quick) || g(b.tips),
+      exam: b.exam_weight || a.exam_weight || null,
+      exam_point: g(a.exam_point) || g(b.exam_point)
+    };
+  }
+  function pctOf(s, subj) {
+    var m = String(s).match(/\d+(?:\.\d+)?/g);
+    if (!m || !m.length) return '';
+    var a = parseFloat(m[0]), b = m.length > 1 ? parseFloat(m[1]) : a;
+    var full = /语文|数学|英语/.test(subj || '') ? 150 : 100;
+    var p1 = Math.max(1, Math.round(a / full * 100)), p2 = Math.max(1, Math.round(b / full * 100));
+    return p1 === p2 ? ('约占全卷 ' + p1 + '%') : ('约占全卷 ' + p1 + '%~' + p2 + '%');
+  }
+  function scoreEst(f) {
+    var q = f.q || '', opts = f.opts || [];
+    var choice = (opts.length >= 3) || /^[A-D][.．、]/.test(q) || /选择题|单选题|多选题/.test(q);
+    var subj = f.subj || '';
+    if (/数学/.test(subj)) return choice ? '5 分（选择填空）' : '12~17 分（解答题）';
+    if (/物理/.test(subj)) return choice ? '4~6 分' : '12~18 分（计算题）';
+    if (/化学/.test(subj)) return choice ? '3~6 分' : '14~16 分（大题）';
+    if (/生物/.test(subj)) return choice ? '3~6 分' : '10~12 分（非选择题）';
+    if (/语文/.test(subj)) return choice ? '3 分' : '6~16 分（主观题）';
+    if (/英语/.test(subj)) return choice ? '1.5~2 分' : '10~25 分（写作/语法填空）';
+    return choice ? '3~5 分' : '10~15 分';
+  }
+  function scoreText(info, f) {
+    var ew = info.exam;
+    if (ew && ew.score) {
+      var s = String(ew.score).replace(/\s+/g, '');
+      var pct = pctOf(s, f.subj);
+      var tail = '';
+      if (ew.types) tail += '，' + ew.types;
+      if (ew.pos) tail += '，' + ew.pos;
+      return '高考占分' + (/^约/.test(s) ? '' : '约 ') + s + tail + (pct ? '，' + pct : '') + '。';
+    }
+    return '高考占分：库内未标注本点占分，按本题题型估计约 ' + scoreEst(f) + '（估计，非官方占分）。';
+  }
+  function quickTip(f, info) {
+    var s = (f.kp || '') + ' ' + (f.q || '');
+    if (/平行/.test(s)) return '看到「证平行」，先在面内找一条平行线；找不到就作中位线或平行四边形。';
+    if (/垂直/.test(s)) return '看到「证垂直」，先找线面垂直，再推线线垂直；用三垂线要核对垂足。';
+    if (/导数|单调|极值|最值/.test(s)) return '导数题先写定义域，再求导、列表判号，最后回到定义域内下结论。';
+    if (/数列/.test(s)) return '数列题先看角标，再决定用等差等比还是递推构造，最后验首项。';
+    if (/概率|分布/.test(s)) return '概率题先设事件，再套公式，最后检查所有情况的概率和是不是 1。';
+    if (/函数|零点/.test(s)) return '函数题先看定义域和单调性，零点问题优先画图找交点。';
+    if (/电|电路|电流|电压/.test(s)) return '电路题先画等效电路，标出已知量和所求量，再列方程。';
+    if (/力|运动|速度|加速度/.test(s)) return '力学题先受力分析，再建坐标系分解，最后在每个方向上列牛顿定律。';
+    return '这类题先别算，先圈出题目在问什么，再倒推需要哪几个条件，能省一半时间。';
+  }
+  function localReview(f) {
+    var info = kdInfo(f), pts = [];
+    if (info.concept) pts.push(cutNote(info.concept, 26));
+    if (info.formula) pts.push(cutNote(info.formula, 26));
+    if (info.quick || info.error) pts.push(cutNote(info.quick || info.error, 26));
+    if (!pts.length) {
+      if (f.kp) pts.push('考点：' + clipT(f.kp, 20));
+      if (f.ana) pts.push(cutNote(f.ana, 26));
+      if (f.ans) pts.push('答案：' + cutNote(f.ans, 18));
+    }
+    return pts.length ? { title: clipT(f.kp || f.subj || '本题方法', 10), points: pts.slice(0, 3) } : null;
+  }
+  function localSecs(f, segs) {
+    var info = kdInfo(f);
+    var out = [];
+    function pushSec(k, rows, note) {
+      if (note) rows.push({ text: cleanT(note), spoken: '【记】' + cleanT(note), note: true });
+      out.push({ k: k, rows: rows });
+    }
+    function mkRows(arr) {
+      var rows = [];
+      for (var q = 0; q < arr.length; q++) { var t2 = cleanT(arr[q]); if (t2) rows.push({ text: t2, spoken: t2 }); }
+      return rows;
+    }
+    var kpN = f.kp || f.subj || '本题考点';
+
+    /* ① 题目回顾：题干逐句 + 考点 / 高考占分 / 作答提示 */
+    var qrows = [];
+    for (var i = 0; i < segs.length; i++) qrows.push({ text: segs[i], spoken: segs[i], seg: i });
+    var extra = ['这道题考的是「' + kpN + '」，' + scoreText(info, f)];
+    if (f.my || f.ans) extra.push('先把你的作答和标准答案摆出来，两者差在哪，第 8 段错误分析逐条对照。');
+    else extra.push('读题时先圈出已知条件，再明确要求的结论，不要急着动笔。');
+    pushSec('q', qrows.concat(mkRows(extra)), '题目回顾：先看已知条件和所求结论，再记考点。');
+
+    /* ② 核心概念 */
+    var cArr = [];
+    var cLine = lineSplit(info.concept, 3);
+    if (cLine.length) {
+      cArr.push('这道题的核心概念是「' + kpN + '」。');
+      for (var c1 = 0; c1 < cLine.length; c1++) cArr.push(cLine[c1]);
+    } else {
+      cArr.push('这道题的核心概念是「' + kpN + '」，先弄清它的定义、判定和适用范围。');
+      cArr.push('答题时一定用课本上的标准术语，不要用自己造的说法。');
+    }
+    cArr.push('后面写步骤、写结论，都要回到这条定义上核对。');
+    pushSec('c', mkRows(cArr.slice(0, 4)), '概念：' + cutNote(info.concept || kpN, 20));
+
+    /* ③ 公式定理 */
+    var fArr = [];
+    var fLine = lineSplit(info.formula, 3);
+    if (fLine.length) {
+      fArr.push('这道题要用到的公式定理是：' + fLine.join(' '));
+      fArr.push('用之前先核对前提条件，本题满足才能直接写进过程。');
+    } else {
+      fArr.push('这道题没有现成的公式，靠的是「' + kpN + '」的条件和结论。');
+      fArr.push('写的时候先写条件，再写结论，条件不齐不能直接用。');
+    }
+    fArr.push('定理的名字要写全，适用条件也要在过程里点出来。');
+    pushSec('f', mkRows(fArr.slice(0, 3)), '公式定理：' + cutNote(info.formula || kpN, 20));
+
+    /* ④ 详细步骤 */
+    var sArr = [];
+    if (f.ana) sArr = splitSent(f.ana, 7, 46);
+    if (info.steps && sArr.length < 4) {
+      var kdS = lineSplit(info.steps, 5);
+      for (var ks = 0; ks < kdS.length && sArr.length < 6; ks++) sArr.push(kdS[ks]);
+    }
+    if (!sArr.length) {
+      sArr = ['第 1 步，把题给条件逐条写成已知，缺的标出来。',
+        '第 2 步，对照考点写出要用的定理，并核对适用条件。',
+        '第 3 步，按定理写推理，每一步都要有依据。',
+        '第 4 步，把结果代回题目，检查是否满足所有条件。'];
+    }
+    pushSec('s', mkRows(sArr), '步骤：按「列条件、定定理、写推理、查答案」四步走。');
+
+    /* ⑤ 易错点 */
+    var eArr = [];
+    var eLine = lineSplit(info.error, 2);
+    if (eLine.length) eArr.push('这道题最容易错的地方是：' + eLine.join(' '));
+    else eArr.push('这道题最容易错的地方，是漏写定理的前提条件，或者把结论当成条件用。');
+    if (f.my && f.ans && normCmp(f.my) !== normCmp(f.ans)) eArr.push('你这次的作答和标准答案不一致，具体错在哪一步，第 8 段细讲。');
+    eArr.push('写完后回头检查一遍：条件写全没有，依据写清楚没有。');
+    pushSec('e', mkRows(eArr.slice(0, 3)), '易错：' + cutNote(info.error || '条件写全，别把结论当条件', 20));
+
+    /* ⑥ 同类模型 */
+    var mArr = [];
+    if (info.model) mArr.push('同类模型：' + cleanT(info.model) + '。');
+    mArr.push('同类题型高考占分比：' + scoreText(info, f).replace(/^高考占分[：:]?\s*/, ''));
+    mArr.push('模型一：把题给的数据换一个，方法不变，还是按「找判定、写推理」走。');
+    mArr.push('模型二：图形换个位置，或者把结论反过来问，先看第一步能不能对上。');
+    mArr.push('模型三：和错题本里同考点的题对比，看它们的第一步是不是同一个动作。');
+    pushSec('m', mkRows(mArr.slice(0, 5)), '模型：' + cutNote(info.model || '同考点、同第一步', 20));
+
+    /* ⑦ 秒杀技巧 */
+    var tArr = [];
+    if (info.quick) tArr.push('秒杀技巧：' + cleanT(info.quick) + '。');
+    tArr.push(quickTip(f, info));
+    tArr.push('考场上先写判定条件，再写结论，步骤分一分不丢。');
+    pushSec('t', mkRows(tArr.slice(0, 3)), '秒杀：' + cutNote(info.quick || quickTip(f, info), 20));
+
+    /* ⑧ 错误分析 */
+    var wArr = [];
+    if (f.my && f.ans) {
+      if (normCmp(f.my) === normCmp(f.ans)) {
+        wArr.push('对照答案：你写的是「' + cleanT(f.my) + '」，和标准答案一致，这题其实做对了。');
+        wArr.push('接下来要防的是步骤分：条件、依据、结论三步都要写全。');
+      } else {
+        wArr.push('对照答案：你写的是「' + cleanT(f.my) + '」，标准答案是「' + cleanT(f.ans) + '」，两者不一致。');
+        wArr.push('错因先查三点：没识别题眼、适用条件漏判、还是中间跳步。');
+      }
+    } else if (f.my) {
+      wArr.push('你这题写的是「' + cleanT(f.my) + '」，对照标准答案找第一个对不上的量。');
+    } else {
+      wArr.push('这道题没有记录你的作答，先把题重做一遍，再对照下面的答案。');
+    }
+    if (info.error) wArr.push('这类题最常见的错因是：' + cleanT(info.error) + '。');
+    pushSec('w', mkRows(wArr.slice(0, 4)), '错因：' + (f.my && f.ans && normCmp(f.my) === normCmp(f.ans) ? '这题答对了，但步骤要写全。' : '先找第一个对不上的量。'));
+
+    /* ⑨ 变式 */
+    var vArr = [
+      '变式一：把题给的关键数据换一个同类数值，重算一遍，看结论变不变。',
+      '变式二：改一个限定条件，比如把特殊图形换成一般图形，判断原结论还成不成立。',
+      '变式三：把设问反过来，给结论求条件，或者改成证明逆命题。',
+      '这三条先在草稿上独立做一遍，做对才算真会；点「✨ AI 口语稿」可生成完整变式题面。'
+    ];
+    pushSec('v', mkRows(vArr), '变式：改数据、改条件、换设问，各做一遍。');
+
+    return out;
+  }
+  function flattenSecs(secs, f, review) {
+    var steps = [], lid = 0;
+    for (var i = 0; i < secs.length; i++) {
+      var sec = secs[i], k = sec.k, bi = 0;
+      for (var j = 0; j < sec.rows.length; j++) {
+        var r = sec.rows[j], step;
+        if (k === 'q' && r.seg != null) {
+          step = { k: 'q', sec: 'q', i: r.seg, bidx: -1, text: r.text, spoken: r.spoken || r.text };
+        } else {
+          step = { k: 's', sec: k, i: bi, bidx: bi, text: r.text, spoken: r.spoken || r.text, note: !!r.note };
+          bi++;
+        }
+        step.dur = calcDur(sayOf(step));
+        step.lid = ++lid;
+        steps.push(step);
+      }
+      if (k === 'w' && (f.ans || f.my)) {
+        var at = { k: 'a', sec: 'w', i: 0, bidx: -1,
+          text: '对照标准答案：' + cleanT(f.ans || '') + (f.my ? '；你的作答：' + cleanT(f.my) : ''), spoken: '' };
+        at.dur = calcDur(at.text);
+        at.lid = ++lid;
+        steps.push(at);
+      }
+    }
+    if (review && review.points && review.points.length) {
+      var rSay = '最后回顾一下这类题的方法：' + review.points.join('；') + '。';
+      var rParts = splitSent(rSay, 3, 52);
+      for (var q = 0; q < rParts.length; q++) {
+        steps.push({ k: 'r', sec: 'r', i: 0, bidx: -1, text: '知识回顾 · ' + review.title, spoken: rParts[q], dur: calcDur(rParts[q]), lid: ++lid });
+      }
+    }
+    return steps;
+  }
   function build(f) {
-    var steps = [], segsTxt = [], solsTxt = [];
-    segsTxt = splitSent(f.q || '（题干暂缺）', 5, 44);
-    for (var i = 0; i < segsTxt.length; i++) steps.push({ k: 'q', i: i, text: segsTxt[i] });
-    if (f.ana) solsTxt = splitSent(f.ana, 9, 50);
-    if (!solsTxt.length) {
-      if (f.ans) solsTxt = ['标准答案是：' + cleanT(f.ans)];
-    }
-    for (var j = 0; j < solsTxt.length; j++) steps.push({ k: 's', i: j, text: solsTxt[j] });
-    if (f.ans) steps.push({ k: 'a', i: 0, text: '对照标准答案：' + cleanT(f.ans) + (f.my ? '；你的作答：' + cleanT(f.my) : '') });
-    else if (f.my) steps.push({ k: 'a', i: 0, text: '这道题的作答：' + cleanT(f.my) });
-    if (!steps.length) steps.push({ k: 'q', i: 0, text: '这道题暂无题干与解析' });
-    for (var s = 0; s < steps.length; s++) {
-      steps[s].lid = s + 1;
-      steps[s].dur = calcDur(sayOf(steps[s]));
-    }
-    return { segs: segsTxt, sols: solsTxt, steps: steps };
+    var segsTxt = splitSent(f.q || '（题干暂缺）', 6, 46);
+    var secs = localSecs(f, segsTxt);
+    var review = localReview(f);
+    var steps = flattenSecs(secs, f, review);
+    if (!steps.length) steps.push({ k: 'q', sec: 'q', i: 0, bidx: -1, text: '这道题暂无题干与解析', spoken: '这道题暂无题干与解析', dur: calcDur('这道题暂无题干与解析'), lid: 1 });
+    return { segs: segsTxt, secs: secs, steps: steps, review: review };
   }
 
   function renderShell(f, built) {
@@ -177299,10 +177554,22 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
       return '<span class="ctm-seg" data-i="' + i2 + '">' + esc(s) + '</span>';
     }).join('');
 
-    /* 板书行 */
-    elBoard.innerHTML = built.sols.map(function (s, i2) {
-      return '<div class="ctm-line" data-i="' + i2 + '"><span class="ctm-no">' + (NO[i2] || (i2 + 1) + '.') + '</span><span>' + esc(s) + '</span></div>';
-    }).join('');
+    /* 九段板书：每段一个块，按段显示 */
+    var hb = '';
+    for (var s = 0; s < built.secs.length; s++) {
+      var sec = built.secs[s], sc = secOf(sec.k);
+      hb += '<div class="ctm-secblk" data-sec="' + sec.k + '">';
+      hb += '<div class="ctm-secttl"><span class="ic">' + sc.ic + '</span><b>' + sc.t + '</b><span class="idx">' + (s + 1) + ' / 9</span><span class="bar"></span></div>';
+      var bi = 0;
+      for (var j = 0; j < sec.rows.length; j++) {
+        var r = sec.rows[j];
+        if (r.seg != null) continue;
+        hb += '<div class="ctm-line' + (r.note ? ' note' : '') + '" data-bidx="' + bi + '"><span class="ctm-no">' + (r.note ? '记' : (NO[bi] || (bi + 1) + '.')) + '</span><span>' + esc(r.text) + '</span></div>';
+        bi++;
+      }
+      hb += '</div>';
+    }
+    elBoard.innerHTML = hb;
 
     /* 答案卡 */
     var h = '<div class="ctm-ansbox">';
@@ -177313,16 +177580,17 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     elAns.innerHTML = h;
 
     S.segs = Array.prototype.slice.call(elStem.querySelectorAll('.ctm-seg'));
-    S.lines = Array.prototype.slice.call(elBoard.querySelectorAll('.ctm-line'));
+    S.secEls = [];
+    var blks = elBoard.querySelectorAll('.ctm-secblk');
+    for (var b = 0; b < blks.length; b++) {
+      var lns = blks[b].querySelectorAll('.ctm-line');
+      var notes = [];
+      for (var q = 0; q < lns.length; q++) notes.push(lns[q].classList.contains('note'));
+      S.secEls.push({ key: blks[b].getAttribute('data-sec'), blk: blks[b], lines: Array.prototype.slice.call(lns), note: notes });
+    }
   }
 
   /* ---------- 6) 按步渲染 ---------- */
-  function titles(k) {
-    if (k === 'q') return '原题 · 逐句读条件';
-    if (k === 's') return '讲解 · 逐步板书';
-    if (k === 'r') return '知识回顾 · 方法总结';
-    return '核对 · 答案对照';
-  }
   function applyStep(i) {
     var st = S.steps[i];
     for (var a = 0; a < S.segs.length; a++) {
@@ -177332,27 +177600,33 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
       S.segs[a].className = cls;
     }
     var isCard = (st.k === 'a' || st.k === 'r');
-    /* 全屏讲解：除最后一页（以及答案/回顾卡片页）外，每一页讲解文字都铺满整屏 */
-    var fsPage = !!(S.full && !isCard && i < S.steps.length - 1);
+    /* 全屏讲解：除最后一页（回顾卡）与答案卡片页外，每段文字都铺满整屏 */
+    var fsPage = !!(S.full && !isCard);
     var picScene = !fsPage && !!(S.picOn && S.picMarks && S.picMarks.length && st.k !== 'a' && st.k !== 'r');
     elPic.classList.toggle('on', picScene);
     elFsPage.classList.toggle('on', fsPage);
     elStem.style.display = (fsPage || picScene) ? 'none' : '';
     elBoard.style.display = (fsPage || st.k === 'q' || st.k === 'r' || picScene || (S.full && st.k === 'a')) ? 'none' : '';
     syncMarks(st.lid || 0);
-    for (var b = 0; b < S.lines.length; b++) {
-      var lc = 'ctm-line';
-      if (st.k === 's') lc += (b < st.i ? ' done' : (b === st.i ? ' cur' : ''));
-      else if (st.k === 'a') lc += ' done';
-      S.lines[b].className = lc;
-    }
-    if (st.k === 's' && !fsPage) {
-      var curEl = S.lines[st.i];
-      if (curEl) {
+    /* 只显示当前段块，行按段内编号逐行点亮 */
+    var curKey = st.sec || (st.k === 'r' ? 'r' : 'q');
+    for (var s2 = 0; s2 < S.secEls.length; s2++) {
+      var se = S.secEls[s2], on = (se.key === curKey);
+      se.blk.classList.toggle('on', on && !fsPage && st.k !== 'a' && st.k !== 'r');
+      if (!on) {
+        for (var z = 0; z < se.lines.length; z++) se.lines[z].className = 'ctm-line' + (se.note[z] ? ' note' : '');
+        continue;
+      }
+      for (var b = 0; b < se.lines.length; b++) {
+        var lc = 'ctm-line' + (se.note[b] ? ' note' : '');
+        if (st.k === 's') lc += (b < st.bidx ? ' done' : (b === st.bidx ? ' cur' : ''));
+        else if (st.k === 'a' || st.k === 'r') lc += ' done';
+        se.lines[b].className = lc;
+      }
+      if (st.k === 's' && st.bidx >= 0 && se.lines[st.bidx] && elBoard.offsetParent) {
+        var curEl = se.lines[st.bidx];
         var top = curEl.offsetTop;
-        if (top - elBoard.scrollTop > elBoard.clientHeight - 90) {
-          elBoard.scrollTop = Math.max(0, top - 56);
-        }
+        if (top - elBoard.scrollTop > elBoard.clientHeight - 90) elBoard.scrollTop = Math.max(0, top - 56);
       }
     }
     elAns.classList.toggle('on', st.k === 'a');
@@ -177360,9 +177634,14 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     elSub.style.display = (st.k === 'a') ? 'none' : '';
     elSubText.textContent = sayOf(st);
     if (fsPage) renderFsBody(st);
-    /* 顶部小标题（阶段提示）用副标题形式写在知识点 chip 左侧？直接更新 badge 文本 */
     var bd = elView.querySelector('.ctm-badge');
-    if (bd) bd.textContent = '🎬 AI 微课 · ' + titles(st.k) + (S.full ? ' · ' + (i + 1) + '/' + S.steps.length : '');
+    if (bd) {
+      if (curKey === 'r') bd.textContent = '🎬 AI 微课 · 📚 知识回顾' + (S.full ? ' · ' + (i + 1) + '/' + S.steps.length : '');
+      else {
+        var si = secIndex(curKey), sc = secOf(curKey);
+        bd.textContent = '🎬 AI 微课 · ' + (si + 1) + '/9 ' + sc.ic + ' ' + sc.t + (S.full ? ' · ' + (i + 1) + '/' + S.steps.length : '');
+      }
+    }
   }
 
   /* ---------- 7) 朗读 ---------- */
@@ -177457,9 +177736,14 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
       elFsBody.innerHTML = elStem.innerHTML;
     } else {
       elFsBody.className = '';
-      var h = '';
-      for (var b = 0; b <= st.i && b < S.lines.length; b++) {
-        h += '<div class="ctm-fsline ' + (b < st.i ? 'done' : 'cur') + '">' + S.lines[b].innerHTML + '</div>';
+      var key = st.sec || 's', sc = secOf(key), h = '';
+      var se = null;
+      for (var s = 0; s < S.secEls.length; s++) if (S.secEls[s].key === key) se = S.secEls[s];
+      h += '<div class="ctm-fsttl"><b>' + sc.ic + ' ' + sc.t + '</b><span class="idx">' + (secIndex(key) + 1) + ' / 9</span></div>';
+      if (se) {
+        for (var b = 0; b <= st.bidx && b < se.lines.length; b++) {
+          h += '<div class="ctm-fsline' + (b < st.bidx ? ' done' : ' cur') + (se.note[b] ? ' note' : '') + '">' + se.lines[b].innerHTML + '</div>';
+        }
       }
       elFsBody.innerHTML = h || esc(st.text);
     }
@@ -177513,7 +177797,8 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
   }
 
   /* ---------- 10.2) AI 口语稿（把规则切句的结果交给 AI 润色成口语台词） ---------- */
-  var AI_V = 'ctm_ai_v1';
+  var AI_V = 'ctm_ai_v2';
+  try { localStorage.removeItem('ctm_ai_v1'); } catch (eOld) { }
   function aiCacheKey(f) {
     var src = [f.subj, f.q, f.ans, f.ana, f.my].join('|');
     var h = 5381;
@@ -177539,26 +177824,48 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
       localStorage.setItem(AI_V, JSON.stringify(m));
     } catch (e) { }
   }
-  function kindName(k) { return k === 'q' ? '原题' : (k === 's' ? '讲解' : (k === 'r' ? '回顾' : '核对')); }
-  function aiPrompt(f, baseSteps) {
+  function aiPrompt(f) {
+    var info = kdInfo(f);
     var lines = [];
-    for (var i = 0; i < baseSteps.length; i++) {
-      lines.push((i + 1) + '. [' + kindName(baseSteps[i].k) + '] ' + baseSteps[i].text);
+    var ls = S.localSecs || [];
+    for (var i = 0; i < ls.length; i++) {
+      var sec = ls[i], sc = secOf(sec.k), arr = [];
+      for (var j = 0; j < sec.rows.length; j++) if (!sec.rows[j].note) arr.push(sec.rows[j].text);
+      lines.push('【' + sc.t + '】' + arr.join('｜'));
     }
-    return '你是一位很会讲题的高中' + (f.subj || '') + '老师，要给学生在 60 秒左右讲清这道错题，录成一段微课。\n' +
-      '下面是一份分镜脚本草稿，每行对应一个镜头（共 ' + baseSteps.length + ' 个），顺序不能变。\n\n' +
-      '【任务】\n' +
-      '1. 把每个镜头改写成你对着镜头讲课的口语台词：自然、有讲解感（可以用"我们看""注意这里""为什么要这样做呢"），但不得编造题目里没有的数据或条件，不得改变结论。\n' +
-      '2. 每个镜头给 1~2 句台词（用句号隔开），每句 15~45 字，不要语气词，不要 markdown，不要 LaTeX，数学符号直接用 ÷ √ ⊥ ∥ ∠ 等。\n' +
-      '3. 另外提炼一个「知识回顾」：1 个 8 字以内的标题（如"线面平行"），加 3 条方法要点（每条 10~18 字，如"找平行四边形""找中位线""找面面平行"）。\n' +
-      '4. 只输出一个 JSON 对象，不要代码块、不要解释：\n' +
-      '{"say":["镜头1台词","镜头2台词",...],"review":{"title":"...","points":["...","...","..."]}}\n' +
-      'say 数组必须正好 ' + baseSteps.length + ' 项，与下面镜头一一对应。\n\n' +
-      '【题目】' + clipT(f.q, 500) + '\n' +
+    var kdTxt = '';
+    if (info.concept) kdTxt += '概念：' + clipT(info.concept, 240) + '\n';
+    if (info.formula) kdTxt += '公式：' + clipT(info.formula, 200) + '\n';
+    if (info.steps) kdTxt += '方法步骤：' + clipT(info.steps, 240) + '\n';
+    if (info.error) kdTxt += '易错：' + clipT(info.error, 200) + '\n';
+    if (info.model) kdTxt += '模型：' + clipT(info.model, 160) + '\n';
+    if (info.quick) kdTxt += '技巧：' + clipT(info.quick, 200) + '\n';
+    if (info.exam) kdTxt += '高考占分：' + JSON.stringify(info.exam) + '\n';
+    return '你是一位很会讲题的高中' + (f.subj || '') + '老师，要录一段微课，把这道错题详细讲透。\n' +
+      '严格按下面九段顺序讲，前后不能乱：题目回顾 → 核心概念 → 公式定理 → 详细步骤 → 易错点 → 同类模型 → 秒杀技巧 → 错误分析 → 变式。\n\n' +
+      '【必须遵守】\n' +
+      '1. 先讲清结论：错了没有、错在哪一步、为什么错；再讲考点和高考占分估计。\n' +
+      '2. 术语第一次出现，先用一句大白话解释它在这道题里是什么意思，再给课本上的标准说法；写进答案的必须是课本原词。\n' +
+      '3. 详细步骤必须一步一步写清动作，不跳步；公式逐条写适用条件，并说明本题为什么满足。\n' +
+      '4. 每段末尾给一句【记】，只压本段一个要点，挂住本题的字词或数值，不写放到哪道题都成立的空口诀。\n' +
+      '5. 同类模型、秒杀技巧、变式各给 3~5 条，彼此不同、由易到难；变式必须在本题题面原文上做 3 个不同的单条件改动（改一个题给数值 / 改一个限定 / 换设问方向），写出改后的完整题面，不另造新题。\n' +
+      '6. 高考占分比：题目回顾段要讲清「本题考点 + 同类题型在高考中的分值区间、题型、占全卷比例」；同类模型段再说一遍同类题型的占分比与出题位置。优先照引下面给出的【高考占分】，数字与它一致；没有就写「库内未标注本点占分」，再按本题题型给区间，并注明「估计，非官方占分」，严禁编造官方数据。\n' +
+      '7. 不得编造题目里没有的条件、数据或结论；不确定就写「待确认」。\n' +
+      '8. 每句 15~48 字，口语化、能直接朗读；不要 markdown、不要 LaTeX，符号用 × ÷ √ ⊥ ∥ ∠ 等。\n' +
+      '9. 要讲详细、讲全：每段至少 3 句，句子必须围绕本题的真实条件、数据或原文字词展开，不能只写套话；句数参考：题目回顾 3~5 句、核心概念 3~5 句、公式定理 3~5 句、详细步骤 5~10 句、易错点 3~5 句、同类模型 4~5 句、秒杀技巧 3~5 句、错误分析 3~6 句、变式 4~5 句。\n\n' +
+      '【输出】只输出一个 JSON 对象，不要代码块、不要解释：\n' +
+      '{"five":{"wrong":"错了没有","where":"错在哪一步","why":"为什么错","point":"考点","score":"高考占分估计"},' +
+      '"secs":{"q":["..."],"c":["..."],"f":["..."],"s":["..."],"e":["..."],"m":["..."],"t":["..."],"w":["..."],"v":["..."]},' +
+      '"note":{"q":"...","c":"...","f":"...","s":"...","e":"...","m":"...","t":"...","w":"...","v":"..."},' +
+      '"review":{"title":"8字以内标题","points":["要点1","要点2","要点3"]}}\n' +
+      'secs 的键固定为 q/c/f/s/e/m/t/w/v 九段，每个键的值是该段逐句台词数组，顺序不能变；note 的键与 secs 一致，每条约 10~22 字。\n\n' +
+      '【题目】' + clipT(f.q, 600) + '\n' +
       (f.ans ? '【标准答案】' + clipT(f.ans, 300) + '\n' : '') +
-      (f.ana ? '【解析】' + clipT(f.ana, 900) + '\n' : '') +
       (f.my ? '【学生作答】' + clipT(f.my, 200) + '\n' : '') +
-      '\n【分镜脚本】\n' + lines.join('\n');
+      (f.ana ? '【解析】' + clipT(f.ana, 700) + '\n' : '') +
+      (info.exam_point ? '【考点】' + info.exam_point + '\n' : '') +
+      (kdTxt ? '【知识点库】\n' + kdTxt : '') +
+      '\n【本地参考稿（逐段）】\n' + lines.join('\n');
   }
   function aiJsonOf(txt) {
     var s = String(txt || '').replace(/```json/gi, '').replace(/```/g, '').trim();
@@ -177569,38 +177876,64 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     try { return JSON.parse(sub.replace(/,\s*([}\]])/g, '$1')); } catch (e2) { }
     return null;
   }
-  function buildAiSteps(baseSteps, ai) {
-    var say = (ai && Array.isArray(ai.say)) ? ai.say : [];
+  function pickAiList(aiSecs, k, cn) {
+    if (!aiSecs) return null;
+    var v = aiSecs[k];
+    if (v == null) v = aiSecs[cn];
+    if (typeof v === 'string') v = [v];
+    if (!Array.isArray(v)) return null;
+    var out = [], note = '';
+    for (var i = 0; i < v.length; i++) {
+      var t = cleanT(v[i]);
+      if (!t) continue;
+      if (/^[\.。…·\-—\s]+$/.test(t)) continue;   /* 过滤 AI 模板占位 "..." */
+      if (/^【记】/.test(t)) { note = t.replace(/^【记】[:：]?/, ''); continue; }
+      out.push(t);
+    }
+    return (out.length || note) ? { lines: out, note: note } : null;
+  }
+  function buildAiSecs(local, ai) {
+    if (!local || !local.length) return null;
+    var aiSecs = (ai && ai.secs && typeof ai.secs === 'object') ? ai.secs : null;
+    var aiNote = (ai && ai.note && typeof ai.note === 'object') ? ai.note : {};
     var out = [];
-    for (var i = 0; i < baseSteps.length; i++) {
-      var bs = baseSteps[i];
-      var sp = cleanT(say[i] == null ? '' : say[i]);
-      if (!sp) sp = bs.text;
-      var parts = splitSent(sp, 4, 46);
-      if (!parts.length) parts = [sp];
-      for (var j = 0; j < parts.length; j++) {
-        out.push({ k: bs.k, i: bs.i, text: bs.text, spoken: parts[j], dur: calcDur(parts[j]), lid: bs.lid || 0 });
+    for (var i = 0; i < local.length; i++) {
+      var ls = local[i], sc = secOf(ls.k);
+      var got = pickAiList(aiSecs, ls.k, sc.t);
+      var list = got ? got.lines : null;
+      var rows = [];
+      if (ls.k === 'q') {
+        var segRows = [], extraRows = [];
+        for (var j = 0; j < ls.rows.length; j++) {
+          if (ls.rows[j].seg != null) segRows.push(ls.rows[j]);
+          else if (!ls.rows[j].note) extraRows.push(ls.rows[j]);
+        }
+        if (list && list.length) {
+          for (var q = 0; q < segRows.length; q++) rows.push({ text: segRows[q].text, spoken: list[q] || segRows[q].spoken, seg: segRows[q].seg });
+          for (var r = segRows.length; r < list.length; r++) rows.push({ text: list[r], spoken: list[r] });
+          if (list.length <= segRows.length) for (var e1 = 0; e1 < extraRows.length; e1++) rows.push(extraRows[e1]);
+        } else {
+          rows = ls.rows.slice();
+        }
+      } else if (list && list.length) {
+        for (var k2 = 0; k2 < list.length; k2++) rows.push({ text: list[k2], spoken: list[k2] });
+      } else {
+        for (var m2 = 0; m2 < ls.rows.length; m2++) if (!ls.rows[m2].note) rows.push(ls.rows[m2]);
       }
+      var note = cleanT(aiNote[ls.k] || aiNote[sc.t] || (got && got.note) || '');
+      if (!note) {
+        for (var n2 = 0; n2 < ls.rows.length; n2++) if (ls.rows[n2].note) note = String(ls.rows[n2].text).replace(/^【记】/, '');
+      }
+      if (note) rows.push({ text: note, spoken: '【记】' + note, note: true });
+      out.push({ k: ls.k, rows: rows });
     }
     var review = null;
     var rev = ai && ai.review && typeof ai.review === 'object' ? ai.review : null;
     if (rev && rev.title && Array.isArray(rev.points)) {
       var pts = rev.points.slice(0, 5).map(function (x) { return cleanT(x); }).filter(Boolean);
-      if (pts.length) {
-        review = { title: cleanT(rev.title).slice(0, 14), points: pts };
-        var rSay = '最后回顾一下这类题的方法：' + pts.join('；') + '。';
-        var rParts = splitSent(rSay, 12, 52);
-        var rSteps = [];
-        for (var q = 0; q < rParts.length; q++) {
-          rSteps.push({ k: 'r', i: 0, text: '知识回顾 · ' + review.title, spoken: rParts[q], dur: calcDur(rParts[q]), lid: 9999 });
-        }
-        var pos = -1;
-        for (var z = 0; z < out.length; z++) if (out[z].k === 'a') { pos = z; break; }
-        if (pos < 0) out = out.concat(rSteps);
-        else out = out.slice(0, pos).concat(rSteps, out.slice(pos));
-      }
+      if (pts.length) review = { title: cleanT(rev.title).slice(0, 14), points: pts };
     }
-    return { steps: out, review: review };
+    return { secs: out, review: review };
   }
   function renderReview(rev) {
     if (!rev || !rev.points || !rev.points.length) { elReview.innerHTML = ''; return; }
@@ -177654,29 +177987,38 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
   function aiDraft(auto) {
     if (S.aiBusy) return;
     if (S.aiSteps) {
-      if (S.aiOn) { S.aiOn = false; applySteps(S.localSteps, null, !!auto); syncAIBtn(); toastLocal('已切回本地稿'); }
-      else { S.aiOn = true; applySteps(S.aiSteps, S.aiReview, !!auto); syncAIBtn(); toastLocal('已切换到 AI 口语稿'); }
+      if (S.aiOn) { S.aiOn = false; applySteps(S.localSteps, S.localReview, !!auto); syncAIBtn(); toastLocal('已切回本地稿'); }
+      else { S.aiOn = true; applySteps(S.aiSteps, S.aiReview || S.localReview, !!auto); syncAIBtn(); toastLocal('已切换到 AI 口语稿'); }
       return;
     }
     if (typeof W.aiRecogChat !== 'function') { toastLocal('未配置 AI，暂用本地稿'); return; }
     S.aiBusy = true; syncAIBtn();
     var myGen = S.aiGen;
-    var prompt = aiPrompt(S.f, S.localSteps);
-    Promise.resolve(W.aiRecogChat([{ role: 'user', content: prompt }], { temp: 0.45, maxTokens: 1800, mode: 'fast' }))
+    var prompt = aiPrompt(S.f);
+    Promise.resolve(W.aiRecogChat([{ role: 'user', content: prompt }], { temp: 0.35, maxTokens: 4800, mode: 'fast' }))
       .then(function (txt) {
         if (myGen !== S.aiGen) return;
         var ai = aiJsonOf(txt);
         if (!ai) throw new Error('AI 返回无法解析');
-        if (!Array.isArray(ai.say) || !ai.say.length) throw new Error('AI 未返回台词');
-        var built = buildAiSteps(S.localSteps, ai);
+        if (!ai.secs || typeof ai.secs !== 'object') throw new Error('AI 未返回九段台词');
+        var built = buildAiSecs(S.localSecs, ai);
+        if (!built || !built.secs || !built.secs.length) throw new Error('AI 九段台词为空');
         try { aiCacheSet(aiCacheKey(S.f), ai); } catch (e0) { }
-        S.aiSteps = built.steps;
-        S.aiReview = built.review;
+        S.aiSecs = built.secs;
+        S.aiSteps = flattenSecs(built.secs, S.f, built.review || S.localReview);
+        S.aiReview = built.review || S.localReview;
         S.aiOn = true;
         S.aiBusy = false;
         applySteps(S.aiSteps, S.aiReview, !!auto);
         syncAIBtn();
-        toastLocal('✨ AI 口语稿已就绪');
+        /* 圈画标注编号是按旧稿算的：AI 稿换了台词，重算一次才能对得上 */
+        if (S.picMarks && S.picMarks.length && S.f && S.f.img) {
+          S.picMarks = null; S.picOn = false; S.picBox = { w: 0, h: 0 };
+          try { elPic.classList.remove('on'); elPicSvg.innerHTML = ''; } catch (eP2) { }
+          syncPenBtn();
+          penDraft(true);
+        }
+        toastLocal('✨ AI 九段口语稿已就绪');
       })
       .catch(function (e) {
         if (myGen !== S.aiGen) return;
@@ -177721,7 +178063,9 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
   function penPrompt(f, baseSteps) {
     var lines = [];
     for (var i = 0; i < baseSteps.length; i++) {
-      lines.push((i + 1) + '. [' + kindName(baseSteps[i].k) + '] ' + baseSteps[i].text);
+      var st0 = baseSteps[i];
+      var sn0 = st0.k === 'r' ? '知识回顾' : secOf(st0.sec || 'q').t;
+      lines.push((i + 1) + '. [' + sn0 + '] ' + st0.text);
     }
     return '你是讲题老师，要在这张原题图片上用彩笔做"讲题圈画"，只做大致示意，不需要精确。\n' +
       '下面有 ' + baseSteps.length + ' 句讲题台词（编号 1~' + baseSteps.length + '）。请判断每句台词讲到图上哪个位置，给出大致坐标。\n' +
@@ -177861,7 +178205,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     if (typeof W.aiRecogChat !== 'function') { toastLocal('未配置 AI，无法圈画'); return; }
     S.picBusy = true; syncPenBtn();
     var myGen = S.picGen;
-    var prompt = penPrompt(S.f, S.localSteps);
+    var prompt = penPrompt(S.f, (S.aiOn && S.aiSteps) ? S.aiSteps : S.localSteps);
     var msg = [{ role: 'user', content: [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: S.f.img } }] }];
     Promise.resolve(W.aiRecogChat(msg, { kind: 'vision', temp: 0.2, maxTokens: 1500 }))
       .then(function (txt) {
@@ -177911,15 +178255,18 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     W.CTM.lastW = w;
     S.w = w; S.f = readW(w);
     S.aiGen++;
-    S.aiSteps = null; S.aiOn = false; S.aiBusy = false; S.aiReview = null;
+    S.aiSteps = null; S.aiSecs = null; S.aiOn = false; S.aiBusy = false; S.aiReview = null;
+    S.localSecs = null; S.localReview = null;
     S.picGen++;
     S.picMarks = null; S.picOn = false; S.picBusy = false; S.picBox = { w: 0, h: 0 };
     elPic.classList.remove('on'); elPicSvg.innerHTML = '';
     var built = build(S.f);
+    S.localSecs = built.secs;
     S.localSteps = built.steps;
+    S.localReview = built.review;
     S.steps = built.steps;
     renderShell(S.f, built);
-    renderReview(null);
+    renderReview(built.review);
     /* 原图 */
     if (S.f.img) { btnImg.style.display = 'inline-block'; elImgBig.src = S.f.img; }
     else { btnImg.style.display = 'none'; }
@@ -177936,8 +178283,12 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     try {
       var cai = aiCacheGet(aiCacheKey(S.f));
       if (cai) {
-        var b2 = buildAiSteps(S.localSteps, cai);
-        if (b2 && b2.steps && b2.steps.length) { S.aiSteps = b2.steps; S.aiReview = b2.review; }
+        var b2 = buildAiSecs(S.localSecs, cai);
+        if (b2 && b2.secs && b2.secs.length) {
+          S.aiSecs = b2.secs;
+          S.aiReview = b2.review || S.localReview;
+          S.aiSteps = flattenSecs(b2.secs, S.f, S.aiReview);
+        }
       }
     } catch (eAi) { }
     /* 合并直出：缓存能用的部分先叠上（原题圈画 + AI 口语稿 + 知识回顾 一起讲） */
@@ -178043,32 +178394,50 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
   /* ---------- 12) 接管视频解析入口：点「视频解析」直接进合并后的微课 ---------- */
   function findW(x) {
     if (x && typeof x === 'object') {
-      if (x.question || x.q || x.stem || x.img || x.dataUrl) return x;
+      if (x.question || x.q || x.stem || x.img || x.dataUrl || x.text || x.title) return x;
       x = x.id;
     }
     var id = (x == null) ? '' : String(x);
-    var list = W.wrongs || [];
-    for (var i = list.length - 1; i >= 0; i--) {
-      if (list[i] && String(list[i].id) === id) return list[i];
+    var lists = [W.wrongs, W.SAMPLE_WRONGS];
+    for (var L = 0; L < lists.length; L++) {
+      var list = lists[L] || [];
+      for (var i = list.length - 1; i >= 0; i--) {
+        if (list[i] && String(list[i].id) === id) return list[i];
+      }
     }
     try { if (typeof W.findWrong === 'function') { var r = W.findWrong(id); if (r) return r; } } catch (e) { }
     try {
       var sw = W.CTV9 && W.CTV9.state && W.CTV9.state.w;
       if (sw && String(sw.id) === id) return sw;
     } catch (e2) { }
+    /* 数字题号（如 AG.playQ(3)）：在错题里找 qno/no 对得上的那条 */
+    if (/^\d+$/.test(id)) {
+      var l2 = W.wrongs || [];
+      for (var j = l2.length - 1; j >= 0; j--) {
+        var ww = l2[j];
+        if (ww && (String(ww.qno) === id || String(ww.no) === id)) return ww;
+      }
+    }
     return null;
   }
   var panelW = null;
   var takeTimer = 0;
   function takeOver(a) {
-    /* 「📺 原版」窗口期内不接管，让原版视频解析正常打开 */
-    if (Date.now() < (W.__ctmPassUntil || 0)) return false;
     var src = a;
     if ((src == null || src === '') && panelW) src = panelW;
     var w = findW(src);
+    if (!w && src && typeof src === 'object') {
+      /* 知识点库「🎬 视频讲解」传的是 {subject, kp} 伪题：按知识点讲九段 */
+      var sj = src.subject || src.subj || '';
+      var kk = src.kp || src.knowledge || src.topic || src.title || '';
+      if (sj && kk) {
+        w = { id: src.id || ('kb-' + sj + '-' + kk), subject: sj, kp: kk,
+              question: src.stem || src.question || '', analysis: src.analysis || '', myAnswer: src.my || '', correctAnswer: src.ans || '', __pseudo: 1 };
+      }
+    }
     if (!w) return false;
     var f = readW(w);
-    if (!f.q && !f.img) return false;
+    if (!f.q && !f.img && !w.__pseudo) return false;
     W.CTM.lastW = w;
     if (root.classList.contains('on') && S.w === w) return true;
     if (root.classList.contains('on')) close();
@@ -178084,6 +178453,11 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
       return fn.apply(this, arguments);
     };
     nf.__ctmTake = true; nf.__ctmOld = fn;
+    /* 关键：给别的模块的「再包一层」守卫打上标记。
+       原应用在 0.5~11 秒内反复重包 playVideo / aiNineScenes 等入口，
+       其中 kb125wrap 会用对象参数直接调内部的 openStage(w)，把微课整条绕过去；
+       带上这些标记后，它们的包装器会原样放行我们的接管层。 */
+    try { nf.__c125r = true; nf.__c124kb = true; nf.__c124 = true; nf.__c122wrapped = true; nf.__u338 = true; } catch (e) { }
     return nf;
   }
   /* 用存取器接管：其它脚本再怎么反复覆写 W.C121.openStage / W.CTV9.open，
@@ -178123,39 +178497,108 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
       }
     } catch (e) { }
   }
+  /* 除 C121/CTV9/C120 外，还有一批全局入口在运行期会被其它模块包成「直接调内部 openStage」，
+     只拦三个入口会被绕过（实测 12 秒后 playVideo / aiNineScenes 会进旧的九项舞台），一并接管 */
+  var ENTRY_FNS = ['playVideo', 'aiVideoExplain', 'aiNineScenes', 'videoExplain', 'aiExplain', 'aiVid',
+    'aiv2Open', 'wrongPlay', 'kbPlayVideo', 'takeVideo', 'openVideo', 'openVid', 'openQVideo', 'ctbVideoExplain'];
   function hook() {
     try {
       if (W.C121) trapEntry(W.C121, 'openStage');
       if (W.CTV9) trapEntry(W.CTV9, 'open');
       if (W.C120) trapEntry(W.C120, 'openStage');
+      for (var i = 0; i < ENTRY_FNS.length; i++) trapEntry(W, ENTRY_FNS[i]);
+      if (W.AI_RECOG) trapEntry(W.AI_RECOG, 'aiNineScenes');
+      if (W.aiv2) trapEntry(W.aiv2, 'open');
+      if (W.C124) trapEntry(W.C124, 'open');
+      if (W.CTB_V278) trapEntry(W.CTB_V278, 'open');
+      if (W.__KBLIB__) trapEntry(W.__KBLIB__, 'openVideo');
       hookPanel();
     } catch (e) { }
   }
 
-  /* 原版视频解析：临时放行原入口，走原有九项舞台 */
-  elRaw.addEventListener('click', function () {
-    var w = S.w, id = (w && w.id != null) ? w.id : null;
-    close();
-    W.__ctmPassUntil = Date.now() + 2600;
-    var done = false;
+  /* ---------- 12.1) 所有「视频解析 / 视频讲解」入口（真人视频除外）一律进合并微课，旧九项界面不再出现 ---------- */
+  function isRealVideoEl(el) {
     try {
-      if (W.CTV9 && W.CTV9.open && W.CTV9.open.__ctmTake) {
-        W.CTV9.open.__ctmOld.call(W.CTV9, id != null ? id : w); done = true;
-      }
-    } catch (e) { done = false; }
+      var b = el.closest ? el.closest('button,a,[onclick],[role="button"]') : el;
+      if (!b) b = el;
+      var t = (b.textContent || '') + ' ' + (b.getAttribute('onclick') || '') + ' ' + (b.id || '') + ' ' + (b.className || '');
+      if (/真人|realVideo|aivVid|aiv2Vid|vidOpenFor|KBV\.open|bilibili/i.test(t)) return true;
+    } catch (e) { }
+    return false;
+  }
+  function videoBtnOf(t) {
     try {
-      if (!done && W.C121 && W.C121.openStage && W.C121.openStage.__ctmTake) {
-        W.C121.openStage.__ctmOld.call(W.C121, w); done = true;
-      }
-    } catch (e2) { }
+      if (!t || !t.closest) return null;
+      var b = t.closest('button,a,[onclick],[role="button"]');
+      if (!b) return null;
+      if (root.contains(b)) return null;
+      if (isRealVideoEl(b)) return null;
+      var txt = String(b.textContent || '').replace(/\s+/g, '');
+      if (/原版|原图|打印|导出|分享|删除|编辑|收藏|投屏|设置/.test(txt)) return null;
+      var oc = String(b.getAttribute('onclick') || '');
+      if (/视频解析|视频讲解/.test(txt)) return b;
+      if (/goVideo|aiNineScenes|playVideo|openVideo|aiVid|wrongPlay|ctbExplainAt/.test(oc) && /视频|讲解/.test(txt)) return b;
+    } catch (e) { }
+    return null;
+  }
+  function wFromEl(el) {
     try {
-      if (!done && W.C120 && W.C120.openStage && W.C120.openStage.__ctmTake) {
-        W.C120.openStage.__ctmOld.call(W.C120, w);
+      var oc = (el.getAttribute && el.getAttribute('onclick')) || '';
+      var m = oc.match(/['"]([A-Za-z0-9_\-:.]{1,40})['"]/);
+      if (m) { var w0 = findW(m[1]); if (w0) return w0; }
+      var h = el.closest ? el.closest('[data-id],[data-wid],[data-wrong-id],[data-wrong]') : null;
+      if (h) {
+        var id = h.getAttribute('data-id') || h.getAttribute('data-wid') || h.getAttribute('data-wrong-id') || h.getAttribute('data-wrong');
+        var w1 = findW(id); if (w1) return w1;
       }
-    } catch (e3) { }
-  });
+      if (panelW) return panelW;
+      if (W.CTV9 && W.CTV9.state && W.CTV9.state.w) {
+        var sw = W.CTV9.state.w;
+        if (sw && (sw.id != null || sw.question)) return sw;
+      }
+    } catch (e) { }
+    return null;
+  }
+  D.addEventListener('click', function (ev) {
+    try {
+      var b = videoBtnOf(ev.target);
+      if (!b) return;
+      var w = wFromEl(b);
+      if (!w) return;
+      var f0 = readW(w);
+      if (!f0.q && !f0.img) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (typeof ev.stopImmediatePropagation === 'function') ev.stopImmediatePropagation();
+      if (root.classList.contains('on')) close();
+      setTimeout(function () { open(w, { auto: true }); }, 5);
+    } catch (e) { }
+  }, true);
 
   /* ---------- 12.5) 原版舞台上仍保留「🎬 AI 微课」入口（从原版可再切回微课） ---------- */
+  /* 老舞台正在讲的那道题（按舞台上的题干前缀去错题本里对），避免切回微课串到别的题 */
+  function wrongFromStage() {
+    try {
+      var list = W.wrongs || [];
+      var st = D.getElementById('c120Stage');
+      var txt = st ? String(st.textContent || '').replace(/\s+/g, '') : '';
+      if (txt.length > 20) {
+        for (var i = list.length - 1; i >= 0; i--) {
+          var q = String((list[i] && (list[i].question || list[i].stem)) || '').replace(/\s+/g, '');
+          if (q.length >= 10 && txt.indexOf(q.slice(0, 16)) >= 0) return list[i];
+        }
+      }
+      var si = W.C121 && W.C121.stageInfo && W.C121.stageInfo();
+      if (si && si.segs && si.segs.length) {
+        var body = String(si.segs[0].body || '').replace(/\s+/g, '');
+        for (var j = list.length - 1; j >= 0; j--) {
+          var q2 = String((list[j] && (list[j].question || list[j].stem)) || '').replace(/\s+/g, '');
+          if (q2.length >= 10 && body.indexOf(q2.slice(0, 14)) >= 0) return list[j];
+        }
+      }
+    } catch (e) { }
+    return null;
+  }
   function mountBtn() {
     var stg = D.getElementById('c120Stage');
     var inStage = !!(stg && stg.classList.contains('on'));
@@ -178172,14 +178615,14 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
         'box-shadow:0 6px 18px rgba(0,0,0,.35);letter-spacing:.5px;';
       b.addEventListener('click', function (ev) {
         ev.preventDefault(); ev.stopPropagation();
-        open((W.CTM && W.CTM.lastW) || null, { auto: true });
+        open(wrongFromStage() || (W.CTM && W.CTM.lastW) || null, { auto: true });
       });
       stg.appendChild(b);
     }
     b.style.display = '';
   }
 
-  setInterval(function () { hook(); mountBtn(); }, 800);
+  setInterval(function () { hook(); mountBtn(); }, 500);
   hook();
 
   /* ---------- 13) 导出 ---------- */
@@ -178193,9 +178636,9 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     isFull: function () { return !!S.full; },
     lastW: null
   };
-  function V_BUILD() { try { return W.__APP_BUILD__ || '10.348'; } catch (e) { return '10.348'; } }
+  function V_BUILD() { try { return W.__APP_BUILD__ || '10.345'; } catch (e) { return '10.345'; } }
 
-  console.log('[CTM] AI 微课模块已就绪（视频解析直出：原题圈画 + AI 口语稿 + 知识回顾 · 合并微课 · 全屏讲解）');
+  console.log('[CTM] AI 微课模块已就绪（所有视频解析直出 · 九段：题目回顾→核心概念→公式定理→详细步骤→易错点→同类模型→秒杀技巧→错误分析→变式）');
 })(window, document);
 
 </script>
