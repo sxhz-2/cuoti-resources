@@ -2903,7 +2903,7 @@ try {
   'use strict';
   var W = window;
   if (W.CTB_ANS) return;
-  try { W.__APP_BUILD__ = '10.351'; W.__CTB_BUILD__ = '10.351'; } catch (e) { }
+  try { W.__APP_BUILD__ = '10.352'; W.__CTB_BUILD__ = '10.352'; } catch (e) { }
   try { W.__CTB_MENU_VER__ = '10.335'; } catch (e) { }
 
   
@@ -130565,7 +130565,7 @@ c126Ensure();
 
 var C127A = {
   engine: 'auto', lang: 'zh-CN', drag: false, preview: 0, wasPlaying: false,
-  imeOn: false, imeTimer: null, big: true, teach: true, lastCommit: 0,
+  imeOn: false, imeTimer: null, big: false, teach: true, lastCommit: 0,
   micPrev: null, seekEl: null, teachMark: null, fallbackTold: false
 };
 var C127_ENGINES = [
@@ -131457,10 +131457,10 @@ function c128Css() {
     '#c128Board .c128-row{margin:0 0 9px!important;padding:7px 9px!important;border-left:4px solid rgba(157,214,189,.45)!important;',
     '  border-radius:0 7px 7px 0!important;background:rgba(255,255,255,.035)!important;}',
     '#c128Board .c128-row.done{opacity:.62!important;}',
-    '#c128Board .c128-row.done .c128-main{font-size:15px!important;font-weight:500!important;color:#bfdfcf!important;}',
+    '#c128Board .c128-row.done .c128-main{font-size:13px!important;font-weight:500!important;color:#bfdfcf!important;}',
     '#c128Board .c128-row.cur{border-left-color:#ffd479!important;background:rgba(255,212,121,.10)!important;',
-    '  box-shadow:0 0 0 1px rgba(255,212,121,.28)!important;}',
-    '#c128Board .c128-main{font-size:clamp(19px,3.6vw,29px)!important;font-weight:800!important;',
+      '  box-shadow:0 0 0 1px rgba(255,212,121,.28)!important;}',
+    '#c128Board .c128-main{font-size:clamp(19px,3.6vw,29px)!important;font-weight:600!important;',
     '  line-height:1.45!important;color:#fffdf3!important;word-break:break-word!important;white-space:pre-wrap!important;}',
     '#c128Board .c128-main.eq{font-family:Consolas,"Courier New",monospace!important;color:#ffe6a8!important;letter-spacing:.2px!important;}',
     '#c128Board .c128-note{font-size:14px!important;line-height:1.5!important;color:#a9d8c2!important;margin-top:4px!important;}',
@@ -132542,8 +132542,8 @@ function c129FixDiag() {
  
 function c129Bump() {
   try {
-    W.__CTB_BUILD__ = '10.351';
-    W.__APP_BUILD__ = '10.351';
+    W.__CTB_BUILD__ = '10.352';
+    W.__APP_BUILD__ = '10.352';
     var tag = D.getElementById('ctbVerTag');
     if (tag && /10\.11\d|10\.12\d|10\.2[0-3]\d/.test(tag.textContent || '')) {
       tag.textContent = 'v10.241';
@@ -132974,7 +132974,21 @@ function c130Arm(fi) {
   if (C130.dog) { clearTimeout(C130.dog); C130.dog = null; }
   var ms = Math.min(45000, Math.max(3000, C130.est * 1000 * 1.85 + 3000));
   C130.dog = setTimeout(function () {
-    if (C130.active && C130.fi === fi) c130Advance(fi);
+    if (C130.active && C130.fi === fi) {
+      /* 10.352 修复「播放不完整」：看门狗到点时若语音引擎仍在真实发声
+         （speaking/pending），说明这句还没念完 —— 续期看门狗等它念完，
+         不再按估算时长硬掐断跳步（此前文本较长的步骤念到一半就被切）。
+         最多续 6 次（约 4 分钟），防个别设备引擎假死 speaking 永远为 true 卡死整场。 */
+      var busy = false;
+      try { busy = !!(W.speechSynthesis && (W.speechSynthesis.speaking || W.speechSynthesis.pending)); } catch (e) { }
+      if (busy && (C130.zom || 0) < 6) {
+        C130.zom = (C130.zom || 0) + 1;
+        c130Arm(fi);
+        return;
+      }
+      C130.zom = 0;
+      c130Advance(fi);
+    }
   }, ms);
 }
 function c130Advance(fi) {
@@ -133002,6 +133016,7 @@ function speakFlat(fi) {
   C130.starts++;
   C130.active = true; C130.fi = fi; C130.t0 = Date.now();
   C130.est = c130Est(txt);
+  C130.zom = 0;   /* 10.352：每句新开始时清零看门狗续期计数 */
   if (!txt) { c130Arm(fi); return; }
   var hasTTS = !!(W.speechSynthesis && typeof W.SpeechSynthesisUtterance === 'function');
   C130.noTts = !hasTTS;
@@ -133116,7 +133131,7 @@ function c130Css() {
     '#c128Board{overflow:hidden!important;padding:8px 10px 8px!important;}',
     '#c128Board .c128-top{font-size:11.5px!important;padding-bottom:4px!important;margin-bottom:6px!important;}',
     '#c128Board .c128-row{margin:0 0 6px!important;padding:5px 8px!important;}',
-    '#c128Board .c128-main{font-size:clamp(17px,3.3vw,26px)!important;line-height:1.35!important;}',
+    '#c128Board .c128-main{font-size:clamp(14px,2.4vw,17px)!important;font-weight:600!important;line-height:1.45!important;}',
     '#c128Board .c128-note{font-size:12.5px!important;line-height:1.4!important;}',
     '#c128Board .c128-foot{display:none!important;}',
     '#c128Board .c130-next{margin-top:10px!important;padding:9px 10px!important;',
@@ -133587,7 +133602,7 @@ function c130Rebuild() {
   return true;
 }
 function c130Bump() {
-  try { W.__CTB_BUILD__ = '10.351'; } catch (e) { }   /* 10.220: 全局构建版本统一，不再被模块内部版本覆盖 */
+  try { W.__CTB_BUILD__ = '10.352'; } catch (e) { }   /* 10.220: 全局构建版本统一，不再被模块内部版本覆盖 */
   try { if (W.C128) W.C128.version = C130.ver; } catch (e) { }
   try { if (W.C127) W.C127.version = C130.ver; } catch (e) { }
   try { if (W.C121) W.C121.version = C130.ver; } catch (e) { }
@@ -158148,7 +158163,7 @@ boot();
   var W = window, D = document;
   if (W.__CTB240__) return;
   W.__CTB240__ = 1;
-  var VER = "10.351";   /* 10.265：与 BUILD 对齐（此前一直停在 10.240，导致界面看不出装的是哪个版本）；10.338 版本号统一 */
+  var VER = "10.352";   /* 10.265：与 BUILD 对齐（此前一直停在 10.240，导致界面看不出装的是哪个版本）；10.338 版本号统一 */
 
   /* ---------- 1) 版本号：属性劫持，对抗 c129Bump 定时写回 ---------- */
   ["__APP_BUILD__", "__CTB_BUILD__", "__CTB_MENU_VER__"].forEach(function (k) {
@@ -168920,8 +168935,8 @@ try {
   };
 
   try {
-    W.__APP_BUILD__ = '10.351';
-    W.__CTB_BUILD__ = '10.351';
+    W.__APP_BUILD__ = '10.352';
+    W.__CTB_BUILD__ = '10.352';
     W.__CTB_MENU_VER__ = '10.335';
   } catch (e) { }
   try { console.log('[CTB] 10.277 文字解析已独立成书面通道（与视频不重复）'); } catch (e) { }
@@ -172523,7 +172538,7 @@ return B;
 
   /* 版本号：老模块每 900ms 写回 10.276，这里持续纠正 */
   setInterval(function () {
-    try { W.__CTB_BUILD__ = '10.351'; W.__APP_BUILD__ = '10.351'; W.__CTB_MENU_VER__ = '10.335'; } catch (e) { }
+    try { W.__CTB_BUILD__ = '10.352'; W.__APP_BUILD__ = '10.352'; W.__CTB_MENU_VER__ = '10.335'; } catch (e) { }
   }, 800);
 
   /* ============ 16. 身份解析：谁被点，就讲谁 ============
@@ -172623,14 +172638,14 @@ return B;
       var _bump0 = W.c129Bump;
       W.c129Bump = function () {
         try { _bump0.apply(W, arguments); } catch (e) { }
-        try { W.__CTB_BUILD__ = '10.351'; W.__APP_BUILD__ = '10.351'; } catch (e) { }
+        try { W.__CTB_BUILD__ = '10.352'; W.__APP_BUILD__ = '10.352'; } catch (e) { }
       };
     }
   } catch (e) { }
 
   try {
-    W.__APP_BUILD__ = '10.351';
-    W.__CTB_BUILD__ = '10.351';
+    W.__APP_BUILD__ = '10.352';
+    W.__CTB_BUILD__ = '10.352';
     W.__CTB_MENU_VER__ = '10.335';
   } catch (e) { }
   try { console.log('[CTB] 10.284 V278 已就绪：全科载体 + 一口气讲完'); } catch (e) { }
@@ -175799,8 +175814,8 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
   try { wrap(W.aiv2, 'open', byId); } catch (e) { }
   /* 版本号统一：全部写 10.338，压过历史补丁 */
   setInterval(function () {
-    try { W.__CTB_BUILD__ = '10.351'; } catch (e) { }
-    try { W.__APP_BUILD__ = '10.351'; } catch (e) { }
+    try { W.__CTB_BUILD__ = '10.352'; } catch (e) { }
+    try { W.__APP_BUILD__ = '10.352'; } catch (e) { }
     try {
       var t = D.getElementById('ctbVerTag');
       if (t && t.textContent !== 'v10.351') t.textContent = 'v10.351';
@@ -176443,7 +176458,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     try {
       var vt = D.getElementById('ctbVerTag');
       if (vt && vt.textContent !== 'v10.351') vt.textContent = 'v10.351';
-      W.__CTB_BUILD__ = '10.351';
+      W.__CTB_BUILD__ = '10.352';
     } catch (e) { }
   };
   reassertAll();
@@ -176665,7 +176680,24 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     };
     ss.speak = function (u) {
       var now = Date.now();
-      if (now - lastSpeak < 180) return;
+      if (now - lastSpeak < 180) {
+        /* 10.352 修复「播放不完整」：限流丢弃的 utterance 不会排队、永远等不到 onend，
+           原先只能靠 1.85× 估算的看门狗慢推进。这里给被丢弃的请求按估算朗读时长
+           补发一个完成信号（调用调用方自己的 onend），保证逐句推进不断档。 */
+        try {
+          var oEndD = u.onend, doneD = false;
+          function finD(e) {
+            if (doneD) return;
+            doneD = true;
+            if (oEndD) try { oEndD.call(u, e); } catch (x) { }
+          }
+          u.onend = finD;
+          if (u.onerror) { var oErrD = u.onerror; u.onerror = finD; }
+          var lenD = String(u.text || '').length;
+          setTimeout(function () { finD({}); }, Math.max(1800, Math.min(16000, lenD / 3.9 * 1000)));
+        } catch (e) { }
+        return;
+      }
       lastSpeak = now;
       var started = false, done = false;
       var oStart = u.onstart, oEnd = u.onend, oErr = u.onerror;
