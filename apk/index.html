@@ -2903,7 +2903,7 @@ try {
   'use strict';
   var W = window;
   if (W.CTB_ANS) return;
-  try { W.__APP_BUILD__ = '10.357'; W.__CTB_BUILD__ = '10.357'; } catch (e) { }
+  try { W.__APP_BUILD__ = '10.358'; W.__CTB_BUILD__ = '10.358'; } catch (e) { }
   try { W.__CTB_MENU_VER__ = '10.335'; } catch (e) { }
 
   
@@ -5438,7 +5438,7 @@ body.ctb-rdbar-on{padding-bottom:calc(78px + 62px + env(safe-area-inset-bottom,0
           '<div style="font-size:12px;color:#999;margin-top:2px;">写全了 '+sixFilled(e)+'/6 块　·　关联错题 '+wrongCount(STATE.subj, STATE.ch)+' 道</div>'+
         '</div>'+
         '<div style="display:flex;gap:8px;flex-wrap:wrap;">'+
-          '<button id="kbPlay" style="background:linear-gradient(135deg,#6a5acd,#8a2be2);color:#fff;border:none;border-radius:8px;padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer;">🎬 视频讲解</button>'+
+          '<button id="kbPlay" style="background:linear-gradient(135deg,#6a5acd,#8a2be2);color:#fff;border:none;border-radius:8px;padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer;">🎬 梳理课</button>'+
           '<button id="kbVid" style="background:linear-gradient(135deg,#e8590c,#f76707);color:#fff;border:none;border-radius:8px;padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer;">📺 真人视频</button>'+
           '<button id="kbCopy" style="background:#f2f2f5;border:none;border-radius:8px;padding:9px 12px;font-size:13px;cursor:pointer;">📋 复制</button>'+
         '</div>'+
@@ -5682,7 +5682,7 @@ body.ctb-rdbar-on{padding-bottom:calc(78px + 62px + env(safe-area-inset-bottom,0
         '</div>';
     if(withActions){
       out += '<div style="display:flex;gap:6px;">'+
-        '<button class="item-btn primary btn-sm" data-act="video" data-ch="'+esc(name)+'">🎬 视频讲解</button>'+
+        '<button class="item-btn primary btn-sm" data-act="video" data-ch="'+esc(name)+'">🎬 梳理课</button>'+
         '<button class="item-btn btn-sm" data-act="realvideo" data-ch="'+esc(name)+'">📺 真人视频</button>'+
         '<button class="item-btn btn-sm" data-act="copy" data-ch="'+esc(name)+'">📋 复制</button>'+
       '</div>';
@@ -5748,7 +5748,7 @@ body.ctb-rdbar-on{padding-bottom:calc(78px + 62px + env(safe-area-inset-bottom,0
   }
 
    
-  /* 10.357: 知识点命名以人教版课本为标准 —— 识别结果入库前统一清洗：
+  /* 10.358: 知识点命名以人教版课本为标准 —— 识别结果入库前统一清洗：
    先拒绝题目/习题原句（问号、句号结尾、超长描述），再处理拼接名：
    全角/半角逗号、分号拼接只留第一段；顿号是课本术语组成部分（如「上、下」）保留不动；
    宁可不标，不标错。 */
@@ -16406,8 +16406,8 @@ var DEEP_PROMPT = '你是高中名师，要给一名做错了这道题的学生�
   '}\n' +
   '要求（视频九项口播通道 · 与文字解析同源、不重复铺完整验算）：本通道讲清这道题的逐步推导，并写一步最关键代入；概念辨析与采分点仍在文字解析里展开。coreConcept 只写本题用到的那一层含义，并列出题给的全部真实数值、单位与符号；formulas 每行写明「哪个量代入题中哪个数」并标适用条件；keySteps 至少 4 步，每步必须是「依据句 → 代入本题数值或原式 → 算出中间量 → 交给下一步」，逐步推进直到答案，每步引用题面原文字词或数字，禁止只给结论；answer 给最终答案并把答案回代题干某一条件写出验算等式；pitfalls 只写本题推导链上会断的那一步并写出错的式子，不写通用易错清单；similarModels 从本题条件结构抽象通法并引用本题解析里的一个动作；quickTricks 必须给出在本题上的具体算例（把题给数代进去算一遍），不给孤立口诀；errorDiag 引用学生作答原文片段指出断在第几步，学生没写时不写「未作答」，直接写这一步正确应该怎么写、最可能卡在哪一步；errorAnalysis 写断点定位与补救；variants 的 q 必须真的把题干一个数改掉并写出改后题面与变化说明。全篇禁止「先圈问什么」「判断对了计算只是收尾」「用 XXX」「详见解析」这类套话；九项里任何一句放之四海皆准而无本题数据的话都视为不合格。【分科目硬规则·先看传入的「科目：」】语文/英语绝不照搬数理化写法：不得写代入数值、公式运算、回代验算、改数变式、单位量纲、秒杀算例。语文按「原文回读→审题定向→字词落实→层次切分→手法判定→情感主旨→答案组装→失分点→同型设问」组织，formulas 填本题手法与答题结构术语，keySteps 写逐层读文本的动作，answer 写分点答案并引用题面原句，pitfalls 写漏手法/漏引原文/情感空泛，quickTricks 写答题模板的适用边界，variants 改设问角度而非改数字。英语按「原句与选项回读→题干定向→句子骨架拆解→语法点判定→选项辨析→语篇逻辑→答案落定→干扰项排除→同型迁移」组织，formulas 填本题语法规则，keySteps 写逐句拆解，answer 写正确选项并代回原句读一遍，pitfalls 写时态/词形/搭配/拼写，variants 换时间信号词重判时态。数学/物理/化学/生物维持本条之前的原要求。无论哪一科，每一项都必须引用本题题干、选项、答案或学生作答里的真实字词，禁止输出放到任何题上都成立的套话。' +
   'asks 必须是与本题强相关的开放性提问，学生答完你能判断对错。' +
-  /* 10.357 总约束：拒绝套话 + 逐项准确无误 + 考分占比按课本章节评估（照引 KB650，不编造） */
-  '\n【10.357 硬约束】每一项的解答必须只依据本题题面、正确答案、学生作答与课本知识点章节得出，逐项准确无误；凡放之四海皆准、放到任何题都成立的套话、报幕、鼓励句一律不写，宁可写「题面未给，无法判断」也不编。高考占分占比必须参照高考试卷标准并按课本知识点章节评估：有【高考占分】数据时照引其与题型，无数据时写「库内未标注本点占分」并按本题卷面题型给区间估计且明写「估计，非官方占分」，严禁编造分数。' + (window.CTB_EASY_RULE || '');
+  /* 10.358 总约束：拒绝套话 + 逐项准确无误 + 考分占比按课本章节评估（照引 KB650，不编造） */
+  '\n【10.358 硬约束】每一项的解答必须只依据本题题面、正确答案、学生作答与课本知识点章节得出，逐项准确无误；凡放之四海皆准、放到任何题都成立的套话、报幕、鼓励句一律不写，宁可写「题面未给，无法判断」也不编。高考占分占比必须参照高考试卷标准并按课本知识点章节评估：有【高考占分】数据时照引其与题型，无数据时写「库内未标注本点占分」并按本题卷面题型给区间估计且明写「估计，非官方占分」，严禁编造分数。' + (window.CTB_EASY_RULE || '');
 
 function deepPrompt(w) {
   return DEEP_PROMPT + '\n科目：' + (w.subject || '') + '\n知识点：' + (w.knowledge || w.topic || '') +
@@ -71448,7 +71448,7 @@ html+='<div class="nf-sec"><div class="nf-h">① 题目回顾</div>';
   window.__taF = function(id){ var el=document.getElementById('answer'+id); if(el) el.classList.toggle('show'); };
   window.__mrF = function(id){ var w=(window.wrongs||[]).filter(function(x){return x.id==id;})[0]; if(w){ w.reviewed=true; if(window.saveData) window.saveData(); if(window.showToast) window.showToast('已标记为掌握！','success'); } if(window.__renderFiltered) window.__renderFiltered(window.__FILTER_TITLE__, window.__FILTER_PRED__); };
   window.__dwF = function(id){ if(typeof confirm==='function' && !confirm('确定删除这条错题？')) return; window.wrongs=(window.wrongs||[]).filter(function(x){return x.id!=id;}); if(window.saveData) window.saveData();
-    /* 10.357-fix3：谓词缺失时不再把 undefined 传给 __renderFiltered（会 .filter(undefined) 抛错，界面停在删除前），改为显式刷新主列表 */
+    /* 10.358-fix3：谓词缺失时不再把 undefined 传给 __renderFiltered（会 .filter(undefined) 抛错，界面停在删除前），改为显式刷新主列表 */
     try {
       var pred = (typeof window.__FILTER_PRED__==='function') ? window.__FILTER_PRED__ : function(){ return true; };
       if (typeof window.__renderFiltered==='function') window.__renderFiltered(window.__FILTER_TITLE__||'错题本', pred);
@@ -132556,8 +132556,8 @@ function c129FixDiag() {
  
 function c129Bump() {
   try {
-    W.__CTB_BUILD__ = '10.357';
-    W.__APP_BUILD__ = '10.357';
+    W.__CTB_BUILD__ = '10.358';
+    W.__APP_BUILD__ = '10.358';
     var tag = D.getElementById('ctbVerTag');
     if (tag && /10\.11\d|10\.12\d|10\.2[0-3]\d/.test(tag.textContent || '')) {
       tag.textContent = 'v10.241';
@@ -133601,7 +133601,7 @@ function c130Rebuild() {
   return true;
 }
 function c130Bump() {
-  try { W.__CTB_BUILD__ = '10.357'; } catch (e) { }   /* 10.220: 全局构建版本统一，不再被模块内部版本覆盖 */
+  try { W.__CTB_BUILD__ = '10.358'; } catch (e) { }   /* 10.220: 全局构建版本统一，不再被模块内部版本覆盖 */
   try { if (W.C128) W.C128.version = C130.ver; } catch (e) { }
   try { if (W.C127) W.C127.version = C130.ver; } catch (e) { }
   try { if (W.C121) W.C121.version = C130.ver; } catch (e) { }
@@ -158162,7 +158162,7 @@ boot();
   var W = window, D = document;
   if (W.__CTB240__) return;
   W.__CTB240__ = 1;
-  var VER = "10.357";   /* 10.265：与 BUILD 对齐（此前一直停在 10.240，导致界面看不出装的是哪个版本）；10.338 版本号统一 */
+  var VER = "10.358";   /* 10.265：与 BUILD 对齐（此前一直停在 10.240，导致界面看不出装的是哪个版本）；10.338 版本号统一 */
 
   /* ---------- 1) 版本号：属性劫持，对抗 c129Bump 定时写回 ---------- */
   ["__APP_BUILD__", "__CTB_BUILD__", "__CTB_MENU_VER__"].forEach(function (k) {
@@ -168934,8 +168934,8 @@ try {
   };
 
   try {
-    W.__APP_BUILD__ = '10.357';
-    W.__CTB_BUILD__ = '10.357';
+    W.__APP_BUILD__ = '10.358';
+    W.__CTB_BUILD__ = '10.358';
     W.__CTB_MENU_VER__ = '10.335';
   } catch (e) { }
   try { console.log('[CTB] 10.277 文字解析已独立成书面通道（与视频不重复）'); } catch (e) { }
@@ -172537,7 +172537,7 @@ return B;
 
   /* 版本号：老模块每 900ms 写回 10.276，这里持续纠正 */
   setInterval(function () {
-    try { W.__CTB_BUILD__ = '10.357'; W.__APP_BUILD__ = '10.357'; W.__CTB_MENU_VER__ = '10.335'; } catch (e) { }
+    try { W.__CTB_BUILD__ = '10.358'; W.__APP_BUILD__ = '10.358'; W.__CTB_MENU_VER__ = '10.335'; } catch (e) { }
   }, 800);
 
   /* ============ 16. 身份解析：谁被点，就讲谁 ============
@@ -172637,14 +172637,14 @@ return B;
       var _bump0 = W.c129Bump;
       W.c129Bump = function () {
         try { _bump0.apply(W, arguments); } catch (e) { }
-        try { W.__CTB_BUILD__ = '10.357'; W.__APP_BUILD__ = '10.357'; } catch (e) { }
+        try { W.__CTB_BUILD__ = '10.358'; W.__APP_BUILD__ = '10.358'; } catch (e) { }
       };
     }
   } catch (e) { }
 
   try {
-    W.__APP_BUILD__ = '10.357';
-    W.__CTB_BUILD__ = '10.357';
+    W.__APP_BUILD__ = '10.358';
+    W.__CTB_BUILD__ = '10.358';
     W.__CTB_MENU_VER__ = '10.335';
   } catch (e) { }
   try { console.log('[CTB] 10.284 V278 已就绪：全科载体 + 一口气讲完'); } catch (e) { }
@@ -174688,7 +174688,7 @@ return B;
   var _t291 = setInterval(function () {
     try {
       var t = document.getElementById('ctbVerTag');
-      if (t && !/10\.322/.test(t.textContent || '')) t.textContent = 'v10.357';
+      if (t && !/10\.322/.test(t.textContent || '')) t.textContent = 'v10.358';
     } catch (e) { }
     if (++_n291 > 60) clearInterval(_t291);
   }, 1000);
@@ -174734,7 +174734,7 @@ return B;
     bump();
     try {
       var el = document.getElementById('ctbVerTag');
-      if (el && !/10\.322/.test(el.textContent || '')) el.textContent = 'v10.357';
+      if (el && !/10\.322/.test(el.textContent || '')) el.textContent = 'v10.358';
     } catch (e) { }
     if (++n > 60) clearInterval(t);
   }, 1000);
@@ -175813,11 +175813,11 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
   try { wrap(W.aiv2, 'open', byId); } catch (e) { }
   /* 版本号统一：全部写 10.338，压过历史补丁 */
   setInterval(function () {
-    try { W.__CTB_BUILD__ = '10.357'; } catch (e) { }
-    try { W.__APP_BUILD__ = '10.357'; } catch (e) { }
+    try { W.__CTB_BUILD__ = '10.358'; } catch (e) { }
+    try { W.__APP_BUILD__ = '10.358'; } catch (e) { }
     try {
       var t = D.getElementById('ctbVerTag');
-      if (t && t.textContent !== 'v10.357') t.textContent = 'v10.357';
+      if (t && t.textContent !== 'v10.358') t.textContent = 'v10.358';
     } catch (e) { }
   }, 700);
 })(window, document);
@@ -176456,8 +176456,8 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     }
     try {
       var vt = D.getElementById('ctbVerTag');
-      if (vt && vt.textContent !== 'v10.357') vt.textContent = 'v10.357';
-      W.__CTB_BUILD__ = '10.357';
+      if (vt && vt.textContent !== 'v10.358') vt.textContent = 'v10.358';
+      W.__CTB_BUILD__ = '10.358';
     } catch (e) { }
   };
   reassertAll();
@@ -176818,7 +176818,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
 })(window, document);
 </script>
 
-<!-- [10.357-CLEAN] 讲题页护眼重设计 + 串科根治：
+<!-- [10.358-CLEAN] 讲题页护眼重设计 + 串科根治：
      ① 串科根治：语文兜底规则 /虚词|之|其|而|以/ 的单字分支在任何中文题面都会误命中，
         导致数学题板书讲出「文言虚词」。本模块拦截该规则（无文言/虚词上下文一律不命中），
         并在讲题对象缺学科时按题面关键词补齐学科，杜绝外学科术语被兜底强塞；
@@ -176952,7 +176952,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
 </script>
 
 <script id="ctm-script">
-/* ================= 10.357 · CTM  AI 微课（视频解析直出 · 合并微课 + 全屏讲解文字铺满整屏） ================= */
+/* ================= 10.358 · CTM  AI 微课（视频解析直出 · 合并微课 + 全屏讲解文字铺满整屏） ================= */
 (function (W, D) {
   'use strict';
   if (W.CTM) return;
@@ -176960,7 +176960,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
   /* ---------- 1) 样式 ---------- */
   var CSS = [
     '#ctmStage{position:fixed;inset:0;z-index:2147483100;display:none;background:#0e1014;}',
-    /* 10.357: 问答入口(#c124QA/#c124QAFab/#vqa131Dock)不再强制隐藏，视频解析问答恢复可用 */
+    /* 10.358: 问答入口(#c124QA/#c124QAFab/#vqa131Dock)不再强制隐藏，视频解析问答恢复可用 */
     'body.ctm-on #c123Hub,body.ctm-on #c123Side,body.ctm-on #notesFab,body.ctm-on #kbpFab,body.ctm-on #kbReaderFab,body.ctm-on #kbAudioFab,body.ctm-on #ctb116BenchBtn,body.ctm-on #ctb290Ball,body.ctm-on #ctb292Chip,body.ctm-on #cuEntry{display:none !important;}',
     '#ctmStage.on{display:block;}',
     '#ctmView{position:absolute;left:50%;top:50%;width:1280px;height:720px;transform-origin:50% 50%;',
@@ -177060,9 +177060,9 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     '#ctmView.ctm-fs{left:0!important;top:0!important;width:100%!important;height:100%!important;transform:none!important;box-shadow:none!important;}',
     'body.ctm-full-on #ctmStage{width:100vw!important;height:100vh!important;inset:0!important;}',
     'body.ctm-full-on #ctmView{left:0!important;top:0!important;width:100vw!important;height:100vh!important;transform:none!important;}',
-    /* 10.357-fix3：三个恢复入口钉在视口底部，脱离被 cover 放大的舞台，竖屏横屏都可见；原生全屏下 documentElement 全屏，fixed 依然贴视口 */
+    /* 10.358-fix3：三个恢复入口钉在视口底部，脱离被 cover 放大的舞台，竖屏横屏都可见；原生全屏下 documentElement 全屏，fixed 依然贴视口 */
     'body.ctm-on #ctmDock{display:none!important;}',
-    '/* 10.357: 原 dock 层级低于不透明舞台被整块遮住，入口已回到 .ctm-ctrl / #ctmView */',
+    '/* 10.358: 原 dock 层级低于不透明舞台被整块遮住，入口已回到 .ctm-ctrl / #ctmView */',
     'body:not(.ctm-on) #ctmDock{display:none!important;}',
     '#ctmDock .ctm-btn{height:34px;font-size:12.5px;padding:0 9px;white-space:nowrap;}',
     '@media (max-width:480px){#ctmDock .ctm-btn{height:32px;font-size:12px;padding:0 7px;}}',
@@ -177158,12 +177158,12 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     '  #ctmFsPage{padding:52px 4vw 132px;}',
     '}',
     '@media (max-width:820px){.ctm-sub{font-size:16px;}}',
-    /* 10.357: 横屏按钮多，控制条换行，避免下一页/页码溢出视口 */
+    /* 10.358: 横屏按钮多，控制条换行，避免下一页/页码溢出视口 */
     '@media (max-height:560px){.ctm-ctrl{flex-wrap:wrap!important;height:auto!important;min-height:52px;}}',
-    /* 10.357: 播放界面内嵌问答/作答抽屉，不依赖 #c120Stage */
+    /* 10.358: 播放界面内嵌问答/作答抽屉，不依赖 #c120Stage */
     '#ctmQADrawer,#ctmPracDrawer{position:absolute;left:0;right:0;top:0;bottom:0;z-index:15;display:none;flex-direction:column;background:rgba(14,17,23,.985);font-family:"PingFang SC","Microsoft YaHei",sans-serif;color:#e8edf3;}',
     '#ctmQADrawer.on,#ctmPracDrawer.on{display:flex;}',
-    /* 10.357: 原先 .toast z-index=2000，被不透明微课舞台(2147483100)完全盖住，
+    /* 10.358: 原先 .toast z-index=2000，被不透明微课舞台(2147483100)完全盖住，
        微课内所有提示用户都看不见。提到舞台之上，任何反馈可见。 */
     '.toast{z-index:2147483600!important;}',
     '#ctmVer{position:absolute;top:6px;left:12px;z-index:40;font-size:11px;color:rgba(255,255,255,.5);pointer-events:none;font-family:sans-serif;}',
@@ -177189,10 +177189,10 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     '#ctmPracShot.on{display:block;}',
     '#ctmPracRes{display:none;margin-top:10px;padding:10px 12px;border-radius:9px;background:rgba(30,90,60,.22);border-left:3px solid #52c41a;font-size:clamp(14px,1.9vh,18px);line-height:1.65;white-space:pre-wrap;word-break:break-word;}',
     '#ctmPracRes.on{display:block;}',
-    /* 10.357: 作答区显示原题图，带图题必须看图才能算 */
+    /* 10.358: 作答区显示原题图，带图题必须看图才能算 */
     '#ctmPracPic{display:none;max-width:100%;max-height:42vh;border-radius:8px;margin:4px 0 10px;border:1px solid rgba(255,255,255,.25);background:#fff;cursor:zoom-in;object-fit:contain;}',
     '#ctmPracPic.on{display:block;}',
-    /* 10.357: 图上标注数据 —— svg 标注层 + 数据表 */
+    /* 10.358: 图上标注数据 —— svg 标注层 + 数据表 */
     '#ctmPracPicWrap{position:relative;display:inline-block;max-width:100%;margin:4px 0 10px;}',
     '#ctmPracPicWrap svg{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible;}',
     '#ctmPracData{display:none;margin:2px 0 10px;padding:9px 11px;border-radius:9px;background:rgba(30,90,60,.22);border-left:3px solid #52c41a;font-size:clamp(12px,1.6vh,15px);line-height:1.7;color:#d9f2e2;white-space:pre-wrap;word-break:break-word;}',
@@ -177200,7 +177200,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     '#ctmPracRead{display:block;width:100%;margin:2px 0 8px;padding:9px;border:1px solid #4a90d9;background:#1d4e6b;color:#fff;border-radius:9px;font-size:14px;font-weight:700;cursor:pointer;}',
     '#ctmPracNoPic{display:none;margin:4px 0 10px;padding:8px 10px;border-radius:8px;background:rgba(255,190,60,.14);border-left:3px solid #ffbe3c;font-size:clamp(13px,1.7vh,16px);line-height:1.6;color:#ffe0a8;}',
     '#ctmPracNoPic.on{display:block;}',
-    /* 10.357: 解析字号回归正常，避免大字号浮层盖住题干 */
+    /* 10.358: 解析字号回归正常，避免大字号浮层盖住题干 */
     '.ctm-fs .ctm-review{overflow-y:auto!important;}',
     '.ctm-fs .ctm-revbox{padding:2vh 4vw!important;gap:1.2vh!important;justify-content:flex-start!important;}',
     '.ctm-fs .ctm-revttl{font-size:clamp(18px,2.6vh,28px)!important;}',
@@ -177221,7 +177221,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
   root.id = 'ctmStage';
   root.innerHTML =
     '<div id="ctmView">' +
-    '  <div id="ctmVer">v10.357</div>' +
+    '  <div id="ctmVer">v10.358</div>' +
     '  <div class="ctm-badge">🎬 AI 微课 · 原题逐句标注 + 逐步板书</div>' +
     '  <div class="ctm-kp" id="ctmKp"></div>' +
     '  <button type="button" class="ctm-xbtn" id="ctmImgBtn">🖼 原图</button>' +
@@ -177277,7 +177277,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     '  </div>' +
     '</div>';
   (D.body || D.documentElement).appendChild(root);
-  /* 10.357-fix3：固定入口 dock，body 直属，避免被 #ctmView 的 scale 推出视口 */
+  /* 10.358-fix3：固定入口 dock，body 直属，避免被 #ctmView 的 scale 推出视口 */
   var dock = D.createElement('div');
   dock.id = 'ctmDock';
   (D.body || D.documentElement).appendChild(dock);
@@ -177291,7 +177291,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
       elImgMask = $('ctmImgMask'), elImgBig = $('ctmImgBig'), btnAI = $('ctmAI'), btnAsk = $('ctmAsk'), btnRV = $('ctmRealVid'), btnPrac = $('ctmPrac'),
       elFsPage = $('ctmFsPage'), elFsWrap = $('ctmFsWrap'), elFsBody = $('ctmFsBody'),
       elPic = $('ctmPic'), elPicWrap = $('ctmPicWrap'), elPicImg = $('ctmPicImg'), elPicSvg = $('ctmPicSvg'), btnPen = $('ctmPen');
-  /* 10.357 修复：撤销把入口移入低层级 dock 的做法。
+  /* 10.358 修复：撤销把入口移入低层级 dock 的做法。
      根因：#ctmDock 的 z-index(2147483000) 低于不透明 #ctmStage(2147483100)，dock 被整块遮住，
      导致播放键 / 提问 / 真人视频 / 当场练 / 全屏 / 关闭 / 翻页全部不可见。
      fit() 已改为响应式铺满视口，按钮留在原 DOM 位置即在视口内，与截图可见的控制条同一套定位。 */
@@ -177408,7 +177408,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
             localSteps: null, localSecs: null, localReview: null, aiSteps: null, aiSecs: null, aiReview: null, aiOn: false, aiBusy: false, aiGen: 0,
             picMarks: null, picOn: false, picBusy: false, picGen: 0, picBox: { w: 0, h: 0 },
             full: false,
-            /* 10.357-fix3 全屏分页：固定字号 + 写满翻页 + 可回看 */
+            /* 10.358-fix3 全屏分页：固定字号 + 写满翻页 + 可回看 */
             fsAllLines: null, fsCap: 0, fsPage: 0, fsMax: 1, fsManual: false };
 
   /* ---------- 5) 九段结构（题目回顾→核心概念→公式定理→详细步骤→易错点→同类模型→秒杀技巧→错误分析→变式） ---------- */
@@ -177423,7 +177423,22 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     { k: 'w', t: '错误分析', ic: '🔍', hint: '错在哪一步、为什么错' },
     { k: 'v', t: '变式', ic: '🎯', hint: '换个条件再练，独立做对才算会' }
   ];
-  function secOf(k) { for (var i = 0; i < SEC9.length; i++) if (SEC9[i].k === k) return SEC9[i]; return SEC9[0]; }
+  var SEC9_KP = [
+    { k: 'q', t: '知识全景', ic: '🗺️', hint: '这个考点是什么、高考怎么考' },
+    { k: 'c', t: '定义引入', ic: '💡', hint: '定义是怎么来的、解决什么问题' },
+    { k: 'f', t: '定理内涵', ic: '📐', hint: '公式逐项讲透、适用前提' },
+    { k: 's', t: '重点题型', ic: '🧩', hint: '高考重点题型一网打尽' },
+    { k: 'e', t: '易错点', ic: '⚠️', hint: '本考点最容易错的地方' },
+    { k: 'm', t: '例题精讲', ic: '📝', hint: '不同题型的例题完整板书' },
+    { k: 't', t: '秒杀技巧', ic: '⚡', hint: '考场快写法' },
+    { k: 'w', t: '典型失误', ic: '🔍', hint: '典型错误做法对照' },
+    { k: 'v', t: '自测变式', ic: '🎯', hint: '合上答案自己测一遍' }
+  ];
+  function secOf(k) {
+    var pool = (S.w && S.w.__kpLec) ? SEC9_KP : SEC9;
+    for (var i = 0; i < pool.length; i++) if (pool[i].k === k) return pool[i];
+    return pool[0];
+  }
   function secIndex(k) { for (var i = 0; i < SEC9.length; i++) if (SEC9[i].k === k) return i; return 0; }
   function normCmp(v) { return String(v == null ? '' : v).replace(/[\s，,。；;、：:（）()【】\[\]「」“”"'’]/g, '').toLowerCase(); }
   function lineSplit(s, n) {
@@ -177530,6 +177545,18 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
       return rows;
     }
     var kpN = f.kp || f.subj || '本题考点';
+    if (S.w && S.w.__kpLec) {
+      pushSec('q', mkRows(['本节梳理课讲解「' + kpN + '」' + (f.subj ? '（' + f.subj + '）' : '') + '，先看知识全景。', '梳理完你应能独立应对本考点的高考题型。']), '知识点梳理课');
+      pushSec('c', mkRows(info.concept ? lineSplit(info.concept, 3) : ['本考点定义与引入，AI 稿就绪后详细讲解。']), '定义引入');
+      pushSec('f', mkRows(info.formula ? lineSplit(info.formula, 3) : ['本考点核心公式与适用前提，AI 稿就绪后逐项讲透。']), '定理内涵');
+      pushSec('s', mkRows(['重点题型一网打尽：' + (info.steps ? lineSplit(info.steps, 2).join('；') : '各题型特征与套路'), 'AI 稿就绪后逐类板书讲解。']), '重点题型');
+      pushSec('e', mkRows(info.error ? lineSplit(info.error, 3) : ['本考点常见易错点，AI 稿就绪后展开。']), '易错提醒');
+      pushSec('m', mkRows(['例题精讲：不同题型各配一道完整板书例题。', 'AI 稿就绪后逐步讲解。']), '例题精讲');
+      pushSec('t', mkRows(info.quick ? lineSplit(info.quick, 2) : ['考场快写法，AI 稿就绪后讲解。']), '秒杀技巧');
+      pushSec('w', mkRows(['典型失误对照：错误写法 → 错在哪 → 正确写法。']), '典型失误');
+      pushSec('v', mkRows(['自测变式：听完后合上答案自己测一遍。']), '自测变式');
+      return out;
+    }
 
     /* ① 题目回顾：题干逐句 + 考点 / 高考占分 / 作答提示 */
     var qrows = [];
@@ -177780,7 +177807,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     }
   }
 
-  /* ---------- 7) 朗读 + 步进（10.357 重写：声音驱动画面，句句念完才切步） ----------
+  /* ---------- 7) 朗读 + 步进（10.358 重写：声音驱动画面，句句念完才切步） ----------
      旧实现的硬伤：画面按写死的秒表推进，每步先 cancel 再 speak —— 上句没念完就被截断（不连贯）；
      安卓 WebView 高频 cancel→speak 会静默丢语音请求，丢一次这步就没声，引擎卡死后全程无声；
      且 speak 不绑 onend/onerror，丢语音自己不知道也不补救。
@@ -177841,7 +177868,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
   }
 
   /* ---------- 8) 计时与进度 ---------- */
-  /* 10.357: 字幕条动态定位。真机竖屏控制条按钮多、flex-wrap 换行成 2~3 行（高约 100~150px），
+  /* 10.358: 字幕条动态定位。真机竖屏控制条按钮多、flex-wrap 换行成 2~3 行（高约 100~150px），
      写死 bottom:82px 的字幕条整条被控制条盖住——真机只露一个边（用户红圈处），
      读题时“有声音没字幕”。改为每次 UI 刷新实测控制条顶边，字幕条 bottom = 控制条总高 + 8px，
      任何换行/横竖屏/字号变化都自动跟随，字幕永远完整可见。 */
@@ -177891,7 +177918,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     try {
       loopBody();
     } catch (eL) {
-      /* 10.357 真机兜底：循环内任何异常只记日志、绝不终止 rAF —— 播放永不冻结 */
+      /* 10.358 真机兜底：循环内任何异常只记日志、绝不终止 rAF —— 播放永不冻结 */
       S.__errRun = (S.__errRun || 0) + 1;
       try { if (W.console && console.warn) console.warn('ctm loop err', eL); } catch (eC) { }
     }
@@ -177907,7 +177934,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
       S.el = el; updateUI(); return;
     }
     /* 声音模式：画面跟声音走。
-       10.357 关键修复：看门狗全部改为绝对时间。旧版判据 el > st.dur + X，
+       10.358 关键修复：看门狗全部改为绝对时间。旧版判据 el > st.dur + X，
        但声音模式 el 封顶在 st.dur，条件永远为假 —— 语音哑火时永久卡死
        （真机实测卡 00:02，重发/降级/字幕模式全部失效）。 */
     S.el = Math.min(el, st.dur); updateUI();
@@ -177939,7 +177966,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     }
   }
   function startLoop() { if (!rafOn) { rafOn = true; requestAnimationFrame(loop); } }
-  /* 10.357 播放保活：真机上 rAF 因页面后台回前台/渲染异常等原因断流时，
+  /* 10.358 播放保活：真机上 rAF 因页面后台回前台/渲染异常等原因断流时，
      3.5 秒内自动重启循环；字幕定位也由本定时器持续刷新（暂停/旋转时同样生效）。 */
   try {
     setInterval(function () {
@@ -177986,7 +178013,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
 
   /* ---------- 9) 自适应缩放 + 全屏讲解页 ---------- */
   function fit() {
-    /* 10.357: 舞台改为响应式铺满视口（含竖屏/横屏），不再按固定 1280x720 用 cover 放大。
+    /* 10.358: 舞台改为响应式铺满视口（含竖屏/横屏），不再按固定 1280x720 用 cover 放大。
        旧 cover 在竖屏 412x916 下 scale=max(412/1280,916/720)=1.27，把舞台放大到 1628px 宽，
        左右各溢出约 608px，导致题干被切、播放/全屏/关闭按钮落到屏幕外。
        复用已验证的 .ctm-fs 响应式布局：舞台 = 视口尺寸，内部用 vw/vh + clamp 字号自适应。 */
@@ -177995,7 +178022,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     elView.style.width = '100vw';
     elView.style.height = '100vh';
   }
-  /* ---------- 10.357-fix3：正常字号 + 写满翻页 + 可回看 ---------- */
+  /* ---------- 10.358-fix3：正常字号 + 写满翻页 + 可回看 ---------- */
   function fsFontSize() { return 'clamp(15px, 2.0vh, 19px)'; }
   function fsBuildLines() {
     if (S.fsAllLines && S.fsAllLines.length === S.steps.length) return S.fsAllLines;
@@ -178069,7 +178096,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     on = !!on;
     if (on === S.full) { syncFullBtn(); return; }
     S.full = on;
-    /* 10.357 真全屏：无论原生全屏成功与否，先让 CSS 铺满整屏（含竖屏/横屏） */
+    /* 10.358 真全屏：无论原生全屏成功与否，先让 CSS 铺满整屏（含竖屏/横屏） */
     elView.classList.toggle('ctm-fs', on);
     root.classList.toggle('ctm-fs-on', on);
     try { D.body.classList.toggle('ctm-full-on', on); } catch (eB) { }
@@ -178109,7 +178136,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
   }
 
   /* ---------- 10.2) AI 口语稿（把规则切句的结果交给 AI 润色成口语台词） ---------- */
-  var AI_V = 'ctm_ai_v357';
+  var AI_V = 'ctm_ai_v358';
   try { localStorage.removeItem('ctm_ai_v1'); } catch (eOld) { }
   function aiCacheKey(f) {
     var src = [f.subj, f.q, f.ans, f.ana, f.my].join('|');
@@ -178153,6 +178180,33 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     if (info.model) kdTxt += '模型：' + clipT(info.model, 160) + '\n';
     if (info.quick) kdTxt += '技巧：' + clipT(info.quick, 200) + '\n';
     if (info.exam) kdTxt += '高考占分：' + JSON.stringify(info.exam) + '\n';
+    if (S.w && S.w.__kpLec) {
+      var kpN2 = f.kp || f.subj || '本考点';
+      return '你是一位很会讲课的高中' + (f.subj || '') + '老师，要录一节「知识点梳理课」（类似一数式保姆级梳理），把「' + kpN2 + '」这个考点从零梳理一遍，不针对某道具体题目。\n' +
+        '严格按九段顺序讲：知识全景 → 定义引入 → 定理内涵 → 重点题型 → 易错点 → 例题精讲 → 秒杀技巧 → 典型失误 → 自测变式。\n\n' +
+        '【必须遵守】\n' +
+        '1. q 知识全景：这个考点是什么、解决什么问题、在教材哪册哪章、高考怎么考（题型/分值/出题位置）。优先照引下面给出的【高考占分】；没有就写「库内未标注本点占分」，再给估计区间并注明「估计，非官方占分」，严禁编造官方数据。\n' +
+        '2. c 定义引入（保姆级）：定义是怎么来的、为什么需要它；f 定理内涵：把公式逐项讲透——每个记号的含义与读法、公式成立的前提、什么时候用；基础薄弱也能跟上，不许甩公式不加解释。\n' +
+        '3. s 重点题型（全稿重点，6~12 句）：列出本考点在高考中的重点题型 2~4 类，每一类开头固定写成「题型一【中档】题型名」的格式——难度标签在前且必须是【基础】【中档】【进阶】三者之一、紧跟题型名；每类按「题型识别特征 → 解题套路分步写法 → 一道例题完整板书 → 来源」推进，把该考点的题型一网打尽。\n' +
+        '4. e 易错点：本考点学生最容易错的 2~4 处。\n' +
+        '5. m 例题精讲：再给 1~2 道不同题型的例题，每道按课本例题格式完整板书到答案。\n' +
+        '6. t 秒杀技巧：本考点考场快写法 1~2 条，各配一个算例。\n' +
+        '7. w 典型失误：给 1~2 个典型错误做法——错误写法 → 错在哪 → 正确写法。\n' +
+        '8. v 自测变式：2~3 条自测题（完整题面+答案+来源标注），由易到难，供学生合上答案自己做。\n' +
+        '13. 例题板书必须按科目书面解答规范从列式到答案一步一步：数学「解：」开头——设未知量 → 依据公式/定理列式 → 逐步代入与计算（一步一行、写全中间量）→ 得出结果 → 最后「答：」写结论；不得跳步、不得只给最终答案。\n' +
+        '9. 真实例题来源：每条例题题面末尾必须标注来源——真实出处写「（改编自某某年某某卷）」，新编的写「（AI 生成练习题）」，严禁编造试卷名称、年份或题号。\n' +
+        '10. 公式与书写格式严格依照人教版课本标准：记号用课本写法（如 P(A)、X~B(n,p)、√、分数线、a^n），定理用课本标准名称；板书按「设 → 由…得 → 代入 → 计算 → ∴ 结论」推进；禁止自创记号、禁止口语化公式。\n' +
+        '11. 全稿禁止套话：每一句都必须包含本考点的具体术语、公式或数字；写不出就如实写「库内未标注」，不许空话填充。九段一段不缺、逐段讲齐。\n' +
+        '12. 每句 15~48 字，口语化、能直接朗读；不要 markdown、不要 LaTeX，符号用 × ÷ √ ⊥ ∥ ∠ 等。\n\n' +
+        '【输出】只输出一个 JSON 对象，不要代码块、不要解释：\n' +
+        '{"five":{"wrong":"梳理要点","where":"核心公式","why":"适用前提","point":"考点","score":"高考占分估计"},' +
+        '"secs":{"q":["..."],"c":["..."],"f":["..."],"s":["..."],"e":["..."],"m":["..."],"t":["..."],"w":["..."],"v":["..."]},' +
+        '"note":{"q":"...","c":"...","f":"...","s":"...","e":"...","m":"...","t":"...","w":"...","v":"..."},' +
+        '"review":{"title":"8字以内标题","points":["要点1","要点2","要点3"]}}\n' +
+        'secs 的键固定为 q/c/f/s/e/m/t/w/v 九段，每个键的值是该段逐句台词数组，顺序不能变；note 的键与 secs 一致，每条约 10~22 字。\n\n' +
+        (kdTxt ? '【知识点库】\n' + kdTxt : '【知识点库】库内未收录「' + kpN2 + '」的详细条目，请按你对教材的掌握梳理，不得编造教材页码或原文出处。\n') +
+        (tryIdx ? '\n【重试要求】上一次输出不完整或格式错误。请压缩：每段 2~3 句、重点题型给 2 类；九段一个不少；只输出 JSON，必须完整闭合。' : '');
+    }
     return '你是一位很会讲题的高中' + (f.subj || '') + '老师，要录一段微课，把这道错题详细讲透。\n' +
       '严格按下面九段顺序讲，前后不能乱：题目回顾 → 核心概念 → 公式定理 → 详细步骤 → 易错点 → 同类模型 → 秒杀技巧 → 错误分析 → 变式。\n\n' +
       '【必须遵守】\n' +
@@ -178165,7 +178219,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
       '7. 不得编造题目里没有的条件、数据或结论；不确定就写「待确认」。\n' +
       '8. 每句 15~48 字，口语化、能直接朗读；不要 markdown、不要 LaTeX，符号用 × ÷ √ ⊥ ∥ ∠ 等。\n' +
       '9. 每一句都必须围绕本题的真实条件、数据或原文字词展开，不能只写套话；句数参考：题目回顾 3~4 句、核心概念 3~5 句、公式定理 3~5 句、详细步骤 5~8 句、易错点 2~4 句、同类模型 4~8 句（每类题型占 1~2 句）、秒杀技巧 2~3 句、错误分析 3~5 句、变式 2~3 句。\n\n' +
-      '9b. 解析必须针对本题逐步讲解：详细步骤是全稿重点，每一步写「依据（公式/定理/原文）→ 代入本题的具体数值 → 算出中间量 → 交给下一步」，一步一步推进到答案，禁止跳步、禁止只给结论。\n'
+      '9b. 解析必须针对本题逐步讲解：详细步骤是全稿重点，每一步写「依据（公式/定理/原文）→ 代入本题的具体数值 → 算出中间量 → 交给下一步」，一步一步推进到答案，禁止跳步、禁止只给结论；并按科目书面解答规范完整演算——数学题从「解：」开始：设未知量 → 依据公式/定理列式 → 逐步代入与计算（一步一行、写全中间量）→ 得出结果 → 最后「答：」写结论；物理/化学按「已知/求/解/答」规范；跳步或只给最终答案视为不合格。\n'
       + '10. 题型与考点以题面实际内容为准：传入的【知识点】字段仅作参考，若它与题面矛盾，按题面讲，并在核心概念段第一句点明本题实际考查的题型与考点。\n' +
       '11. 若题面较长，它是解答题：详细步骤必须覆盖题面后半段的已知条件，不得只讲前半段。\n'
       + '13. 全稿九段禁止套话：凡放到任何一道题都成立的报幕句、过渡句、鼓励句（如「我们先来分析一下」「接下来请看」「相信你一定行」「保持冷静，仔细审题」）一律不写；每一句都必须包含本题的数字、术语或题干原词；某处确实写不出具体内容时，如实写「题面未给，无法判断」，不许用空话填充。九段一段不缺、逐段讲齐。\n' +
@@ -178337,7 +178391,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     if (typeof W.aiRecogChat !== 'function') { toastLocal('未配置 AI，暂用本地稿'); return; }
     S.aiBusy = true; syncAIBtn();
     var myGen = S.aiGen;
-    /* 10.357 重写：两次尝试。第一次 maxTokens 8000 要完整九段；
+    /* 10.358 重写：两次尝试。第一次 maxTokens 8000 要完整九段；
        解析失败/缺段过多时第二次压缩句数再试，不再拿残稿或退回模板句充数。 */
     function attempt(tryIdx) {
       var prompt = aiPrompt(S.f, tryIdx);
@@ -178616,7 +178670,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     if (S.full) setFull(false);
     W.CTM.lastW = w;
     S.w = w; S.f = readW(w);
-    /* 10.357-fix3：换题时重建分页缓存 */
+    /* 10.358-fix3：换题时重建分页缓存 */
     S.fsAllLines = null; S.fsCap = 0; S.fsPage = 0; S.fsMax = 1; S.fsManual = false;
     S.aiGen++;
     S.aiSteps = null; S.aiSecs = null; S.aiOn = false; S.aiBusy = false; S.aiReview = null;
@@ -178664,7 +178718,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     syncPenBtn();
     root.classList.add('on');
     try { D.body.classList.add('ctm-on'); } catch (e) { }
-    /* 10.357 用户手势内预热 TTS，避免首次播放无声音 */
+    /* 10.358 用户手势内预热 TTS，避免首次播放无声音 */
     try { if (W.speechSynthesis) { W.speechSynthesis.getVoices(); W.speechSynthesis.resume(); } } catch (eT) { }
     fit();
     goto2(0, 0, false, true);
@@ -178689,7 +178743,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
   }
 
   /* ---------- 11) 事件绑定 ---------- */
-  /* 10.357：提问改为播放界面内嵌问答抽屉，彻底脱离不存在的 #c120Stage */
+  /* 10.358：提问改为播放界面内嵌问答抽屉，彻底脱离不存在的 #c120Stage */
   function ctmCtxText() {
     var f = S.f || {}, w = S.w || {};
     var subj = f.subj || w.subject || '';
@@ -178744,7 +178798,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     try { if (S.playing) { S.playing = false; stopSpeak(); updateUI(); } } catch (eP) { }
     ctmAskRun(q, busy);
   }
-  /* 10.357: 抽屉缺失自愈——任何原因导致初始渲染丢掉抽屉时，点击入口动态重建并重绑 */
+  /* 10.358: 抽屉缺失自愈——任何原因导致初始渲染丢掉抽屉时，点击入口动态重建并重绑 */
   function ensureQADrawer() {
     var dr = $('ctmQADrawer');
     if (dr) return dr;
@@ -178794,7 +178848,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     dr.classList.add('on');
     var inp = $('ctmQAIn'); if (inp) { try { inp.focus(); } catch (e) { } }
   }
-  /* 10.357: 绑定封装成函数，抽屉自愈重建后可重绑 */
+  /* 10.358: 绑定封装成函数，抽屉自愈重建后可重绑 */
   function bindQADrawerEvents() {
     try {
       var qc = $('ctmQAClose'), qs = $('ctmQASend'), qi = $('ctmQAIn');
@@ -178805,7 +178859,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
   }
   bindQADrawerEvents();
   if (btnAsk) btnAsk.addEventListener('click', openCTMAsk);
-  /* 10.357 恢复「按科目题目拉 3-5 个真人视频」：走 10.144 真人视频引擎 */
+  /* 10.358 恢复「按科目题目拉 3-5 个真人视频」：走 10.144 真人视频引擎 */
   function openCTMRealVideos() {
     try {
       var subj = (S.f && S.f.subj) || (S.w && S.w.subject) || '';
@@ -178822,7 +178876,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     } catch (e) { toastLocal('打开真人视频失败：' + (e && e.message ? e.message : '未知错误')); }
   }
   if (btnRV) btnRV.addEventListener('click', openCTMRealVideos);
-  /* 10.357：当场练改为播放界面内嵌作答区，支持拍照上传，不再关闭微课跳回白柜 */
+  /* 10.358：当场练改为播放界面内嵌作答区，支持拍照上传，不再关闭微课跳回白柜 */
   function ctmPracNode(id) { return $(id); }
   function ctmPracRun(kind) {
     var ta = $('ctmPracAns'), shot = $('ctmPracShot'), res = $('ctmPracRes');
@@ -178858,7 +178912,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
       r.then(function (t) { if (!settled) { settled = true; res.textContent = String(t || '').trim() || '本次没有拿到可用结果，请重试。'; } })['catch'](function (e) { if (!settled) { settled = true; res.textContent = '调用失败：' + (e && e.message ? e.message : '未知错误'); } });
     } else res.textContent = String(r || '').trim() || '本次没有拿到可用结果，请重试。';
   }
-  /* 10.357: AI 读图取数，输出严格 JSON（规避试跑发现的推理文字截断） */
+  /* 10.358: AI 读图取数，输出严格 JSON（规避试跑发现的推理文字截断） */
   function ctmDrawPracMarks(ai) {
     var svg = $('ctmPracSvg'), pic = $('ctmPracPic');
     if (!svg || !pic || !ai) return;
@@ -178935,7 +178989,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     var ans = f.ans || w.correctAnswer || '';
     var st = $('ctmPracStem');
     if (st) st.textContent = (subj ? '[' + subj + '] ' : '') + (q || '（本题未记录题干）') + '\n\n题库标准答案：' + (ans || '未提供');
-    /* 10.357: 带图题在作答区必须配图，点击可放大；无图明确提示 */
+    /* 10.358: 带图题在作答区必须配图，点击可放大；无图明确提示 */
     var pic = $('ctmPracPic'), nopic = $('ctmPracNoPic');
     var hasImg = !!(S.f && S.f.img);
     if (pic) {
@@ -178957,7 +179011,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     var svg = $('ctmPracSvg'); if (svg) svg.innerHTML = '';
     dr.classList.add('on');
   }
-  /* 10.357: 绑定封装成函数，抽屉自愈重建后可重绑 */
+  /* 10.358: 绑定封装成函数，抽屉自愈重建后可重绑 */
   function bindPracDrawerEvents() {
   try {
     var pc = $('ctmPracClose'), pj = $('ctmPracJudge'), pa = $('ctmPracAsk'), pt = $('ctmPracTeach'),
@@ -178982,7 +179036,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
   }
   bindPracDrawerEvents();
   if (btnPrac) btnPrac.addEventListener('click', openCTMPrac);
-  /* 10.357-fix3：上一页/下一页回看 */
+  /* 10.358-fix3：上一页/下一页回看 */
   try {
     var bp = D.getElementById('ctmPrevPage'), bn = D.getElementById('ctmNextPage');
     if (bp) bp.addEventListener('click', function () { fsTurnPage(-1); });
@@ -179040,7 +179094,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
   function onFsChange() {
     if (!root.classList.contains('on')) return;
     var fe = D.fullscreenElement || D.webkitFullscreenElement || null;
-    /* 10.357-fix3：setFull 对 documentElement 请求原生全屏，这里必须把它也认作全屏，
+    /* 10.358-fix3：setFull 对 documentElement 请求原生全屏，这里必须把它也认作全屏，
        否则 fe!==root 会立刻把 S.full 回滚成 false，导致翻页导航失效。 */
     var docFs = (fe === D.documentElement || fe === D.body);
     if (S.full && fe && fe !== root && !docFs) { setFull(false); return; }
@@ -179099,8 +179153,8 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
       var sj = src.subject || src.subj || '';
       var kk = src.kp || src.knowledge || src.topic || src.title || '';
       if (sj && kk) {
-        w = { id: src.id || ('kb-' + sj + '-' + kk), subject: sj, kp: kk,
-              question: src.stem || src.question || '', analysis: src.analysis || '', myAnswer: src.my || '', correctAnswer: src.ans || '', __pseudo: 1 };
+        w = { id: src.id || ('kb-' + sj + '-' + kk), subject: sj, kp: kk, knowledge: kk,
+              question: '知识点梳理课：' + kk + '（' + sj + '）', analysis: src.analysis || '', myAnswer: src.my || '', correctAnswer: src.ans || '', __pseudo: 1, __kpLec: 1 };
       }
     }
     if (!w) return false;
@@ -179175,6 +179229,19 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
       if (W.CTV9) trapEntry(W.CTV9, 'open');
       if (W.C120) trapEntry(W.C120, 'openStage');
       for (var i = 0; i < ENTRY_FNS.length; i++) trapEntry(W, ENTRY_FNS[i]);
+      /* 知识点库「🎬 梳理课」真实调用链：playKnowledgeVideo(subj, kp) 两参入口，进梳理课模式 */
+      try {
+        var pkv = W.playKnowledgeVideo;
+        if (typeof pkv === 'function' && !pkv.__ctmTake) {
+          var nfK = function (s2, k2) {
+            try { if (takeOver({ subject: s2, kp: k2 })) return; } catch (eK0) { }
+            return pkv.apply(this, arguments);
+          };
+          nfK.__ctmTake = true; nfK.__ctmOld = pkv;
+          nfK.__c125r = true; nfK.__c124kb = true; nfK.__c124 = true; nfK.__c122wrapped = true; nfK.__u338 = true;
+          W.playKnowledgeVideo = nfK;
+        }
+      } catch (eK1) { }
       if (W.AI_RECOG) trapEntry(W.AI_RECOG, 'aiNineScenes');
       if (W.aiv2) trapEntry(W.aiv2, 'open');
       if (W.C124) trapEntry(W.C124, 'open');
@@ -179304,7 +179371,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     isFull: function () { return !!S.full; },
     lastW: null
   };
-  function V_BUILD() { try { return W.__APP_BUILD__ || '10.357'; } catch (e) { return '10.357'; } }
+  function V_BUILD() { try { return W.__APP_BUILD__ || '10.358'; } catch (e) { return '10.358'; } }
 
   console.log('[CTM] AI 微课模块已就绪（所有视频解析直出 · 九段：题目回顾→核心概念→公式定理→详细步骤→易错点→同类模型→秒杀技巧→错误分析→变式）');
 })(window, document);
@@ -179312,7 +179379,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
 </script>
 
 <script id="diagmenu-script">
-/* ================= 10.357 · 侧边栏「🩺 诊断中心」主菜单：常显 · 子菜单默认收起 · 一键隐藏/打开 ================= */
+/* ================= 10.358 · 侧边栏「🩺 诊断中心」主菜单：常显 · 子菜单默认收起 · 一键隐藏/打开 ================= */
 (function (W, D) {
   'use strict';
   if (W.__CTB_DIAGMENU_V2__) return;
