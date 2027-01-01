@@ -2903,7 +2903,7 @@ try {
   'use strict';
   var W = window;
   if (W.CTB_ANS) return;
-  try { W.__APP_BUILD__ = '10.361'; W.__CTB_BUILD__ = '10.361'; } catch (e) { }
+  try { W.__APP_BUILD__ = '10.362'; W.__CTB_BUILD__ = '10.362'; } catch (e) { }
   try { W.__CTB_MENU_VER__ = '10.335'; } catch (e) { }
 
   
@@ -132556,8 +132556,8 @@ function c129FixDiag() {
  
 function c129Bump() {
   try {
-    W.__CTB_BUILD__ = '10.361';
-    W.__APP_BUILD__ = '10.361';
+    W.__CTB_BUILD__ = '10.362';
+    W.__APP_BUILD__ = '10.362';
     var tag = D.getElementById('ctbVerTag');
     if (tag && /10\.11\d|10\.12\d|10\.2[0-3]\d/.test(tag.textContent || '')) {
       tag.textContent = 'v10.241';
@@ -133601,7 +133601,7 @@ function c130Rebuild() {
   return true;
 }
 function c130Bump() {
-  try { W.__CTB_BUILD__ = '10.361'; } catch (e) { }   /* 10.220: 全局构建版本统一，不再被模块内部版本覆盖 */
+  try { W.__CTB_BUILD__ = '10.362'; } catch (e) { }   /* 10.220: 全局构建版本统一，不再被模块内部版本覆盖 */
   try { if (W.C128) W.C128.version = C130.ver; } catch (e) { }
   try { if (W.C127) W.C127.version = C130.ver; } catch (e) { }
   try { if (W.C121) W.C121.version = C130.ver; } catch (e) { }
@@ -158162,7 +158162,7 @@ boot();
   var W = window, D = document;
   if (W.__CTB240__) return;
   W.__CTB240__ = 1;
-  var VER = "10.361";   /* 10.265：与 BUILD 对齐（此前一直停在 10.240，导致界面看不出装的是哪个版本）；10.338 版本号统一 */
+  var VER = "10.362";   /* 10.265：与 BUILD 对齐（此前一直停在 10.240，导致界面看不出装的是哪个版本）；10.338 版本号统一 */
 
   /* ---------- 1) 版本号：属性劫持，对抗 c129Bump 定时写回 ---------- */
   ["__APP_BUILD__", "__CTB_BUILD__", "__CTB_MENU_VER__"].forEach(function (k) {
@@ -168934,8 +168934,8 @@ try {
   };
 
   try {
-    W.__APP_BUILD__ = '10.361';
-    W.__CTB_BUILD__ = '10.361';
+    W.__APP_BUILD__ = '10.362';
+    W.__CTB_BUILD__ = '10.362';
     W.__CTB_MENU_VER__ = '10.335';
   } catch (e) { }
   try { console.log('[CTB] 10.277 文字解析已独立成书面通道（与视频不重复）'); } catch (e) { }
@@ -172537,7 +172537,7 @@ return B;
 
   /* 版本号：老模块每 900ms 写回 10.276，这里持续纠正 */
   setInterval(function () {
-    try { W.__CTB_BUILD__ = '10.361'; W.__APP_BUILD__ = '10.361'; W.__CTB_MENU_VER__ = '10.335'; } catch (e) { }
+    try { W.__CTB_BUILD__ = '10.362'; W.__APP_BUILD__ = '10.362'; W.__CTB_MENU_VER__ = '10.335'; } catch (e) { }
   }, 800);
 
   /* ============ 16. 身份解析：谁被点，就讲谁 ============
@@ -172637,14 +172637,14 @@ return B;
       var _bump0 = W.c129Bump;
       W.c129Bump = function () {
         try { _bump0.apply(W, arguments); } catch (e) { }
-        try { W.__CTB_BUILD__ = '10.361'; W.__APP_BUILD__ = '10.361'; } catch (e) { }
+        try { W.__CTB_BUILD__ = '10.362'; W.__APP_BUILD__ = '10.362'; } catch (e) { }
       };
     }
   } catch (e) { }
 
   try {
-    W.__APP_BUILD__ = '10.361';
-    W.__CTB_BUILD__ = '10.361';
+    W.__APP_BUILD__ = '10.362';
+    W.__CTB_BUILD__ = '10.362';
     W.__CTB_MENU_VER__ = '10.335';
   } catch (e) { }
   try { console.log('[CTB] 10.284 V278 已就绪：全科载体 + 一口气讲完'); } catch (e) { }
@@ -174688,7 +174688,7 @@ return B;
   var _t291 = setInterval(function () {
     try {
       var t = document.getElementById('ctbVerTag');
-      if (t && !/10\.322/.test(t.textContent || '')) t.textContent = 'v10.361';
+      if (t && !/10\.322/.test(t.textContent || '')) t.textContent = 'v10.362';
     } catch (e) { }
     if (++_n291 > 60) clearInterval(_t291);
   }, 1000);
@@ -174734,7 +174734,7 @@ return B;
     bump();
     try {
       var el = document.getElementById('ctbVerTag');
-      if (el && !/10\.322/.test(el.textContent || '')) el.textContent = 'v10.361';
+      if (el && !/10\.322/.test(el.textContent || '')) el.textContent = 'v10.362';
     } catch (e) { }
     if (++n > 60) clearInterval(t);
   }, 1000);
@@ -175813,11 +175813,11 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
   try { wrap(W.aiv2, 'open', byId); } catch (e) { }
   /* 版本号统一：全部写 10.338，压过历史补丁 */
   setInterval(function () {
-    try { W.__CTB_BUILD__ = '10.361'; } catch (e) { }
-    try { W.__APP_BUILD__ = '10.361'; } catch (e) { }
+    try { W.__CTB_BUILD__ = '10.362'; } catch (e) { }
+    try { W.__APP_BUILD__ = '10.362'; } catch (e) { }
     try {
       var t = D.getElementById('ctbVerTag');
-      if (t && t.textContent !== 'v10.361') t.textContent = 'v10.361';
+      if (t && t.textContent !== 'v10.362') t.textContent = 'v10.362';
     } catch (e) { }
   }, 700);
 })(window, document);
@@ -176456,8 +176456,8 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     }
     try {
       var vt = D.getElementById('ctbVerTag');
-      if (vt && vt.textContent !== 'v10.361') vt.textContent = 'v10.361';
-      W.__CTB_BUILD__ = '10.361';
+      if (vt && vt.textContent !== 'v10.362') vt.textContent = 'v10.362';
+      W.__CTB_BUILD__ = '10.362';
     } catch (e) { }
   };
   reassertAll();
@@ -176995,10 +176995,12 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     '  background:linear-gradient(#cfe6a2,#cfe6a2) no-repeat 50% 90%/0% .52em;padding:0 1px;}',
     '.ctm-seg.done{color:#6b7280;background-size:0% .52em;}',
     '.ctm-seg.cur{color:#111;background-size:100% .52em;}',
-    /* 10.361: 题干关键部分黑体标注 —— 条件词/设问词/数值恒用黑体+深红，
-       已读变灰、正在读变黑都不覆盖关键标注，扫一眼就能抓住题眼 */
+    /* 10.362: 原题关键部位双色标注 —— 条件词/数值恒用黑体+深红（解答依据），
+       设问/目标词黑体+蓝色划线（解答目标）；已读变灰、正在读变黑都不覆盖关键标注 */
     '.ctm-stem b.ctm-key,.ctm-fsline b.ctm-key{font-family:"SimHei","Heiti SC","Microsoft YaHei",sans-serif!important;',
     '  font-weight:900!important;color:#b02a1f!important;}',
+    '.ctm-stem b.ctm-goal,.ctm-fsline b.ctm-goal{font-family:"SimHei","Heiti SC","Microsoft YaHei",sans-serif!important;',
+    '  font-weight:900!important;color:#1565c0!important;border-bottom:2px solid #1565c0;}',
     '.ctm-stem{overflow-x:hidden;overflow-y:auto;scrollbar-width:none;}',
     '.ctm-stem::-webkit-scrollbar{display:none;}',
     '.ctm-board{position:absolute;left:56px;right:56px;top:356px;bottom:106px;overflow-y:auto;overflow-x:hidden;',
@@ -177253,7 +177255,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
   root.id = 'ctmStage';
   root.innerHTML =
     '<div id="ctmView">' +
-    '  <div id="ctmVer">v10.361</div>' +
+    '  <div id="ctmVer">v10.362</div>' +
     '  <div class="ctm-badge">🎬 AI 微课 · 原题逐句标注 + 逐步板书</div>' +
     '  <div class="ctm-kp" id="ctmKp"></div>' +
     '  <button type="button" class="ctm-xbtn" id="ctmImgBtn">🖼 原图</button>' +
@@ -177431,14 +177433,14 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     s = s.replace(/([₀₁₂₃₄₅₆₇₈₉ᵣₙₖₐₑₒₓ]+)/g, function (m0, t) { return ' 下标 ' + t.replace(/[₀₁₂₃₄₅₆₇₈₉ᵣₙₖₐₑₒₓ]/g, function (c) { return ({ '₀':'0','₁':'1','₂':'2','₃':'3','₄':'4','₅':'5','₆':'6','₇':'7','₈':'8','₉':'9','ᵣ':'r','ₙ':'n','ₖ':'k','ₐ':'a','ₑ':'e','ₒ':'o','ₓ':'x' })[c] || c; }) + ' '; });
     return s.replace(/\s+/g, ' ').trim();
   }
-  /* 10.361: 题干关键部分黑体标注 —— 只做展示增强，不改原文、不动口播文本。
-     规则（保守，宁漏勿错）：
-     1) 条件/设问关键词：已知、若、则、求证、证明、使、满足、恒成立、取值范围…
-     2) 数值（含小数），即题给数据与所求量；
+  /* 10.362: 原题关键部位双色标注 —— 只做展示增强，不改原文、不动口播文本。
+     蓝（划线）＝解答目标：求/求证/证明/是否存在/取值范围/最大值/最小值/恒成立/单调 —— 解答奔着去的地方；
+     红＝已知条件：已知/若/则/满足/使得/共有/分别为/至少/至多 + 各考点词 + 全部数值 —— 解答的依据；
      转义已先做，数字匹配避开实体串（&…;）与已插入的标签内部。 */
   function hlStem(raw) {
     var s = esc(raw);
-    s = s.replace(/(已知|所求|求证|证明|恒成立|取值范围|最大值|最小值|至少|至多|是否存在|单调递增|单调递减|单调性|单调|递增|递减|零点|交点|切点|相切|垂直|平行|离心率|充要|充分|必要|周长|面积|体积|概率|期望|满足|使得|共有|分别为|分别是|则|若|求)/g, '<b class="ctm-key">$1</b>');
+    s = s.replace(/(求证|证明|是否存在|取值范围|最大值|最小值|恒成立|单调递增|单调递减|单调性|单调|求)/g, '<b class="ctm-goal">$1</b>');
+    s = s.replace(/(已知|满足|使得|共有|分别为|分别是|至少|至多|交点|切点|相切|垂直|平行|离心率|充要|充分|必要|周长|面积|体积|概率|期望|零点|则|若)/g, '<b class="ctm-key">$1</b>');
     /* 数字：起点或非&/#/数字字符之后，避免误伤 &amp; &#39; 之类实体里的数字 */
     s = s.replace(/(^|[^&#\d<])(\d+(?:\.\d+)?)/g, '$1<b class="ctm-key">$2</b>');
     return s;
@@ -178077,24 +178079,23 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
       ttsAdvance(); return;
     }
     if (CTM_TTS.started && !CTM_TTS.done) {
-      /* 10.361 引擎中途哑火检测：onstart 已回调但从此没有 onend/onerror（安卓 WebView 引擎
-         半路死掉不回调是「题目回顾开始一会就没声音」的主因），旧版只能干等 60 秒兜底。
-         现在实测 speechSynthesis.speaking/pending：
-         - 仍在真念（speaking/pending 任一为真）→ 正常等待；
-         - 已不发声且补节奏标记（__estUntil）还在生效 → 引擎是提前正常收尾，按估时等节奏，别动；
-         - 已不发声且无补节奏标记，连续 2.5 秒 → 判定哑死，整句重发一次；
-         - 重发 6 秒后仍哑 → 跳过本句继续走并累计 failRun，连续 2 次转字幕模式，绝不无限卡死。 */
-      var synthNow = W.speechSynthesis, alive = true, estPend = false;
-      try { alive = !!(synthNow && (synthNow.speaking || synthNow.pending)); } catch (eQ) { alive = true; }
+      /* 10.362: 10.361 曾用 speechSynthesis.speaking/pending 实测哑死，但部分安卓 WebView
+         这两个标志不可靠（真在念也恒为 false），导致每句被误判哑死 → 整句重发→跳句→
+         两步就自动关声音（真机实测：纯粹没声音了）。改回纯时间判据：
+         开口后超过「估时×语速倍率+10秒」仍没有 onend/onerror 才认定哑死 ——
+         引擎真死了能救回来，标志不可靠也绝不误杀正在念的语音。 */
+      var estPend = false;
       try { estPend = !!(CTM_TTS.curU && CTM_TTS.curU.__estUntil && CTM_TTS.curU.__estUntil > Date.now()); } catch (eE) { estPend = false; }
-      if (!alive && !estPend) {
-        if (!CTM_TTS.deadSince) CTM_TTS.deadSince = nw;
-        if (nw - CTM_TTS.deadSince > 2500 && !CTM_STEPV.respeaked) {
-          CTM_STEPV.respeaked = true;
-          speakCurStep();   /* 整句重读：与暂停续播同一策略，句句完整 */
-          return;
-        }
-        if (nw - CTM_TTS.deadSince > 6000 && CTM_STEPV.respeaked) {
+      if (!estPend) {
+        var spokeMs = nw - (CTM_TTS.spokeAt || nw);
+        var estMs = Math.max(1800, Math.min(16000, sayOf(st).length / 3.9 * 1000));
+        var rateAdj = Math.max(1, 1 / Math.max(0.3, 0.98 * (S.rate || 1)));
+        if (spokeMs > estMs * rateAdj + 10000) {
+          if (!CTM_STEPV.respeaked) {
+            CTM_STEPV.respeaked = true;
+            speakCurStep();   /* 整句重读：与暂停续播同一策略，句句完整 */
+            return;
+          }
           CTM_TTS.failRun++;
           if (CTM_TTS.failRun >= 2) {
             S.sound = false; updateUI();
@@ -178102,12 +178103,6 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
           }
           CTM_TTS.done = true; CTM_TTS.pend = true; ttsAdvance(); return;
         }
-        return;
-      } else { CTM_TTS.deadSince = 0; }
-      /* 开口但迟迟不结束：只兜异常长（开口后超过 60 秒或估时 4 倍），长题朗读不误杀 */
-      var spokeMs = nw - (CTM_TTS.spokeAt || nw);
-      if (spokeMs > Math.max(60000, st.dur * 4000)) {
-        CTM_TTS.done = true; CTM_TTS.pend = true; ttsAdvance(); return;
       }
     }
   }
@@ -178282,7 +178277,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
   }
 
   /* ---------- 10.2) AI 口语稿（把规则切句的结果交给 AI 润色成口语台词） ---------- */
-  var AI_V = 'ctm_ai_v361';
+  var AI_V = 'ctm_ai_v362';
   try { localStorage.removeItem('ctm_ai_v1'); } catch (eOld) { }
   function aiCacheKey(f) {
     var src = [f.subj, f.q, f.ans, f.ana, f.my].join('|');
@@ -179516,7 +179511,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     isFull: function () { return !!S.full; },
     lastW: null
   };
-  function V_BUILD() { try { return W.__APP_BUILD__ || '10.361'; } catch (e) { return '10.361'; } }
+  function V_BUILD() { try { return W.__APP_BUILD__ || '10.362'; } catch (e) { return '10.362'; } }
 
   console.log('[CTM] AI 微课模块已就绪（所有视频解析直出 · 九段：题目回顾→核心概念→公式定理→详细步骤→易错点→同类模型→秒杀技巧→错误分析→变式）');
 })(window, document);
