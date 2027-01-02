@@ -1594,7 +1594,8 @@ solveWithProviders）只写了较弱的一句「不写通用建议」。
      复用 CTB_ID.anchorRatio 的 12 字滑窗命中率；anchorOk 上挂 level/notice，不改原判定。
 
      六、界面
-     1) 右下角模式球 #ctb292Chip（在拍照球上方），一点切换 A/B。
+     1) 右下角两颗独立模式球：#ctb292Chip「尖子冲刺」与 #ctb292ChipB「基础夯实」，各自点按切到对应模式；
+        两颗球默认由 ◎ 总球框收纳（打开/拖出/收回同框内其它悬浮球），当前模式带高亮圈。
      2) 存储面板补「切换模式」「错题标注」两个入口；标注面板可批量改难度/来源/暂缓。
      3) 诊断：控制台 CTB292.stat() 一行看全（按难度/来源分布、暂缓数、当前人格）。
 
@@ -2903,7 +2904,7 @@ try {
   'use strict';
   var W = window;
   if (W.CTB_ANS) return;
-  try { W.__APP_BUILD__ = '10.369'; W.__CTB_BUILD__ = '10.369'; } catch (e) { }
+  try { W.__APP_BUILD__ = '10.370'; W.__CTB_BUILD__ = '10.370'; } catch (e) { }
   try { W.__CTB_MENU_VER__ = '10.335'; } catch (e) { }
 
   
@@ -132556,8 +132557,8 @@ function c129FixDiag() {
  
 function c129Bump() {
   try {
-    W.__CTB_BUILD__ = '10.369';
-    W.__APP_BUILD__ = '10.369';
+    W.__CTB_BUILD__ = '10.370';
+    W.__APP_BUILD__ = '10.370';
     var tag = D.getElementById('ctbVerTag');
     if (tag && /10\.11\d|10\.12\d|10\.2[0-3]\d/.test(tag.textContent || '')) {
       tag.textContent = 'v10.241';
@@ -133601,7 +133602,7 @@ function c130Rebuild() {
   return true;
 }
 function c130Bump() {
-  try { W.__CTB_BUILD__ = '10.369'; } catch (e) { }   /* 10.220: 全局构建版本统一，不再被模块内部版本覆盖 */
+  try { W.__CTB_BUILD__ = '10.370'; } catch (e) { }   /* 10.220: 全局构建版本统一，不再被模块内部版本覆盖 */
   try { if (W.C128) W.C128.version = C130.ver; } catch (e) { }
   try { if (W.C127) W.C127.version = C130.ver; } catch (e) { }
   try { if (W.C121) W.C121.version = C130.ver; } catch (e) { }
@@ -158162,7 +158163,7 @@ boot();
   var W = window, D = document;
   if (W.__CTB240__) return;
   W.__CTB240__ = 1;
-  var VER = "10.369";   /* 10.265：与 BUILD 对齐（此前一直停在 10.240，导致界面看不出装的是哪个版本）；10.338 版本号统一 */
+  var VER = "10.370";   /* 10.265：与 BUILD 对齐（此前一直停在 10.240，导致界面看不出装的是哪个版本）；10.338 版本号统一 */
 
   /* ---------- 1) 版本号：属性劫持，对抗 c129Bump 定时写回 ---------- */
   ["__APP_BUILD__", "__CTB_BUILD__", "__CTB_MENU_VER__"].forEach(function (k) {
@@ -168934,8 +168935,8 @@ try {
   };
 
   try {
-    W.__APP_BUILD__ = '10.369';
-    W.__CTB_BUILD__ = '10.369';
+    W.__APP_BUILD__ = '10.370';
+    W.__CTB_BUILD__ = '10.370';
     W.__CTB_MENU_VER__ = '10.335';
   } catch (e) { }
   try { console.log('[CTB] 10.277 文字解析已独立成书面通道（与视频不重复）'); } catch (e) { }
@@ -172537,7 +172538,7 @@ return B;
 
   /* 版本号：老模块每 900ms 写回 10.276，这里持续纠正 */
   setInterval(function () {
-    try { W.__CTB_BUILD__ = '10.369'; W.__APP_BUILD__ = '10.369'; W.__CTB_MENU_VER__ = '10.335'; } catch (e) { }
+    try { W.__CTB_BUILD__ = '10.370'; W.__APP_BUILD__ = '10.370'; W.__CTB_MENU_VER__ = '10.335'; } catch (e) { }
   }, 800);
 
   /* ============ 16. 身份解析：谁被点，就讲谁 ============
@@ -172637,14 +172638,14 @@ return B;
       var _bump0 = W.c129Bump;
       W.c129Bump = function () {
         try { _bump0.apply(W, arguments); } catch (e) { }
-        try { W.__CTB_BUILD__ = '10.369'; W.__APP_BUILD__ = '10.369'; } catch (e) { }
+        try { W.__CTB_BUILD__ = '10.370'; W.__APP_BUILD__ = '10.370'; } catch (e) { }
       };
     }
   } catch (e) { }
 
   try {
-    W.__APP_BUILD__ = '10.369';
-    W.__CTB_BUILD__ = '10.369';
+    W.__APP_BUILD__ = '10.370';
+    W.__CTB_BUILD__ = '10.370';
     W.__CTB_MENU_VER__ = '10.335';
   } catch (e) { }
   try { console.log('[CTB] 10.284 V278 已就绪：全科载体 + 一口气讲完'); } catch (e) { }
@@ -174397,10 +174398,12 @@ return B;
   var CSS = [
     'body.ctb-p-b .ctb-trick{display:none!important;}',
     'body.ctb-p-b [data-g="trick"]{display:none!important;}',
-    '#ctb292Chip{position:fixed;right:12px;bottom:96px;z-index:9998;border:0;border-radius:20px;',
-    'padding:8px 13px;font-size:12.5px;line-height:1;color:#fff;background:#2b6cb0;',
+    '#ctb292Chip,#ctb292ChipB{position:fixed;right:12px;z-index:9998;border:0;border-radius:20px;',
+    'padding:8px 13px;font-size:12.5px;line-height:1;color:#fff;',
     'box-shadow:0 3px 12px rgba(0,0,0,.18);cursor:pointer;font-family:inherit;}',
-    '#ctb292Chip.b{background:#0f6e56;}',
+    '#ctb292Chip{bottom:136px;background:#2b6cb0;}',
+    '#ctb292ChipB{bottom:96px;background:#0f6e56;}',
+    '#ctb292Chip.ctb292-on,#ctb292ChipB.ctb292-on{font-weight:700;box-shadow:0 0 0 2px #fff,0 4px 14px rgba(0,0,0,.30);}',
     '.ctb292-mask{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.45);display:flex;',
     'align-items:center;justify-content:center;padding:16px;}',
     '.ctb292-panel{background:#fff;border-radius:14px;width:100%;max-width:560px;max-height:86vh;',
@@ -174436,11 +174439,17 @@ return B;
       var p = persona();
       b.setAttribute('data-ctb-persona', p);
       if (p === 'b') { b.classList.add('ctb-p-b'); } else { b.classList.remove('ctb-p-b'); }
-      var chip = D.getElementById('ctb292Chip');
-      if (chip) {
-        chip.textContent = PMETA[p].icon + ' ' + PMETA[p].name;
-        if (p === 'b') chip.classList.add('b'); else chip.classList.remove('b');
-        chip.title = PMETA[p].desc;
+      /* 10.370：两个独立模式球（尖子冲刺 / 基础夯实），文案固定、当前模式高亮 */
+      var MODE_CHIPS = [['ctb292Chip', 'a'], ['ctb292ChipB', 'b']];
+      for (var mi = 0; mi < MODE_CHIPS.length; mi++) {
+        var mkey = MODE_CHIPS[mi][1];
+        var cel = D.getElementById(MODE_CHIPS[mi][0]);
+        if (!cel) continue;
+        var mm = PMETA[mkey];
+        cel.textContent = mm.icon + ' ' + mm.name;
+        cel.title = mm.name;
+        cel.setAttribute('aria-label', mm.name + '模式：' + mm.desc);
+        if (p === mkey) cel.classList.add('ctb292-on'); else cel.classList.remove('ctb292-on');
       }
     } catch (e) { }
   }
@@ -174455,14 +174464,36 @@ return B;
   /* ======================================================================
      ⑧ 界面：模式切换球 + 错题标注面板（难度/来源/暂缓）
      ====================================================================== */
+  function switchMode(k) {
+    if (persona() === k) {
+      try { toast('当前已是「' + PMETA[k].name + '」模式：' + PMETA[k].desc, 'ok'); } catch (e) { }
+      return k;
+    }
+    return setPersona(k);
+  }
   function mountChip() {
     try {
-      if (D.getElementById('ctb292Chip')) return;
-      var b = D.createElement('button');
-      b.id = 'ctb292Chip';
-      b.onclick = function () { setPersona(persona() === 'a' ? 'b' : 'a'); };
-      D.body.appendChild(b);
+      var modes = [['ctb292Chip', 'a'], ['ctb292ChipB', 'b']];
+      var added = 0, i;
+      for (i = 0; i < modes.length; i++) {
+        if (D.getElementById(modes[i][0])) continue;
+        var b = D.createElement('button');
+        b.id = modes[i][0];
+        b.type = 'button';
+        b.setAttribute('data-ctb-mode', modes[i][1]);
+        b.onclick = (function (k) { return function () { switchMode(k); }; })(modes[i][1]);
+        D.body.appendChild(b);
+        added++;
+      }
       apply();
+      if (added) {
+        /* 新挂的两个模式球交给 ◎ 总球框统一收纳（与框内其它悬浮球同一套扫描/打开/拖出） */
+        try {
+          if (typeof W.hScan123 === 'function') {
+            setTimeout(function () { try { W.hScan123(false); } catch (e) { } }, 260);
+          }
+        } catch (e) { }
+      }
     } catch (e) { }
   }
 
@@ -174581,6 +174612,13 @@ return B;
      ====================================================================== */
   function boot() {
     injectCss();
+    try {
+      if (W.H123_RULES && W.H123_RULES.push && !W.__CTB292_HUBRULE__) {
+        W.__CTB292_HUBRULE__ = 1;
+        W.H123_RULES.push({ re: /尖子冲刺/, g: '学习模式', ic: '\uD83C\uDFAF' });
+        W.H123_RULES.push({ re: /基础夯实/, g: '学习模式', ic: '\uD83C\uDF31' });
+      }
+    } catch (e) { }
     try { migrate(); } catch (e) { }
     mountChip();
     apply();
@@ -174688,7 +174726,7 @@ return B;
   var _t291 = setInterval(function () {
     try {
       var t = document.getElementById('ctbVerTag');
-      if (t && !/10\.322/.test(t.textContent || '')) t.textContent = 'v10.369';
+      if (t && !/10\.322/.test(t.textContent || '')) t.textContent = 'v10.370';
     } catch (e) { }
     if (++_n291 > 60) clearInterval(_t291);
   }, 1000);
@@ -174734,7 +174772,7 @@ return B;
     bump();
     try {
       var el = document.getElementById('ctbVerTag');
-      if (el && !/10\.322/.test(el.textContent || '')) el.textContent = 'v10.369';
+      if (el && !/10\.322/.test(el.textContent || '')) el.textContent = 'v10.370';
     } catch (e) { }
     if (++n > 60) clearInterval(t);
   }, 1000);
@@ -175813,11 +175851,11 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
   try { wrap(W.aiv2, 'open', byId); } catch (e) { }
   /* 版本号统一：全部写 10.338，压过历史补丁 */
   setInterval(function () {
-    try { W.__CTB_BUILD__ = '10.369'; } catch (e) { }
-    try { W.__APP_BUILD__ = '10.369'; } catch (e) { }
+    try { W.__CTB_BUILD__ = '10.370'; } catch (e) { }
+    try { W.__APP_BUILD__ = '10.370'; } catch (e) { }
     try {
       var t = D.getElementById('ctbVerTag');
-      if (t && t.textContent !== 'v10.369') t.textContent = 'v10.369';
+      if (t && t.textContent !== 'v10.370') t.textContent = 'v10.370';
     } catch (e) { }
   }, 700);
 })(window, document);
@@ -176456,8 +176494,8 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     }
     try {
       var vt = D.getElementById('ctbVerTag');
-      if (vt && vt.textContent !== 'v10.369') vt.textContent = 'v10.369';
-      W.__CTB_BUILD__ = '10.369';
+      if (vt && vt.textContent !== 'v10.370') vt.textContent = 'v10.370';
+      W.__CTB_BUILD__ = '10.370';
     } catch (e) { }
   };
   reassertAll();
@@ -176969,7 +177007,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
   var CSS = [
     '#ctmStage{position:fixed;inset:0;z-index:2147483100;display:none;background:#0e1014;}',
     /* 10.360: 问答入口(#c124QA/#c124QAFab/#vqa131Dock)不再强制隐藏，视频解析问答恢复可用 */
-    'body.ctm-on #c123Hub,body.ctm-on #c123Side,body.ctm-on #notesFab,body.ctm-on #kbpFab,body.ctm-on #kbReaderFab,body.ctm-on #kbAudioFab,body.ctm-on #ctb116BenchBtn,body.ctm-on #ctb290Ball,body.ctm-on #ctb292Chip,body.ctm-on #cuEntry{display:none !important;}',
+    'body.ctm-on #c123Hub,body.ctm-on #c123Side,body.ctm-on #notesFab,body.ctm-on #kbpFab,body.ctm-on #kbReaderFab,body.ctm-on #kbAudioFab,body.ctm-on #ctb116BenchBtn,body.ctm-on #ctb290Ball,body.ctm-on #ctb292Chip,body.ctm-on #ctb292ChipB,body.ctm-on #cuEntry{display:none !important;}',
     '#ctmStage.on{display:block;}',
     '#ctmView{position:absolute;left:50%;top:50%;width:1280px;height:720px;transform-origin:50% 50%;',
     '  background:#fdfbf1;overflow:hidden;box-shadow:0 24px 80px rgba(0,0,0,.55);',
@@ -177053,6 +177091,13 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     '.ctm-wsrow .cws-tip{flex:1;font-size:12px;color:#8a94a0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
     '.ctm-wsrow .cws-clear{border:none;background:transparent;font-size:16px;cursor:pointer;flex-shrink:0;}',
     '.ctm-wsrow.wsa{border-color:#1565c0;box-shadow:0 0 0 2px rgba(21,101,192,.28);}',
+    '.ctm-wsrow{flex-wrap:wrap;}',
+    '.ctm-wsrow .cws-inwrap{display:flex;gap:6px;width:100%;align-items:flex-start;}',
+    '.ctm-wsrow .cws-ta{flex:1;min-width:0;min-height:30px;max-height:96px;resize:vertical;border:1px solid #cbd5e1;border-radius:8px;padding:5px 8px;font-size:12.5px;line-height:1.45;font-family:inherit;color:#1e293b;background:#fff;}',
+    '.ctm-wsrow .cws-ta:focus{outline:none;border-color:#1565c0;box-shadow:0 0 0 2px rgba(21,101,192,.18);}',
+    '.ctm-wsrow .cws-mic,.ctm-wsrow .cws-save{flex-shrink:0;padding:5px 8px;}',
+    '.ctm-wsrow .cws-mic.rec{background:#b91c1c;}',
+    '.ctm-wsrow .cws-save{background:#0f766e;}',
     '.ctm-review{position:absolute;left:56px;right:56px;top:340px;bottom:160px;display:none;z-index:4;}',
     '.ctm-review.on{display:block;}',
     '.ctm-revbox{position:absolute;inset:0;box-sizing:border-box;background:#f1f8f3;border:2px solid #a7d3b3;border-radius:16px;',
@@ -177283,7 +177328,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
   root.id = 'ctmStage';
   root.innerHTML =
     '<div id="ctmView">' +
-    '  <div id="ctmVer">v10.369</div>' +
+    '  <div id="ctmVer">v10.370</div>' +
     '  <div class="ctm-badge">🎬 AI 微课 · 原题逐句标注 + 逐步板书</div>' +
     '  <div class="ctm-kp" id="ctmKp"></div>' +
     '  <button type="button" class="ctm-xbtn" id="ctmImgBtn">🖼 原图</button>' +
@@ -178004,7 +178049,8 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
             hb += '<div class="ctm-line exl" data-bidx="' + bi + '"><span class="ctm-no">' + (NO[bi] || (bi + 1) + '.') + '</span><span>' + hlStem(sents[es], '') + '</span></div>';
             bi++;
           }
-          hb += '<div class="ctm-wsrow" data-bfrom="' + bfrom + '" data-bto="' + (bi - 1) + '"><span class="wst">✍️ 做答区</span><label class="cws-btn">📷 拍照上传<input type="file" class="cws-file" accept="image/*" capture="environment" style="display:none;"></label><img class="cws-shot" alt="作答照片"><button type="button" class="cws-clear" style="display:none;">🧹</button><span class="cws-tip">上传手写作答照片，换题回来还在</span></div>';
+          hb += '<div class="ctm-wsrow" data-bfrom="' + bfrom + '" data-bto="' + (bi - 1) + '"><span class="wst">✍️ 做答区</span><label class="cws-btn">📷 拍照上传<input type="file" class="cws-file" accept="image/*" capture="environment" style="display:none;"></label><img class="cws-shot" alt="作答照片"><button type="button" class="cws-clear" style="display:none;">🧹</button><span class="cws-tip">上传手写作答照片，换题回来还在</span>' +
+            '<div class="cws-inwrap"><textarea class="cws-ta" rows="1" placeholder="✍️ 也可打字或点 🎤 语音输入作答（思路 / 答案都行）"></textarea><button type="button" class="cws-btn cws-mic">🎤 语音输入</button><button type="button" class="cws-btn cws-save">💾 保存</button></div></div>';
           wsRecs.push(r.ex);
           continue;
         }
@@ -178554,7 +178600,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
   }
 
   /* ---------- 10.2) AI 口语稿（把规则切句的结果交给 AI 润色成口语台词） ---------- */
-  var AI_V = 'ctm_ai_v369';
+  var AI_V = 'ctm_ai_v370';
   try { localStorage.removeItem('ctm_ai_v1'); } catch (eOld) { }
   function aiCacheKey(f) {
     var src = [f.subj, f.q, f.ans, f.ana, f.my].join('|');
@@ -178563,11 +178609,27 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     return 'k' + (h >>> 0).toString(36) + '_' + src.length;
   }
   function aiCacheGet(k) {
+    var MAXAGE = 30 * 864e5;
     try {
       var m = JSON.parse(localStorage.getItem(AI_V) || '{}'), it = m[k];
-      if (!it || !it.ai || Date.now() - (it.ts || 0) > 30 * 864e5) return null;
-      return it.ai;
-    } catch (e) { return null; }
+      if (it && it.ai && Date.now() - (it.ts || 0) <= MAXAGE) return it.ai;
+    } catch (e) { }
+    /* 10.370：跨版本沿用旧口语稿缓存（ctm_ai_v360~v369 等）。旧版每次升级都换 AI_V 键，
+       旧缓存全作废 -> 没有可用 AI 通道时又会重新生成并失败（弹出「AI 口语稿生成失败」）。
+       这里按同一 cacheKey 在所有历史键里找回未过期的口语稿。 */
+    try {
+      var ls = localStorage, i, key, old, it2;
+      for (i = 0; i < ls.length; i++) {
+        key = ls.key(i);
+        if (!key || key === AI_V || !/^ctm_ai_v\d+$/.test(key)) continue;
+        try {
+          old = JSON.parse(ls.getItem(key) || '{}');
+          it2 = old && old[k];
+          if (it2 && it2.ai && Date.now() - (it2.ts || 0) <= MAXAGE) return it2.ai;
+        } catch (e2) { }
+      }
+    } catch (e3) { }
+    return null;
   }
   function aiCacheSet(k, ai) {
     try {
@@ -178865,7 +178927,10 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
         if (myGen !== S.aiGen) return;
         S.aiBusy = false; syncAIBtn();
         var msg = String((e && e.message) || e);
-        toastLocal('AI 口语稿生成失败，先用本地稿：' + msg.slice(0, 60));
+        /* 10.370：自动补生成失败静默回退本地稿，不再弹「AI 口语稿生成失败」吓人；
+           只有用户手动点「✨ AI 口语稿」才提示，并说明可继续听本地稿。 */
+        if (auto) { try { console.info('[CTM] AI 口语稿自动生成失败，继续本地稿：' + msg); } catch (eL) { } }
+        else { toastLocal('AI 口语稿暂不可用，继续讲本地稿：' + msg.slice(0, 40)); }
       });
   }
 
@@ -179561,6 +179626,97 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     wsSync();
   });
   /* ---------- 10.367 例题做答区：板书里每个实际例题下方一条，照片存进该例题的错题记录 ---------- */
+  /* ---------- 10.370 做答区语音输入：壳原生识别优先 / 网页识别兜底 / 键盘麦克风兜底 ---------- */
+  var CWS_VOICE = { row: null, rec: null, timer: null, oldOnVoice: null, active: false };
+  function cwsVoiceUi(on) {
+    var row = CWS_VOICE.row;
+    if (!row) return;
+    var mic = row.querySelector('.cws-mic');
+    if (mic) {
+      mic.textContent = on ? '● 正在听…（点一下结束）' : '🎤 语音输入';
+      if (on) mic.classList.add('rec'); else mic.classList.remove('rec');
+    }
+  }
+  function cwsVoiceAppend(row, text) {
+    var ta = row.querySelector('.cws-ta');
+    if (!ta) return;
+    var t = String(text || '').replace(/^\s+|\s+$/g, '');
+    if (!t) return;
+    var base = String(ta.value || '').replace(/\s+$/, '');
+    ta.value = base ? (base + '\n' + t) : t;
+    try { ta.dispatchEvent(new Event('input', { bubbles: true })); } catch (e0) { }
+  }
+  function cwsVoiceFinish() {
+    var v = CWS_VOICE;
+    if (v.rec) { try { v.rec.onend = null; v.rec.stop(); } catch (e1) { } v.rec = null; }
+    if (v.timer) { clearTimeout(v.timer); v.timer = null; }
+    if (v.oldOnVoice !== null) { try { W.__onVoice = v.oldOnVoice; } catch (e2) { } v.oldOnVoice = null; }
+    if (v.active) { v.active = false; cwsVoiceUi(false); }
+    var row = v.row; v.row = null;
+    if (row && row.__exRec) {
+      try {
+        var ta = row.querySelector('.cws-ta');
+        if (ta) {
+          var nv = String(ta.value || '').replace(/\s+$/, '');
+          if (row.__exRec.myText !== nv) { row.__exRec.myText = nv; wsPersist(); }
+        }
+      } catch (e3) { }
+    }
+  }
+  function cwsVoiceStart(row) {
+    if (!row) return false;
+    if (CWS_VOICE.active && CWS_VOICE.row === row) { cwsVoiceFinish(); return true; }
+    if (CWS_VOICE.active) cwsVoiceFinish();
+    var ta = row.querySelector('.cws-ta');
+    /* 1) 壳原生系统语音识别（与置顶问答同一协议：AndroidVoice.startVoice + window.__onVoice） */
+    if (W.AndroidVoice && typeof W.AndroidVoice.startVoice === 'function') {
+      CWS_VOICE.row = row; CWS_VOICE.active = true; CWS_VOICE.oldOnVoice = W.__onVoice;
+      W.__onVoice = function (t) {
+        var rr = CWS_VOICE.row;
+        if (rr) cwsVoiceAppend(rr, t);
+        cwsVoiceFinish();
+      };
+      try {
+        W.AndroidVoice.startVoice();
+        cwsVoiceUi(true);
+        toastLocal('🎙 正在听（系统语音输入）…说完自动填入做答区');
+        CWS_VOICE.timer = setTimeout(function () {
+          if (CWS_VOICE.active && CWS_VOICE.row === row) { cwsVoiceFinish(); toastLocal('没听到语音，可再点 🎤 重试，或直接打字'); }
+        }, 20000);
+        return true;
+      } catch (eN) {
+        try { W.__onVoice = CWS_VOICE.oldOnVoice; } catch (eN2) { }
+        CWS_VOICE.active = false; CWS_VOICE.oldOnVoice = null; CWS_VOICE.row = null;
+      }
+    }
+    /* 2) 网页 SpeechRecognition 兜底（与全页语音输入同一写法） */
+    var SR = W.SpeechRecognition || W.webkitSpeechRecognition;
+    if (!SR) {
+      if (ta) { try { ta.focus(); } catch (eF) { } }
+      toastLocal('当前环境没有语音识别：已聚焦输入框，用键盘上的 🎤 说话输入即可');
+      return false;
+    }
+    var r;
+    try { r = new SR(); } catch (eS0) { toastLocal('语音识别启动失败，请直接打字输入'); return false; }
+    CWS_VOICE.row = row; CWS_VOICE.active = true; CWS_VOICE.rec = r;
+    r.lang = 'zh-CN'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+    var base = ta ? String(ta.value || '').replace(/\s+$/, '') : '';
+    r.onresult = function (ev) {
+      var s2 = '', i2;
+      try { for (i2 = ev.resultIndex; i2 < ev.results.length; i2++) s2 += ev.results[i2][0].transcript; } catch (eR) { }
+      if (ta && s2) ta.value = base ? (base + '\n' + s2) : s2;
+    };
+    r.onerror = function (ev) {
+      var code = (ev && ev.error) || '';
+      cwsVoiceFinish();
+      toastLocal(/not-allowed|denied|service-not-allowed/.test(code) ? '麦克风权限被拒绝：允许麦克风后重试，或直接打字' : '语音没听清（' + code + '），可再点 🎤 重试');
+    };
+    r.onend = function () { cwsVoiceFinish(); };
+    try { r.start(); } catch (eS1) { cwsVoiceFinish(); toastLocal('语音识别启动失败，请直接打字输入'); return false; }
+    cwsVoiceUi(true);
+    toastLocal('🎙 正在听…说完自动填入做答区');
+    return true;
+  }
   function exWsSyncRow(row) {
     if (!row || !row.__exRec) return;
     var shot = row.querySelector('.cws-shot'), tip = row.querySelector('.cws-tip'), clr = row.querySelector('.cws-clear');
@@ -179568,6 +179724,9 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     var d = row.__exRec.myWork || '';
     if (d) { shot.src = d; shot.classList.add('on'); clr.style.display = ''; tip.textContent = '已上传，点照片可放大'; }
     else { shot.removeAttribute('src'); shot.classList.remove('on'); clr.style.display = 'none'; tip.textContent = '上传手写作答照片，换题回来还在'; }
+    /* 10.370：回填已保存的文字作答（正在输入的那一条不打断） */
+    var ta = row.querySelector('.cws-ta');
+    if (ta && D.activeElement !== ta) ta.value = row.__exRec.myText || '';
   }
   function exWsSyncAll() {
     try {
@@ -179606,6 +179765,22 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
       wsPersist();
       exWsSyncAll();
     });
+    /* 10.370 做答区：文字输入 + 语音识别输入（文字存该例题记录的 myText 字段） */
+    var ta = row.querySelector('.cws-ta'), mic = row.querySelector('.cws-mic'), sv = row.querySelector('.cws-save');
+    if (ta) {
+      var saveT = null;
+      var doSave = function (quiet) {
+        var v = String(ta.value || '').replace(/\s+$/, '');
+        if (rec.myText === v) return;
+        rec.myText = v;
+        wsPersist();
+        if (!quiet) toastLocal('✍️ 文字作答已保存到这道例题');
+      };
+      ta.addEventListener('input', function () { clearTimeout(saveT); saveT = setTimeout(function () { doSave(true); }, 700); });
+      ta.addEventListener('blur', function () { doSave(true); });
+      if (sv) sv.addEventListener('click', function () { doSave(false); });
+      if (mic) mic.addEventListener('click', function () { cwsVoiceStart(row); });
+    }
     exWsSyncRow(row);
   }
   btnFull.addEventListener('click', function (ev) { ev.preventDefault(); setFull(!S.full); });
@@ -179902,7 +180077,7 @@ html body .kbv-grid>.kbv-item .kbv-i-a{
     isFull: function () { return !!S.full; },
     lastW: null
   };
-  function V_BUILD() { try { return W.__APP_BUILD__ || '10.369'; } catch (e) { return '10.369'; } }
+  function V_BUILD() { try { return W.__APP_BUILD__ || '10.370'; } catch (e) { return '10.370'; } }
 
   console.log('[CTM] AI 微课模块已就绪（所有视频解析直出 · 九段：题目回顾→核心概念→公式定理→详细步骤→易错点→同类模型→秒杀技巧→错误分析→变式）');
 })(window, document);
